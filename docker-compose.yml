@@ -7,4 +7,4 @@ services:
       POSTGRES_PASSWORD: qaryati
       POSTGRES_DB: qaryati
     ports:
-      - "5432:5432"
+      - "5433:5432"
