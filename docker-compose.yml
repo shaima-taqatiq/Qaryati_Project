@@ -1,0 +1,10 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: qaryati-postgres
+    environment:
+      POSTGRES_USER: qaryati
+      POSTGRES_PASSWORD: qaryati
+      POSTGRES_DB: qaryati
+    ports:
+      - "5433:5432"
