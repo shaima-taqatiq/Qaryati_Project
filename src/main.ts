@@ -1,17 +1,41 @@
+
+import {
+  BadRequestException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
-import { ValidationPipe } from '@nestjs/common';
+import { ErrorCode } from './common/errors/error-code';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
   app.useGlobalFilters(new HttpExceptionFilter());
-app.useGlobalPipes(
-  new ValidationPipe({
-    whitelist: true,
-    transform: true,
-  }),
-);
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+
+      exceptionFactory: (errors) => {
+        const fieldErrors = errors.map((error) => ({
+          field: error.property,
+          message: Object.values(error.constraints ?? {}).join(', '),
+        }));
+
+        return new BadRequestException({
+          code: ErrorCode.VALIDATION_ERROR,
+          message: 'Validation failed',
+          fieldErrors,
+        });
+      },
+    }),
+  );
 
   await app.listen(process.env.PORT ?? 3000);
 }
+
 void bootstrap();
+
