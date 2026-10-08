@@ -1,0 +1,17 @@
+INSERT INTO governorate (name_ar, name_en) VALUES
+ ('جنين','Jenin'),
+ ('طوباس','Tubas'),
+ ('طولكرم','Tulkarm'),
+ ('نابلس','Nablus'),
+ ('قلقيلية','Qalqilya'),
+ ('سلفيت','Salfit'),
+ ('رام الله والبيرة','Ramallah and Al-Bireh'),
+ ('أريحا','Jericho'),
+ ('القدس','Jerusalem'),
+ ('بيت لحم','Bethlehem'),
+ ('الخليل','Hebron'),
+ ('شمال غزة','North Gaza'),
+ ('غزة','Gaza'),
+ ('دير البلح','Deir al-Balah'),
+ ('خان يونس','Khan Yunis'),
+ ('رفح','Rafah');

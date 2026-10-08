@@ -1,19 +1,23 @@
-
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+﻿import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-
+import { VillageModule } from './village/village.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import './common/config/postgres-types';
+import { CreateTables1700000000000 } from './database/migrations/1700000000000-CreateTables';
+import { SeedGovernorates1700000000001 } from './database/migrations/1700000000001-SeedGovernorates';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+
     }),
 
     TypeOrmModule.forRoot({
+      migrationsRun: true,
       type: 'postgres',
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT),
@@ -21,8 +25,13 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
       password: process.env.DB_PASSWORD,
       database: process.env.DB_DATABASE,
       autoLoadEntities: true,
-      synchronize: true,
+      synchronize: false,
+      migrations: [
+        CreateTables1700000000000,
+        SeedGovernorates1700000000001,
+      ],
     }),
+    VillageModule,
   ],
   controllers: [AppController],
   providers: [AppService],
@@ -32,4 +41,3 @@ export class AppModule implements NestModule {
     consumer.apply(RequestIdMiddleware).forRoutes('*');
   }
 }
-
