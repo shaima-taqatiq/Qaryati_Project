@@ -1,12 +1,10 @@
-# Project Decisions
+﻿# Project Decisions
 
 ## 1. Shared API Error Model
 
-The project uses a unified API error response model across all endpoints.
+The API uses a shared error response model with an error code, message, request ID, and optional field-level validation details.
 
-The model includes HTTP status, error code, message, request ID, timestamp, and request path. Validation errors additionally include field-level error details.
-
-Internal exception details are not exposed to API clients.
+Known database conflicts are translated into HTTP conflict responses rather than exposing raw database errors.
 
 **Why:** A consistent error format simplifies API consumption, debugging, and client-side error handling.
 
@@ -20,25 +18,60 @@ TypeORM's `synchronize` option is disabled.
 
 ## 3. Layered Backend Structure
 
-The backend separates responsibilities into modules, controllers, services, DTOs, and mappers.
+The backend separates responsibilities into modules, controllers, services, DTOs, policies, facades, and mappers.
 
-* Controllers handle HTTP requests and responses.
-* Services implement application logic and coordinate data access.
-* DTOs define and validate incoming request data.
-* Mappers convert between entities and API response objects.
+- Controllers handle HTTP requests and responses.
+- Services implement application logic and coordinate data access.
+- DTOs validate incoming request data.
+- Policies enforce business rules.
+- Mappers convert entities into API response objects.
+- The VillageFacade exposes a small village-existence contract for other modules.
 
 **Why:** Separation of concerns improves maintainability, testability, and the ability to change one part of the system without unnecessarily affecting others.
 
 ## 4. Role-Based Authorization
 
-The project defines the roles ADMIN, EDITOR, VERIFIER, and VIEWER. A roles decorator and guard enforce role requirements on protected endpoints.
+The project defines ADMIN, EDITOR, VERIFIER, and VIEWER roles. A roles decorator and guard enforce access requirements.
+
+For Village CRUD:
+- All authenticated roles can read villages.
+- ADMIN and EDITOR can create and update villages.
+- Only ADMIN can delete villages.
 
 A temporary header-based authentication mechanism is controlled by the `TEMP_AUTH_ENABLED` configuration flag.
 
 **Why:** Centralized authorization keeps access-control rules consistent. The temporary authentication mechanism supports development and testing, but it is not a replacement for production authentication.
 
-## 5. API Testing
+## 5. Village Reference Integrity
 
-The project uses unit tests to test individual components and end-to-end tests to verify API behavior, including authorization and HTTP responses.
+A village must reference an existing governorate. If a local authority is supplied, it must exist and belong to the selected governorate.
 
-**Why:** Testing at different levels helps detect logic errors and integration problems before changes are merged.
+Invalid business references return HTTP 422. Database uniqueness conflicts return HTTP 409.
+
+**Why:** Validating references at the service and policy layers gives clients clear errors and protects the consistency of village data.
+
+## 6. Immutable Village Slug
+
+The village slug is required during creation and is not accepted as an update field.
+
+**Why:** A stable slug provides a predictable identifier for URLs and external references.
+
+## 7. Optimistic Concurrency for Village Updates
+
+Village updates require a version value. The update succeeds only when the submitted version matches the stored version; successful updates increment the version.
+
+A stale version returns HTTP 409. A missing village returns HTTP 404.
+
+**Why:** Atomic version checks prevent concurrent updates from silently overwriting one another.
+
+## 8. Village Listing and Sorting
+
+Village listing uses a paginated response containing content, page, size, totalElements, and totalPages. Page size is limited to 100. Sorting is restricted to explicitly supported fields and includes a stable ID tie-breaker.
+
+**Why:** Pagination limits response size, while validated sorting avoids unsupported query fields and provides more predictable ordering.
+
+## 9. API Testing
+
+The project uses unit tests for policies, mappers, DTO validation, and service behavior, and end-to-end tests for HTTP responses, authorization, CRUD operations, pagination, and business rules.
+
+**Why:** Testing at multiple levels helps detect logic errors and integration problems before changes are merged.

@@ -1,4 +1,4 @@
-# Future Refactoring
+﻿# Future Refactoring
 
 This document records improvements that may be implemented in future iterations.
 
@@ -6,36 +6,42 @@ This document records improvements that may be implemented in future iterations.
 
 The current header-based authentication mechanism is intended for development and testing.
 
-**Future improvement:** Integrate a proper authentication mechanism and derive user roles from verified identities.
+**Future improvement:** Integrate proper authentication and derive user roles and user identity from verified credentials.
 
-**Reason:** Client-supplied role headers are not secure enough for production use.
+**Reason:** Client-supplied role headers are not secure enough for production use. A verified user identity is also needed to populate audit fields such as `created_by`.
 
 ## 2. Improve Database Configuration
 
-The database connection currently uses the project's environment configuration.
-
-**Future improvement:** Review connection pooling, production credentials, and environment-specific settings before deployment.
+Review connection pooling, production credentials, and environment-specific settings before deployment.
 
 **Reason:** Production environments require secure and reliable database configuration.
 
 ## 3. Strengthen End-to-End Test Isolation
 
-The current end-to-end tests clean up test governorate data before and after execution.
+Village CRUD end-to-end tests currently remove test villages using a dedicated slug prefix. The local-authority mismatch test creates and removes its own temporary local authority.
 
-**Future improvement:** Consider using a dedicated test database or transaction-based isolation for more complex test scenarios.
+**Future improvement:** Consider a dedicated test database or transaction-based isolation as test coverage grows.
 
 **Reason:** Better isolation reduces the risk of test data affecting other tests or development data.
 
 ## 4. Expand API Test Coverage
 
-The existing tests cover selected service logic, mapping, validation, and API behavior.
+Current Village CRUD tests cover creation, retrieval, updating, deletion, role authorization, validation, duplicate slugs, missing governorates, local-authority mismatch, pagination, sorting, and optimistic concurrency.
 
-**Future improvement:** Add more tests for edge cases, invalid identifiers, duplicate records, and additional authorization scenarios.
+**Future improvement:** Add tests for request-ID propagation, malformed identifiers across all routes, database foreign-key deletion conflicts, and simultaneous updates using the same version.
 
 **Reason:** Broader coverage improves reliability as the API grows.
 
 ## 5. Review Database Constraints and Indexes
 
-**Future improvement:** Review foreign-key constraints, unique constraints, and indexes as the data model and query patterns evolve.
+Review foreign-key constraints, unique constraints, and indexes as the data model and query patterns evolve.
 
 **Reason:** Appropriate constraints protect data integrity, while indexes can improve query performance when needed.
+
+## 6. Add Audit Attribution
+
+Village creation currently cannot reliably assign `created_by` from the temporary role-header authentication mechanism.
+
+**Future improvement:** Populate audit fields from the authenticated user identity once proper authentication is implemented.
+
+**Reason:** Audit records should identify a verified actor rather than relying on client-supplied role information.
