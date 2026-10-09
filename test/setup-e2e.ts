@@ -1,0 +1,1 @@
+process.env.TEMP_AUTH_ENABLED = 'true';

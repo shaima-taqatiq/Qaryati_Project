@@ -1,4 +1,4 @@
-import {
+﻿import {
   ArgumentsHost,
   Catch,
   ExceptionFilter,
@@ -107,6 +107,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
       case HttpStatus.BAD_REQUEST:
         return ErrorCode.VALIDATION_ERROR;
+
+      case HttpStatus.FORBIDDEN:
+        return ErrorCode.FORBIDDEN;
+
+      case HttpStatus.UNAUTHORIZED:
+        return ErrorCode.UNAUTHORIZED;
 
       default:
         return ErrorCode.INTERNAL_SERVER_ERROR;
