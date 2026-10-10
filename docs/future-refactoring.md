@@ -45,3 +45,21 @@ Village creation currently cannot reliably assign `created_by` from the temporar
 **Future improvement:** Populate audit fields from the authenticated user identity once proper authentication is implemented.
 
 **Reason:** Audit records should identify a verified actor rather than relying on client-supplied role information.
+
+## 7. Village Names Verification Workflow
+
+Add a dedicated verification and rejection workflow for village names and name origins, including authorized reviewer actions and validation of status transitions.
+
+**Why:** New records start as pending, and edits to verified records require review again. A dedicated workflow would make the review process clearer and easier to maintain.
+
+## 8. Additional Village Names API Tests
+
+Expand automated tests for partial period updates, missing source references, concurrent updates to name origins, and duplicate-name conflicts.
+
+**Why:** These cases help protect data integrity and make future changes safer.
+
+## 9. Source Validation Consistency
+
+Review how source existence checks interact with database writes, especially when a source changes between validation and saving a record.
+
+**Why:** Consistent validation and database constraints reduce the chance of storing references to unavailable sources.
