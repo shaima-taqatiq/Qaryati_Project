@@ -1,0 +1,6 @@
+export enum DataStatus {
+  PENDING = 'PENDING',
+  VERIFIED = 'VERIFIED',
+  DISPUTED = 'DISPUTED',
+  REJECTED = 'REJECTED',
+}

@@ -1,7 +1,8 @@
-﻿import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { VillageModule } from './village/village.module';
+import { SourceModule } from './source/source.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
@@ -32,6 +33,7 @@ import { SeedGovernorates1700000000001 } from './database/migrations/17000000000
       ],
     }),
     VillageModule,
+    SourceModule,
   ],
   controllers: [AppController],
   providers: [AppService],
