@@ -1,4 +1,4 @@
-
+﻿
 import {
   BadRequestException,
   ValidationPipe,
@@ -20,6 +20,7 @@ app.useGlobalGuards(new RolesGuard(app.get(Reflector)));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
+      forbidNonWhitelisted: true,
       transform: true,
 
       exceptionFactory: (errors) => {
@@ -41,4 +42,5 @@ app.useGlobalGuards(new RolesGuard(app.get(Reflector)));
 }
 
 void bootstrap();
+
 
