@@ -1,4 +1,4 @@
-﻿import {
+import {
   BadRequestException,
   INestApplication,
   ValidationPipe,
@@ -275,6 +275,98 @@ describe('Village CRUD API (e2e)', () => {
       .expect(404);
   });
 
+  describe('Village search and filtering', () => {
+    it('searches villages by partial English name', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/villages')
+        .set('x-role', 'EDITOR')
+        .send({
+          ...validVillage,
+          slug: 'e2e-village-search-english',
+          nameEn: 'UniqueSearchEnglishVillage',
+        })
+        .expect(201);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/villages?search=SearchEnglish')
+        .set('x-role', 'VIEWER')
+        .expect(200);
+
+      expect(response.body.content).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ slug: 'e2e-village-search-english' }),
+        ]),
+      );
+    });
+
+    it('searches villages by Arabic name', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/villages')
+        .set('x-role', 'EDITOR')
+        .send({
+          ...validVillage,
+          slug: 'e2e-village-search-arabic',
+          nameAr: 'قريةبحثمميزة',
+        })
+        .expect(201);
+
+      const response = await request(app.getHttpServer())
+        .get(`/api/v1/villages?search=${encodeURIComponent('بحثمميزة')}`)
+        .set('x-role', 'VIEWER')
+        .expect(200);
+
+      expect(response.body.content).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ slug: 'e2e-village-search-arabic' }),
+        ]),
+      );
+    });
+
+    it('combines search with governorate filtering', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/villages')
+        .set('x-role', 'EDITOR')
+        .send({
+          ...validVillage,
+          slug: 'e2e-village-search-filter',
+          nameEn: 'UniqueCombinedSearchVillage',
+        })
+        .expect(201);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/villages?search=CombinedSearch&governorateId=4')
+        .set('x-role', 'VIEWER')
+        .expect(200);
+
+      expect(response.body.content).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ slug: 'e2e-village-search-filter' }),
+        ]),
+      );
+    });
+
+    it('treats whitespace-only search as no search filter', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/villages')
+        .set('x-role', 'EDITOR')
+        .send({
+          ...validVillage,
+          slug: 'e2e-village-search-whitespace',
+        })
+        .expect(201);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/villages?search=%20%20%20')
+        .set('x-role', 'VIEWER')
+        .expect(200);
+
+      expect(response.body.content).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ slug: 'e2e-village-search-whitespace' }),
+        ]),
+      );
+    });
+  });
   it('returns a paginated villages response', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/v1/villages?page=1&size=10')
