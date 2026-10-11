@@ -1,4 +1,4 @@
-﻿import {
+import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -12,9 +12,10 @@ import { Governorate } from '../entities/governorate.entity';
 import { LocalAuthority } from '../entities/local-authority.entity';
 import { CreateVillageDto } from '../dto/create-village.dto';
 import { UpdateVillageDto } from '../dto/update-village.dto';
+import { ListVillagesQueryDto } from '../dto/list-villages-query.dto';
 import { VillageMapper } from '../mappers/village.mapper';
 import { VillagePolicy } from '../policies/village.policy';
-import { PageQueryDto } from '../../common/dto/page-query.dto';
+import { escapeLike } from '../../common/utils/escape-like';
 import { PageResponse } from '../../common/dto/page-response.dto';
 
 @Injectable()
@@ -27,7 +28,8 @@ export class VillageService {
 
   async create(dto: CreateVillageDto) {
     return this.dataSource.transaction(async (manager) => {
-      const governorate = await manager.getRepository(Governorate)
+      const governorate = await manager
+        .getRepository(Governorate)
         .findOne({ where: { id: dto.governorateId } });
 
       if (!governorate) {
@@ -40,7 +42,8 @@ export class VillageService {
       let authority: LocalAuthority | null = null;
 
       if (dto.localAuthorityId !== undefined) {
-        authority = await manager.getRepository(LocalAuthority)
+        authority = await manager
+          .getRepository(LocalAuthority)
           .findOne({ where: { id: dto.localAuthorityId } });
 
         if (!authority) {
@@ -72,7 +75,10 @@ export class VillageService {
         relations: { governorate: true, localAuthority: true },
       });
 
-      if (!result) throw new NotFoundException('Village not found');
+      if (!result) {
+        throw new NotFoundException('Village not found');
+      }
+
       return VillageMapper.toResponse(result);
     });
   }
@@ -83,12 +89,15 @@ export class VillageService {
       relations: { governorate: true, localAuthority: true },
     });
 
-    if (!village) throw new NotFoundException('Village not found');
+    if (!village) {
+      throw new NotFoundException('Village not found');
+    }
+
     return VillageMapper.toResponse(village);
   }
 
   async findAll(
-    query: PageQueryDto,
+    query: ListVillagesQueryDto,
   ): Promise<PageResponse<ReturnType<typeof VillageMapper.toResponse>>> {
     const page = query.page ?? 1;
     const size = query.size ?? 20;
@@ -117,10 +126,46 @@ export class VillageService {
       });
     }
 
-    const [villages, totalElements] = await this.villageRepository
+    const qb = this.villageRepository
       .createQueryBuilder('v')
       .leftJoinAndSelect('v.governorate', 'governorate')
-      .leftJoinAndSelect('v.localAuthority', 'localAuthority')
+      .leftJoinAndSelect('v.localAuthority', 'localAuthority');
+
+    if (query.search) {
+      const search = `%${escapeLike(query.search)}%`;
+
+      qb.andWhere(
+        `(
+          v.nameAr ILIKE :search ESCAPE E'\\\\'
+          OR v.nameEn ILIKE :search ESCAPE E'\\\\'
+          OR EXISTS (
+            SELECT 1
+            FROM village_name vn
+            WHERE vn.village_id = v.id
+              AND vn.name ILIKE :search ESCAPE E'\\\\'
+              AND vn.data_status <> :rejectedStatus
+          )
+        )`,
+        {
+          search,
+          rejectedStatus: 'REJECTED',
+        },
+      );
+    }
+
+    if (query.governorateId !== undefined) {
+      qb.andWhere('v.governorateId = :governorateId', {
+        governorateId: query.governorateId,
+      });
+    }
+
+    if (query.localAuthorityId !== undefined) {
+      qb.andWhere('v.localAuthorityId = :localAuthorityId', {
+        localAuthorityId: query.localAuthorityId,
+      });
+    }
+
+    const [villages, totalElements] = await qb
       .orderBy(sortFields[field], direction as 'ASC' | 'DESC')
       .addOrderBy('v.id', 'ASC')
       .skip((page - 1) * size)
@@ -141,9 +186,12 @@ export class VillageService {
       const repo = manager.getRepository(Village);
       const current = await repo.findOne({ where: { id } });
 
-      if (!current) throw new NotFoundException('Village not found');
+      if (!current) {
+        throw new NotFoundException('Village not found');
+      }
 
-      const governorate = await manager.getRepository(Governorate)
+      const governorate = await manager
+        .getRepository(Governorate)
         .findOne({ where: { id: dto.governorateId } });
 
       if (!governorate) {
@@ -156,7 +204,8 @@ export class VillageService {
       let authority: LocalAuthority | null = null;
 
       if (dto.localAuthorityId != null) {
-        authority = await manager.getRepository(LocalAuthority)
+        authority = await manager
+          .getRepository(LocalAuthority)
           .findOne({ where: { id: dto.localAuthorityId } });
 
         if (!authority) {
@@ -180,9 +229,12 @@ export class VillageService {
         updatedAt: () => 'now()',
       };
 
-      if (dto.nameEn !== undefined) values.nameEn = dto.nameEn;
+      if (dto.nameEn !== undefined) {
+        values.nameEn = dto.nameEn;
+      }
 
-      const result = await repo.createQueryBuilder()
+      const result = await repo
+        .createQueryBuilder()
         .update(Village)
         .set(values as never)
         .where('"id" = :id AND "version" = :version', {
@@ -194,7 +246,9 @@ export class VillageService {
       if (result.affected !== 1) {
         const exists = await repo.exists({ where: { id } });
 
-        if (!exists) throw new NotFoundException('Village not found');
+        if (!exists) {
+          throw new NotFoundException('Village not found');
+        }
 
         throw new ConflictException({
           code: 'CONFLICT',
@@ -207,7 +261,10 @@ export class VillageService {
         relations: { governorate: true, localAuthority: true },
       });
 
-      if (!updated) throw new NotFoundException('Village not found');
+      if (!updated) {
+        throw new NotFoundException('Village not found');
+      }
+
       return VillageMapper.toResponse(updated);
     });
   }
@@ -217,7 +274,9 @@ export class VillageService {
       const repo = manager.getRepository(Village);
       const village = await repo.findOne({ where: { id } });
 
-      if (!village) throw new NotFoundException('Village not found');
+      if (!village) {
+        throw new NotFoundException('Village not found');
+      }
 
       await repo.delete(id);
     });
@@ -227,4 +286,3 @@ export class VillageService {
     return this.villageRepository.exists({ where: { id } });
   }
 }
-

@@ -97,3 +97,13 @@ Updates require a version value and succeed only if the stored version matches t
 Village-name and name-origin services validate that the referenced source exists through the `SourceFacade` contract.
 
 **Why:** The facade keeps source-existence checks behind a small interface, reducing direct coupling between village services and source-module implementation details.
+
+## 13. Village Search and Filtering
+
+Village listing supports optional search by Arabic name, English name, and non-rejected alternative village names. Search uses PostgreSQL `ILIKE` for case-insensitive partial matching. The `%`, `_`, and backslash characters in user input are escaped so they are treated as literal characters rather than wildcard patterns.
+
+Alternative names are searched through an `EXISTS` subquery instead of joining the names table into the main result. This avoids duplicate villages when multiple alternative names match.
+
+Optional governorate and local-authority filters are combined with search conditions using `AND`. If a supplied filter ID does not match any village, the API returns an empty paginated result rather than an error.
+
+**Why:** These choices provide flexible search, predictable literal matching, and consistent pagination without duplicate results.

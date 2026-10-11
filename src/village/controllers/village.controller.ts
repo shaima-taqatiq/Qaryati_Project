@@ -1,4 +1,4 @@
-﻿import {
+import {
   Body,
   Controller,
   Delete,
@@ -15,7 +15,7 @@ import type { Response } from 'express';
 import { VillageService } from '../services/village.service';
 import { CreateVillageDto } from '../dto/create-village.dto';
 import { UpdateVillageDto } from '../dto/update-village.dto';
-import { PageQueryDto } from '../../common/dto/page-query.dto';
+import { ListVillagesQueryDto } from '../dto/list-villages-query.dto';
 import { Roles } from '../../common/auth/roles.decorator';
 import { Role } from '../../common/auth/role.enum';
 
@@ -25,7 +25,7 @@ export class VillageController {
 
   @Get()
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
-  findAll(@Query() query: PageQueryDto) {
+  findAll(@Query() query: ListVillagesQueryDto) {
     return this.villageService.findAll(query);
   }
 
@@ -62,4 +62,3 @@ export class VillageController {
     await this.villageService.delete(id);
   }
 }
-
