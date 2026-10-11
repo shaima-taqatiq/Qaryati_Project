@@ -14,7 +14,7 @@ Paginated endpoints accept:
 |---|---|---|---|
 | `page` | Integer | `1` | Minimum `1` |
 | `size` | Integer | `20` | From `1` to `100` |
-| `sort` | String | `createdAt,desc` | Village sorting supports `nameAr` or `nameEn`, with `asc` or `desc` direction |
+| `sort` | String | `createdAt,desc` | Supported fields: `createdAt`, `nameAr`, `nameEn`; direction: `asc` or `desc` |
 
 For villages, the supported format is `field,direction`. The supported fields are `createdAt`, `nameAr`, and `nameEn`. An ID ascending tie-breaker is always added.
 
