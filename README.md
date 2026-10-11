@@ -93,6 +93,12 @@ npm run test:cov
 
 The backend follows a modular NestJS architecture. Each major domain is organized into its own module with controllers, services, DTOs, and database entities where appropriate.
 
+
+## Database Documentation
+
+- [Entity Relationship Diagram (ERD)](docs/erd.md) — documents the approved database entities, attributes, and relationships.
+
+
 ## API Versioning
 
 REST endpoints use the following versioning convention:
