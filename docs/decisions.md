@@ -75,3 +75,25 @@ Village listing uses a paginated response containing content, page, size, totalE
 The project uses unit tests for policies, mappers, DTO validation, and service behavior, and end-to-end tests for HTTP responses, authorization, CRUD operations, pagination, and business rules.
 
 **Why:** Testing at multiple levels helps detect logic errors and integration problems before changes are merged.
+
+## 10. Village Names and Name Origins
+
+Village names and name origins are modeled as separate resources linked to a village rather than fields embedded directly in the Village entity.
+
+Village names support a name type, language, historical period, source reference, and data status. Name origins store the meaning and explanation of a village name with a source reference.
+
+**Why:** A village may have multiple names across languages and historical periods, and its name origin may need a separate explanation. Separate resources support this without making the core Village entity harder to maintain.
+
+## 11. Pending Verification and Optimistic Concurrency
+
+New village-name and name-origin records start with `PENDING` status. Updating a verified village name or name origin resets its status to `PENDING` and clears its verification metadata.
+
+Updates require a version value and succeed only if the stored version matches the submitted version. Successful updates increment the version.
+
+**Why:** Changes to previously verified information should be reviewed again. Version checks prevent concurrent edits from silently overwriting each other.
+
+## 12. Source Reference Validation
+
+Village-name and name-origin services validate that the referenced source exists through the `SourceFacade` contract.
+
+**Why:** The facade keeps source-existence checks behind a small interface, reducing direct coupling between village services and source-module implementation details.
