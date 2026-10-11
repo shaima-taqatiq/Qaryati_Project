@@ -63,3 +63,19 @@ Expand automated tests for partial period updates, missing source references, co
 Review how source existence checks interact with database writes, especially when a source changes between validation and saving a record.
 
 **Why:** Consistent validation and database constraints reduce the chance of storing references to unavailable sources.
+
+## 10. Village Search Performance and Arabic Normalization
+
+**Future improvement:** Evaluate PostgreSQL `pg_trgm` indexes if performance measurements show that partial-name searches become slow as the dataset grows.
+
+**Reason:** Substring searches using `ILIKE` may become expensive on large datasets. Indexing should be guided by representative query plans and performance tests.
+
+**Future improvement:** Evaluate Arabic text normalization for search, including common letter variations and diacritics, without changing the stored original names.
+
+**Reason:** Users may search for the same village using different Arabic spelling conventions.
+
+## 11. Deep Pagination
+
+**Future improvement:** Measure the performance of offset-based pagination for deep pages and consider keyset pagination if it becomes a bottleneck.
+
+**Reason:** Large offsets can require the database to scan and discard many rows. Keyset pagination may improve performance for sequential browsing, but changes the pagination contract and needs separate evaluation.
