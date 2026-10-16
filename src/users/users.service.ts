@@ -1,0 +1,107 @@
+
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import * as argon2 from 'argon2';
+
+import { AppUser } from './entities/app-user.entity';
+import { CreateUserDto } from './dto/create-user.dto';
+
+
+@Injectable()
+export class UsersService {
+  constructor(
+    @InjectRepository(AppUser)
+    private readonly usersRepository: Repository<AppUser>,
+  ) {}
+
+  async findByEmail(email: string): Promise<AppUser | null> {
+    return this.usersRepository.findOne({
+      where: { email },
+    });
+  }
+
+  async findByEmailWithPassword(
+    email: string,
+  ): Promise<AppUser | null> {
+    return this.usersRepository
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.email = :email', { email })
+      .getOne();
+  }
+
+  async findById(id: string): Promise<AppUser | null> {
+    return this.usersRepository.findOne({
+      where: { id },
+    });
+  }
+
+  async createUser(dto: CreateUserDto): Promise<AppUser> {
+    const username = dto.username.trim();
+    const email = dto.email.trim().toLowerCase();
+
+    const existingUser = await this.usersRepository.findOne({
+      where: [{ username }, { email }],
+    });
+
+    if (existingUser) {
+      throw new ConflictException(
+        'Username or email already exists',
+      );
+    }
+
+    const passwordHash = await argon2.hash(dto.password, {
+      type: argon2.argon2id,
+    });
+
+    const user = this.usersRepository.create({
+      username,
+      email,
+      passwordHash,
+      role: dto.role,
+      enabled: true,
+    });
+
+    try {
+      const savedUser = await this.usersRepository.save(user);
+
+      const { passwordHash: _passwordHash, ...safeUser } = savedUser;
+
+      return safeUser as AppUser;
+    } catch (error: unknown) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === '23505'
+      ) {
+        throw new ConflictException(
+          'Username or email already exists',
+        );
+      }
+
+      throw error;
+    }
+  }
+  async findAll(): Promise<AppUser[]> {
+  return this.usersRepository.find({
+    order: {
+      createdAt: 'DESC',
+    },
+  });
+}
+async findOne(id: string): Promise<AppUser> {
+  const user = await this.findById(id);
+
+  if (!user) {
+    throw new NotFoundException('User not found');
+  }
+
+  return user;
+}
+}
