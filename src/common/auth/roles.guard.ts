@@ -1,3 +1,4 @@
+
 import {
   CanActivate,
   ExecutionContext,
@@ -6,7 +7,6 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { TEMP_AUTH_ENABLED } from './auth.config';
 import { Role } from './role.enum';
 import { ROLES_KEY } from './roles.decorator';
 
@@ -15,29 +15,31 @@ export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-if (!TEMP_AUTH_ENABLED) {
-    return true;
-  }
-
     const requiredRoles = this.reflector.getAllAndOverride<Role[]>(
       ROLES_KEY,
       [context.getHandler(), context.getClass()],
     );
 
+    // المسارات التي لا تحدد أدوارًا معينة
+    // يسمح لها بالمرور بعد فحص JWT بواسطة JwtAuthGuard
     if (!requiredRoles || requiredRoles.length === 0) {
       return true;
     }
 
     const request = context.switchToHttp().getRequest();
 
-    const role = request.headers['x-role'] as Role | undefined;
+    const user = request.user as
+      | { id: string; role: Role }
+      | undefined;
 
-    if (!role) {
+    if (!user) {
       throw new UnauthorizedException('Authentication required');
     }
 
-    if (!requiredRoles.includes(role)) {
-      throw new ForbiddenException('Insufficient permissions');
+    if (!requiredRoles.includes(user.role)) {
+      throw new ForbiddenException(
+        'You do not have permission to access this resource',
+      );
     }
 
     return true;
