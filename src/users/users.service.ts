@@ -1,6 +1,8 @@
 
 import {
+  BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,7 +12,7 @@ import * as argon2 from 'argon2';
 
 import { AppUser } from './entities/app-user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
-
+import { Role } from '../common/auth/role.enum';
 
 @Injectable()
 export class UsersService {
@@ -70,7 +72,8 @@ export class UsersService {
     try {
       const savedUser = await this.usersRepository.save(user);
 
-      const { passwordHash: _passwordHash, ...safeUser } = savedUser;
+      const { passwordHash: _passwordHash, ...safeUser } =
+        savedUser;
 
       return safeUser as AppUser;
     } catch (error: unknown) {
@@ -88,20 +91,66 @@ export class UsersService {
       throw error;
     }
   }
-  async findAll(): Promise<AppUser[]> {
-  return this.usersRepository.find({
-    order: {
-      createdAt: 'DESC',
-    },
-  });
-}
-async findOne(id: string): Promise<AppUser> {
-  const user = await this.findById(id);
 
-  if (!user) {
-    throw new NotFoundException('User not found');
+  async findAll(): Promise<AppUser[]> {
+    return this.usersRepository.find({
+      order: {
+        createdAt: 'DESC',
+      },
+    });
   }
 
-  return user;
-}
+  async findOne(id: string): Promise<AppUser> {
+    const user = await this.findById(id);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
+  }
+
+  async updateRole(
+    id: string,
+    role: Role,
+    adminId: string,
+  ): Promise<AppUser> {
+    if (!Object.values(Role).includes(role)) {
+      throw new BadRequestException('Invalid user role');
+    }
+
+    if (String(id) === String(adminId)) {
+      throw new ForbiddenException(
+        'You cannot change your own role',
+      );
+    }
+
+    const user = await this.findOne(id);
+    user.role = role;
+
+    return this.usersRepository.save(user);
+  }
+
+  async updateStatus(
+    id: string,
+    enabled: boolean,
+    adminId: string,
+  ): Promise<AppUser> {
+    if (typeof enabled !== 'boolean') {
+      throw new BadRequestException(
+        'Enabled must be a boolean',
+      );
+    }
+
+    if (String(id) === String(adminId)) {
+      throw new ForbiddenException(
+        'You cannot change your own account status',
+      );
+    }
+
+    const user = await this.findOne(id);
+    user.enabled = enabled;
+
+    return this.usersRepository.save(user);
+  }
 }
