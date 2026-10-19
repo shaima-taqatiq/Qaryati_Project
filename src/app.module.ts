@@ -6,6 +6,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { VillageModule } from './village/village.module';
 import { SourceModule } from './source/source.module';
 import { AuthModule } from './auth/auth.module';
+import { VerificationModule } from './verification/verification.module';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -41,6 +42,7 @@ import { SeedGovernorates1700000000001 } from './database/migrations/17000000000
     VillageModule,
     SourceModule,
     AuthModule,
+    VerificationModule,
   ],
   controllers: [AppController],
   providers: [AppService],
