@@ -5,40 +5,22 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource } from 'typeorm';
 
 import { DataStatus } from '../common/verification/data-status.enum';
 import { VillageName } from '../village/entities/names/village-name.entity';
+import { NameOrigin } from '../village/entities/name-origins/name-origin.entity';
 
 @Injectable()
 export class VerificationService {
-  constructor(
-    @InjectRepository(VillageName)
-    private readonly villageNameRepository: Repository<VillageName>,
-    private readonly dataSource: DataSource,
-  ) {}
+  constructor(private readonly dataSource: DataSource) {}
 
   async verifyVillageName(
     id: string,
     status: DataStatus,
     reviewerId: string,
   ): Promise<VillageName> {
-    if (!/^[1-9]\d*$/.test(id)) {
-      throw new BadRequestException('Invalid village name ID');
-    }
-
-    if (
-      ![
-        DataStatus.VERIFIED,
-        DataStatus.DISPUTED,
-        DataStatus.REJECTED,
-      ].includes(status)
-    ) {
-      throw new BadRequestException(
-        'Review decision must be VERIFIED, DISPUTED, or REJECTED',
-      );
-    }
+    this.validateReviewRequest(id, status);
 
     return this.dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(VillageName);
@@ -65,5 +47,60 @@ export class VerificationService {
 
       return repository.save(record);
     });
+  }
+
+  async verifyNameOrigin(
+    id: string,
+    status: DataStatus,
+    reviewerId: string,
+  ): Promise<NameOrigin> {
+    this.validateReviewRequest(id, status);
+
+    return this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(NameOrigin);
+
+      const record = await repository
+        .createQueryBuilder('nameOrigin')
+        .setLock('pessimistic_write')
+        .where('nameOrigin.id = :id', { id })
+        .getOne();
+
+      if (!record) {
+        throw new NotFoundException('Name origin not found');
+      }
+
+      if (record.dataStatus !== DataStatus.PENDING) {
+        throw new ConflictException(
+          'Only pending records can be reviewed',
+        );
+      }
+
+      record.dataStatus = status;
+      record.verifiedBy = String(reviewerId);
+      record.verifiedAt = new Date();
+
+      return repository.save(record);
+    });
+  }
+
+  private validateReviewRequest(
+    id: string,
+    status: DataStatus,
+  ): void {
+    if (!/^[1-9]\d*$/.test(id)) {
+      throw new BadRequestException('Invalid record ID');
+    }
+
+    if (
+      ![
+        DataStatus.VERIFIED,
+        DataStatus.DISPUTED,
+        DataStatus.REJECTED,
+      ].includes(status)
+    ) {
+      throw new BadRequestException(
+        'Review decision must be VERIFIED, DISPUTED, or REJECTED',
+      );
+    }
   }
 }

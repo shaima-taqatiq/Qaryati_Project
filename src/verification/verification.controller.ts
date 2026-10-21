@@ -31,4 +31,17 @@ export class VerificationController {
       request.user.id,
     );
   }
+
+  @Patch('name-origins/:id/status')
+  async updateNameOriginStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateVerificationStatusDto,
+    @Req() request: { user: { id: string } },
+  ) {
+    return this.verificationService.verifyNameOrigin(
+      id,
+      dto.status,
+      request.user.id,
+    );
+  }
 }
