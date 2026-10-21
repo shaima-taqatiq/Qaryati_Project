@@ -7,18 +7,22 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import * as argon2 from 'argon2';
 
 import { AppUser } from './entities/app-user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { Role } from '../common/auth/role.enum';
+import { AuditService } from '../audit/audit.service';
+import { AuditAction } from '../audit/entities/audit-log.entity';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(AppUser)
     private readonly usersRepository: Repository<AppUser>,
+    private readonly dataSource: DataSource,
+    private readonly auditService: AuditService,
   ) {}
 
   async findByEmail(email: string): Promise<AppUser | null> {
@@ -125,10 +129,39 @@ export class UsersService {
       );
     }
 
-    const user = await this.findOne(id);
-    user.role = role;
+    return this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(AppUser);
 
-    return this.usersRepository.save(user);
+      const user = await repository
+        .createQueryBuilder('user')
+        .setLock('pessimistic_write')
+        .where('user.id = :id', { id })
+        .getOne();
+
+      if (!user) {
+        throw new NotFoundException('User not found');
+      }
+
+      const oldRole = user.role;
+      user.role = role;
+
+      const savedUser = await repository.save(user);
+
+      await this.auditService.record(manager, {
+        userId: String(adminId),
+        entityType: 'AppUser',
+        entityId: String(id),
+        action: AuditAction.UPDATE,
+        oldValue: {
+          role: oldRole,
+        },
+        newValue: {
+          role: savedUser.role,
+        },
+      });
+
+      return savedUser;
+    });
   }
 
   async updateStatus(
@@ -148,9 +181,38 @@ export class UsersService {
       );
     }
 
-    const user = await this.findOne(id);
-    user.enabled = enabled;
+    return this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(AppUser);
 
-    return this.usersRepository.save(user);
+      const user = await repository
+        .createQueryBuilder('user')
+        .setLock('pessimistic_write')
+        .where('user.id = :id', { id })
+        .getOne();
+
+      if (!user) {
+        throw new NotFoundException('User not found');
+      }
+
+      const oldStatus = user.enabled;
+      user.enabled = enabled;
+
+      const savedUser = await repository.save(user);
+
+      await this.auditService.record(manager, {
+        userId: String(adminId),
+        entityType: 'AppUser',
+        entityId: String(id),
+        action: AuditAction.UPDATE,
+        oldValue: {
+          enabled: oldStatus,
+        },
+        newValue: {
+          enabled: savedUser.enabled,
+        },
+      });
+
+      return savedUser;
+    });
   }
 }

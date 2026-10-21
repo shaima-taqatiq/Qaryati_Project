@@ -7,13 +7,18 @@ import {
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
+import { AuditService } from '../audit/audit.service';
+import { AuditAction } from '../audit/entities/audit-log.entity';
 import { DataStatus } from '../common/verification/data-status.enum';
 import { VillageName } from '../village/entities/names/village-name.entity';
 import { NameOrigin } from '../village/entities/name-origins/name-origin.entity';
 
 @Injectable()
 export class VerificationService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly auditService: AuditService,
+  ) {}
 
   async verifyVillageName(
     id: string,
@@ -41,11 +46,33 @@ export class VerificationService {
         );
       }
 
+      const oldStatus = record.dataStatus;
+
       record.dataStatus = status;
       record.verifiedBy = String(reviewerId);
       record.verifiedAt = new Date();
 
-      return repository.save(record);
+      const savedRecord = await repository.save(record);
+
+      await this.auditService.record(manager, {
+        userId: String(reviewerId),
+        entityType: 'VillageName',
+        entityId: id,
+        action:
+          status === DataStatus.REJECTED
+            ? AuditAction.REJECT
+            : AuditAction.VERIFY,
+        oldValue: {
+          dataStatus: oldStatus,
+        },
+        newValue: {
+          dataStatus: savedRecord.dataStatus,
+          verifiedBy: savedRecord.verifiedBy,
+          verifiedAt: savedRecord.verifiedAt?.toISOString() ?? null,
+        },
+      });
+
+      return savedRecord;
     });
   }
 
@@ -75,11 +102,33 @@ export class VerificationService {
         );
       }
 
+      const oldStatus = record.dataStatus;
+
       record.dataStatus = status;
       record.verifiedBy = String(reviewerId);
       record.verifiedAt = new Date();
 
-      return repository.save(record);
+      const savedRecord = await repository.save(record);
+
+      await this.auditService.record(manager, {
+        userId: String(reviewerId),
+        entityType: 'NameOrigin',
+        entityId: id,
+        action:
+          status === DataStatus.REJECTED
+            ? AuditAction.REJECT
+            : AuditAction.VERIFY,
+        oldValue: {
+          dataStatus: oldStatus,
+        },
+        newValue: {
+          dataStatus: savedRecord.dataStatus,
+          verifiedBy: savedRecord.verifiedBy,
+          verifiedAt: savedRecord.verifiedAt?.toISOString() ?? null,
+        },
+      });
+
+      return savedRecord;
     });
   }
 
