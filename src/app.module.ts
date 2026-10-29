@@ -17,6 +17,7 @@ import './common/config/postgres-types';
 
 import { CreateTables1700000000000 } from './database/migrations/1700000000000-CreateTables';
 import { SeedGovernorates1700000000001 } from './database/migrations/1700000000001-SeedGovernorates';
+import { AddPopulationReviewColumns1700000000002 } from './database/migrations/1700000000002-AddPopulationReviewColumns';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { SeedGovernorates1700000000001 } from './database/migrations/17000000000
       migrations: [
         CreateTables1700000000000,
         SeedGovernorates1700000000001,
+        AddPopulationReviewColumns1700000000002,
       ],
     }),
 
