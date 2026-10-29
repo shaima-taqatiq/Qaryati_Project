@@ -7,6 +7,7 @@ import { VillageModule } from './village/village.module';
 import { SourceModule } from './source/source.module';
 import { AuthModule } from './auth/auth.module';
 import { VerificationModule } from './verification/verification.module';
+import { PopulationModule } from './population/population.module';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -43,6 +44,7 @@ import { SeedGovernorates1700000000001 } from './database/migrations/17000000000
     SourceModule,
     AuthModule,
     VerificationModule,
+    PopulationModule,
   ],
   controllers: [AppController],
   providers: [AppService],
