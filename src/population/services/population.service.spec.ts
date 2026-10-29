@@ -3,69 +3,31 @@ import { BusinessRuleViolationException } from '../../common/errors/exceptions/b
 import { ConflictException } from '../../common/errors/exceptions/conflict.exception';
 import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 import { DataStatus } from '../../common/verification/data-status.enum';
-import { PopulationRecord } from '../entities/population-record.entity';
+import {
+  DEFAULT_YEAR,
+  FakePopulationDb,
+} from '../testing/fake-db-spec';
 import { PopulationService } from './population.service';
 
+const { PENDING, DISPUTED, VERIFIED, REJECTED } = DataStatus;
 const ACTOR = '7';
-const YEAR = 2020;
-
-const record = (overrides: Partial<PopulationRecord> = {}): PopulationRecord =>
-  ({
-    id: 1,
-    villageId: '1',
-    populationValue: 1000,
-    referenceYear: YEAR,
-    referenceDate: null,
-    sourceId: '10',
-    note: null,
-    dataStatus: DataStatus.PENDING,
-    createdBy: ACTOR,
-    verifiedBy: null,
-    verifiedAt: null,
-    version: 1,
-    ...overrides,
-  }) as PopulationRecord;
+const EDITOR = '9';
 
 describe('PopulationService', () => {
+  let db: FakePopulationDb;
   let service: PopulationService;
-  let manager: { getRepository: jest.Mock; query: jest.Mock };
-  let repo: {
-    find: jest.Mock;
-    findOne: jest.Mock;
-    create: jest.Mock;
-    save: jest.Mock;
-    update: jest.Mock;
-    delete: jest.Mock;
-  };
-  let dataSource: { transaction: jest.Mock };
-  let audit: { record: jest.Mock };
   let sourceFacade: { exists: jest.Mock };
   let villageFacade: { assertExists: jest.Mock };
 
   beforeEach(() => {
-    repo = {
-      find: jest.fn().mockResolvedValue([]),
-      findOne: jest.fn(),
-      create: jest.fn().mockImplementation((v) => v),
-      save: jest.fn().mockImplementation(async (v) => ({ ...v, id: 99 })),
-      update: jest.fn().mockResolvedValue({ affected: 1 }),
-      delete: jest.fn().mockResolvedValue({ affected: 1 }),
-    };
-    manager = {
-      getRepository: jest.fn().mockReturnValue(repo),
-      query: jest.fn().mockResolvedValue([]),
-    };
-    dataSource = {
-      transaction: jest.fn().mockImplementation((cb) => cb(manager)),
-    };
-    audit = { record: jest.fn().mockResolvedValue({}) };
+    db = new FakePopulationDb();
     sourceFacade = { exists: jest.fn().mockResolvedValue(true) };
     villageFacade = { assertExists: jest.fn().mockResolvedValue(undefined) };
 
     service = new PopulationService(
-      dataSource as never,
-      repo as never,
-      audit as never,
+      db.dataSource as never,
+      db.repo as never,
+      db.groups,
       sourceFacade as never,
       villageFacade as never,
     );
@@ -73,17 +35,24 @@ describe('PopulationService', () => {
 
   const createDto = (over: Record<string, unknown> = {}) => ({
     populationValue: 1000,
-    referenceYear: YEAR,
+    referenceYear: DEFAULT_YEAR,
     sourceId: 10,
     ...over,
   });
+
+  const updateDto = (over: Record<string, unknown> = {}) => ({
+    version: 1,
+    populationValue: 1200,
+    ...over,
+  });
+
+  const auditActions = () => db.audits.map((a) => `${a.action}:${a.entityId}`);
 
   describe('create', () => {
     it('rule 1: rejects a missing source', async () => {
       await expect(
         service.create(1, createDto({ sourceId: undefined }) as never, ACTOR),
       ).rejects.toBeInstanceOf(BusinessRuleViolationException);
-      expect(repo.save).not.toHaveBeenCalled();
     });
 
     it('rule 1: rejects a source that does not exist', async () => {
@@ -92,258 +61,481 @@ describe('PopulationService', () => {
       await expect(
         service.create(1, createDto() as never, ACTOR),
       ).rejects.toBeInstanceOf(BusinessRuleViolationException);
-    });
-
-    it('rule 2: rejects the same village + year + source with 409', async () => {
-      repo.find.mockResolvedValue([record({ sourceId: '10' })]);
-
-      await expect(
-        service.create(1, createDto() as never, ACTOR),
-      ).rejects.toBeInstanceOf(ConflictException);
-      expect(repo.save).not.toHaveBeenCalled();
-    });
-
-    it('rule 3: keeps both and marks both DISPUTED in one transaction', async () => {
-      const existing = record({ id: 5, sourceId: '11', populationValue: 900 });
-      repo.find.mockResolvedValue([existing]);
-
-      const result = await service.create(
-        1,
-        createDto({ populationValue: 1000 }) as never,
-        ACTOR,
-      );
-
-      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
-      expect(result.dataStatus).toBe(DataStatus.DISPUTED);
-      expect(repo.update).toHaveBeenCalledWith(
-        [5],
-        expect.objectContaining({ dataStatus: DataStatus.DISPUTED }),
-      );
-      expect(audit.record).toHaveBeenCalledWith(
-        manager,
-        expect.objectContaining({ entityId: '5', action: AuditAction.UPDATE }),
-      );
-    });
-
-    it('rule 3: a conflicting VERIFIED record stays VERIFIED; only the new one is DISPUTED', async () => {
-      repo.find.mockResolvedValue([
-        record({
-          id: 5,
-          sourceId: '11',
-          populationValue: 900,
-          dataStatus: DataStatus.VERIFIED,
-          verifiedBy: '3',
-          verifiedAt: new Date(),
-        }),
-      ]);
-
-      const result = await service.create(1, createDto() as never, ACTOR);
-
-      expect(result.dataStatus).toBe(DataStatus.DISPUTED);
-      expect(repo.update).not.toHaveBeenCalled();
-      expect(audit.record).toHaveBeenCalledTimes(1);
-    });
-
-    it('rule 3: with VERIFIED and PENDING conflicts, only the PENDING one is flipped', async () => {
-      repo.find.mockResolvedValue([
-        record({
-          id: 5,
-          sourceId: '11',
-          populationValue: 900,
-          dataStatus: DataStatus.VERIFIED,
-        }),
-        record({ id: 6, sourceId: '12', populationValue: 800 }),
-      ]);
-
-      const result = await service.create(1, createDto() as never, ACTOR);
-
-      expect(result.dataStatus).toBe(DataStatus.DISPUTED);
-      expect(repo.update).toHaveBeenCalledTimes(1);
-      expect(repo.update).toHaveBeenCalledWith(
-        [6],
-        expect.objectContaining({ dataStatus: DataStatus.DISPUTED }),
-      );
-    });
-
-    it('takes the village+year advisory lock before the duplicate/dispute checks', async () => {
-      await service.create(1, createDto() as never, ACTOR);
-
-      expect(manager.query).toHaveBeenCalledWith(
-        'SELECT pg_advisory_xact_lock($1, $2)',
-        [1, YEAR],
-      );
-      expect(manager.query.mock.invocationCallOrder[0]).toBeLessThan(
-        repo.find.mock.invocationCallOrder[0],
-      );
-    });
-
-    it('rule 3: same value from another source stays PENDING', async () => {
-      repo.find.mockResolvedValue([
-        record({ id: 5, sourceId: '11', populationValue: 1000 }),
-      ]);
-
-      const result = await service.create(1, createDto() as never, ACTOR);
-
-      expect(result.dataStatus).toBe(DataStatus.PENDING);
-      expect(repo.update).not.toHaveBeenCalled();
+      expect(db.rows).toHaveLength(0);
     });
 
     it('rule 5: rejects years outside 1800..current year', async () => {
-      const next = new Date().getFullYear() + 1;
-
       await expect(
         service.create(1, createDto({ referenceYear: 1799 }) as never, ACTOR),
       ).rejects.toBeInstanceOf(BusinessRuleViolationException);
       await expect(
-        service.create(1, createDto({ referenceYear: next }) as never, ACTOR),
+        service.create(1, createDto({ referenceYear: 2099 }) as never, ACTOR),
       ).rejects.toBeInstanceOf(BusinessRuleViolationException);
     });
 
-    it('rule 7: audits the create in the same transaction', async () => {
+    it('rejects a reference date outside the year', async () => {
+      await expect(
+        service.create(
+          1,
+          createDto({ referenceDate: '2021-01-01' }) as never,
+          ACTOR,
+        ),
+      ).rejects.toBeInstanceOf(BusinessRuleViolationException);
+    });
+
+    it('creates a PENDING record owned by the actor and never edited', async () => {
+      const created = await service.create(1, createDto() as never, ACTOR);
+
+      expect(created).toMatchObject({
+        dataStatus: PENDING,
+        createdBy: ACTOR,
+        updatedBy: null,
+        reviewedBy: null,
+        verifiedBy: null,
+      });
+      expect(db.rows).toHaveLength(1);
+    });
+
+    it('rule 2: rejects the same village + year + source with 409', async () => {
+      db.seed({ sourceId: '10' });
+
+      await expect(
+        service.create(1, createDto() as never, ACTOR),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(db.rows).toHaveLength(1);
+      expect(db.audits).toHaveLength(0);
+    });
+
+    it('a REJECTED record does not block or conflict with a new claim', async () => {
+      db.seed({ sourceId: '10', populationValue: 5, dataStatus: REJECTED });
+
+      const created = await service.create(1, createDto() as never, ACTOR);
+
+      expect(created.dataStatus).toBe(PENDING);
+    });
+
+    it('rule 3: keeps both and marks both DISPUTED in one transaction', async () => {
+      const first = db.seed({ sourceId: '10', populationValue: 1000 });
+
+      const created = await service.create(
+        1,
+        createDto({ sourceId: 11, populationValue: 1500 }) as never,
+        ACTOR,
+      );
+
+      expect(created.dataStatus).toBe(DISPUTED);
+      expect(db.statuses()[first.id]).toBe(DISPUTED);
+      expect(db.row(first.id).version).toBe(2);
+      expect(db.dataSource.transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('rule 3: a VERIFIED record stays VERIFIED; only the new one is DISPUTED', async () => {
+      const verified = db.seed({
+        sourceId: '10',
+        dataStatus: VERIFIED,
+        verifiedBy: '3',
+        reviewedBy: '3',
+      });
+
+      const created = await service.create(
+        1,
+        createDto({ sourceId: 11, populationValue: 1500 }) as never,
+        ACTOR,
+      );
+
+      expect(created.dataStatus).toBe(DISPUTED);
+      expect(db.row(verified.id)).toMatchObject({
+        dataStatus: VERIFIED,
+        verifiedBy: '3',
+        version: 1,
+      });
+    });
+
+    it('rule 3: with VERIFIED and PENDING siblings only the PENDING one is flipped', async () => {
+      const verified = db.seed({ sourceId: '10', dataStatus: VERIFIED });
+      const pending = db.seed({
+        sourceId: '11',
+        populationValue: 1000,
+        dataStatus: PENDING,
+      });
+
+      await service.create(
+        1,
+        createDto({ sourceId: 12, populationValue: 2000 }) as never,
+        ACTOR,
+      );
+
+      expect(db.statuses()).toMatchObject({
+        [verified.id]: VERIFIED,
+        [pending.id]: DISPUTED,
+      });
+    });
+
+    it('rule 3: the same value from another source stays PENDING', async () => {
+      const first = db.seed({ sourceId: '10', populationValue: 1000 });
+
+      const created = await service.create(
+        1,
+        createDto({ sourceId: 11, populationValue: 1000 }) as never,
+        ACTOR,
+      );
+
+      expect(created.dataStatus).toBe(PENDING);
+      expect(db.statuses()[first.id]).toBe(PENDING);
+    });
+
+    it('does not touch records of other years', async () => {
+      const other = db.seed({ referenceYear: 2010, populationValue: 1 });
+
+      await service.create(
+        1,
+        createDto({ sourceId: 11, populationValue: 99 }) as never,
+        ACTOR,
+      );
+
+      expect(db.row(other.id).version).toBe(1);
+    });
+
+    it('takes the advisory lock for the village and year before reading the group', async () => {
       await service.create(1, createDto() as never, ACTOR);
 
-      expect(audit.record).toHaveBeenCalledWith(
-        manager,
-        expect.objectContaining({
-          userId: ACTOR,
-          entityType: 'PopulationRecord',
-          entityId: '99',
-          action: AuditAction.CREATE,
-          oldValue: null,
-        }),
+      expect(db.log[0]).toBe(`lock:1:${DEFAULT_YEAR}`);
+      expect(db.log.indexOf(`lock:1:${DEFAULT_YEAR}`)).toBeLessThan(
+        db.log.indexOf('find'),
       );
+    });
+
+    it('audits the create, then the sibling change, with a full snapshot', async () => {
+      const first = db.seed({ sourceId: '10', populationValue: 1000 });
+
+      await service.create(
+        1,
+        createDto({ sourceId: 11, populationValue: 1500 }) as never,
+        ACTOR,
+      );
+
+      expect(auditActions()).toEqual([
+        `${AuditAction.CREATE}:2`,
+        `${AuditAction.UPDATE}:${first.id}`,
+      ]);
+      expect(db.audits[0]).toMatchObject({
+        userId: ACTOR,
+        oldValue: null,
+        newValue: expect.objectContaining({
+          createdBy: ACTOR,
+          updatedBy: null,
+          sourceId: '11',
+          dataStatus: DISPUTED,
+          _meta: { operation: 'CREATE' },
+        }),
+      });
+      expect(db.audits[1].newValue).toMatchObject({
+        dataStatus: DISPUTED,
+        version: 2,
+        _meta: {
+          operation: 'RECOMPUTE',
+          trigger: { entityId: 2, operation: 'CREATE' },
+        },
+      });
+    });
+
+    it('rolls everything back when the audit write fails', async () => {
+      db.seed({ sourceId: '10', populationValue: 1000 });
+      const before = JSON.stringify(db.rows);
+      db.failAudit = true;
+
+      await expect(
+        service.create(
+          1,
+          createDto({ sourceId: 11, populationValue: 1500 }) as never,
+          ACTOR,
+        ),
+      ).rejects.toThrow('audit write failed');
+
+      expect(JSON.stringify(db.rows)).toBe(before);
     });
   });
 
   describe('update', () => {
-    const updateDto = (over: Record<string, unknown> = {}) => ({
-      version: 1,
-      populationValue: 1200,
-      ...over,
-    });
-
     it('returns 404 for an unknown record', async () => {
-      repo.findOne.mockResolvedValue(null);
-
       await expect(
-        service.update(1, 1, updateDto() as never, ACTOR),
+        service.update(1, 99, updateDto() as never, EDITOR),
       ).rejects.toBeInstanceOf(ResourceNotFoundException);
     });
 
-    it('rule 4: VERIFIED records cannot be edited', async () => {
-      repo.findOne.mockResolvedValue(
-        record({ dataStatus: DataStatus.VERIFIED }),
-      );
+    it('returns 404 for a record of another village', async () => {
+      const other = db.seed({ villageId: '2' });
 
       await expect(
-        service.update(1, 1, updateDto() as never, ACTOR),
-      ).rejects.toBeInstanceOf(BusinessRuleViolationException);
-      expect(repo.update).not.toHaveBeenCalled();
+        service.update(1, other.id, updateDto() as never, EDITOR),
+      ).rejects.toBeInstanceOf(ResourceNotFoundException);
     });
 
-    it('rule 6: a stale version returns 409', async () => {
-      repo.findOne.mockResolvedValue(record({ version: 3 }));
+    it.each([VERIFIED, REJECTED])('U4/rule 4: %s records cannot be edited', async (status) => {
+      const row = db.seed({ dataStatus: status });
 
       await expect(
-        service.update(1, 1, updateDto({ version: 1 }) as never, ACTOR),
+        service.update(1, row.id, updateDto() as never, EDITOR),
+      ).rejects.toBeInstanceOf(BusinessRuleViolationException);
+      expect(db.repo.update).not.toHaveBeenCalled();
+      expect(db.audits).toHaveLength(0);
+    });
+
+    it('rule 6: a stale version returns 409 and writes nothing', async () => {
+      const row = db.seed({ version: 3 });
+
+      await expect(
+        service.update(1, row.id, updateDto({ version: 1 }) as never, EDITOR),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(repo.update).not.toHaveBeenCalled();
+      expect(db.repo.update).not.toHaveBeenCalled();
+      expect(db.audits).toHaveLength(0);
     });
 
     it('rule 6: losing the race on the conditional update returns 409', async () => {
-      repo.findOne.mockResolvedValue(record());
-      repo.update.mockResolvedValue({ affected: 0 });
+      const row = db.seed();
+      db.repo.update.mockResolvedValueOnce({ affected: 0 });
 
       await expect(
-        service.update(1, 1, updateDto() as never, ACTOR),
+        service.update(1, row.id, updateDto() as never, EDITOR),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(audit.record).not.toHaveBeenCalled();
+      expect(db.audits).toHaveLength(0);
     });
 
     it('keeps sourceId and referenceYear from the stored record', async () => {
-      repo.findOne.mockResolvedValue(record({ sourceId: '10' }));
+      const row = db.seed({ sourceId: '10' });
 
-      // The DTO no longer carries these fields; even if they slip past
-      // validation they must not reach the update.
       await service.update(
         1,
-        1,
+        row.id,
         updateDto({ sourceId: 11, referenceYear: 2021 }) as never,
-        ACTOR,
+        EDITOR,
       );
 
-      expect(repo.update).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 1, version: 1 }),
-        expect.objectContaining({ sourceId: '10', referenceYear: YEAR }),
-      );
+      expect(db.row(row.id)).toMatchObject({
+        sourceId: '10',
+        referenceYear: DEFAULT_YEAR,
+        populationValue: 1200,
+      });
     });
 
-    it('rule 3: a differing value from another source disputes both', async () => {
-      repo.findOne.mockResolvedValue(record({ id: 1, sourceId: '10' }));
-      repo.find.mockResolvedValue([
-        record({ id: 2, sourceId: '11', populationValue: 900 }),
+    it('rejects a reference date outside the (immutable) year', async () => {
+      const row = db.seed();
+
+      await expect(
+        service.update(
+          1,
+          row.id,
+          updateDto({ referenceDate: '2021-05-05' }) as never,
+          EDITOR,
+        ),
+      ).rejects.toBeInstanceOf(BusinessRuleViolationException);
+    });
+
+    describe('U3: a no-op update', () => {
+      it('returns the record without writing, bumping the version or auditing', async () => {
+        const row = db.seed({ populationValue: 1200, note: 'n' });
+
+        const result = await service.update(
+          1,
+          row.id,
+          updateDto({ populationValue: 1200, note: 'n' }) as never,
+          EDITOR,
+        );
+
+        expect(result).toMatchObject({ id: String(row.id), version: 1, updatedBy: null });
+        expect(db.repo.update).not.toHaveBeenCalled();
+        expect(db.audits).toHaveLength(0);
+        expect(db.row(row.id).updatedBy).toBeNull();
+      });
+
+      it('still checks the version first', async () => {
+        const row = db.seed({ populationValue: 1200, version: 4 });
+
+        await expect(
+          service.update(
+            1,
+            row.id,
+            updateDto({ populationValue: 1200, version: 1 }) as never,
+            EDITOR,
+          ),
+        ).rejects.toBeInstanceOf(ConflictException);
+      });
+
+      it('still validates the reference date', async () => {
+        const row = db.seed({ populationValue: 1200 });
+
+        await expect(
+          service.update(
+            1,
+            row.id,
+            updateDto({
+              populationValue: 1200,
+              referenceDate: '2025-01-01',
+            }) as never,
+            EDITOR,
+          ),
+        ).rejects.toBeInstanceOf(BusinessRuleViolationException);
+      });
+
+      it('a body with only a version is a no-op', async () => {
+        const row = db.seed();
+
+        await service.update(1, row.id, { version: 1 } as never, EDITOR);
+
+        expect(db.repo.update).not.toHaveBeenCalled();
+      });
+    });
+
+    it('a substantive edit records the editor and bumps the version', async () => {
+      const row = db.seed();
+
+      const result = await service.update(
+        1,
+        row.id,
+        updateDto() as never,
+        EDITOR,
+      );
+
+      expect(result).toMatchObject({
+        populationValue: 1200,
+        updatedBy: EDITOR,
+        createdBy: ACTOR,
+        version: 2,
+      });
+    });
+
+    it('clearing the note is a substantive edit', async () => {
+      const row = db.seed({ note: 'to clear', populationValue: 1200 });
+
+      const result = await service.update(
+        1,
+        row.id,
+        updateDto({ populationValue: 1200, note: null }) as never,
+        EDITOR,
+      );
+
+      expect(result).toMatchObject({ note: null, updatedBy: EDITOR });
+    });
+
+    it('D9/rule 3: an edit that creates a conflict disputes both records', async () => {
+      const a = db.seed({ sourceId: '10', populationValue: 1000 });
+      const b = db.seed({ sourceId: '11', populationValue: 1000 });
+
+      const result = await service.update(
+        1,
+        b.id,
+        updateDto({ populationValue: 2000 }) as never,
+        EDITOR,
+      );
+
+      expect(result.dataStatus).toBe(DISPUTED);
+      expect(db.statuses()[a.id]).toBe(DISPUTED);
+      expect(db.row(a.id).updatedBy).toBeNull();
+    });
+
+    it('D9/D2: an edit that removes the conflict releases both records to PENDING', async () => {
+      const a = db.seed({ sourceId: '10', populationValue: 1000, dataStatus: DISPUTED });
+      const b = db.seed({ sourceId: '11', populationValue: 2000, dataStatus: DISPUTED });
+
+      const result = await service.update(
+        1,
+        b.id,
+        updateDto({ populationValue: 1000 }) as never,
+        EDITOR,
+      );
+
+      expect(result.dataStatus).toBe(PENDING);
+      expect(db.statuses()[a.id]).toBe(PENDING);
+      // the sibling's editor and reviewer fields are not an edit
+      expect(db.row(a.id)).toMatchObject({ updatedBy: null, reviewedBy: null });
+      expect(db.row(a.id).version).toBe(2);
+    });
+
+    it('U8: a VERIFIED sibling is never changed and keeps conflicting records DISPUTED', async () => {
+      const verified = db.seed({
+        sourceId: '10',
+        populationValue: 1000,
+        dataStatus: VERIFIED,
+        verifiedBy: '3',
+        verifiedAt: new Date(),
+        reviewedBy: '3',
+      });
+      const b = db.seed({ sourceId: '11', populationValue: 2000, dataStatus: DISPUTED });
+
+      const stillConflicting = await service.update(
+        1,
+        b.id,
+        updateDto({ populationValue: 3000 }) as never,
+        EDITOR,
+      );
+      expect(stillConflicting.dataStatus).toBe(DISPUTED);
+
+      const agreeing = await service.update(
+        1,
+        b.id,
+        updateDto({ populationValue: 1000, version: 2 }) as never,
+        EDITOR,
+      );
+      expect(agreeing.dataStatus).toBe(PENDING);
+
+      expect(db.row(verified.id)).toMatchObject({
+        dataStatus: VERIFIED,
+        verifiedBy: '3',
+        version: 1,
+      });
+    });
+
+    it('takes the advisory lock for the record year after the key read and before the group read', async () => {
+      const row = db.seed();
+
+      await service.update(1, row.id, updateDto() as never, EDITOR);
+
+      const lock = db.log.indexOf(`lock:1:${DEFAULT_YEAR}`);
+      expect(db.log.indexOf('findOne')).toBeLessThan(lock);
+      expect(lock).toBeLessThan(db.log.indexOf('find'));
+    });
+
+    it('audits old and new snapshots with the editor, then the sibling change', async () => {
+      const a = db.seed({ sourceId: '10', populationValue: 1000 });
+      const b = db.seed({ sourceId: '11', populationValue: 1000 });
+
+      await service.update(
+        1,
+        b.id,
+        updateDto({ populationValue: 2000 }) as never,
+        EDITOR,
+      );
+
+      expect(auditActions()).toEqual([
+        `${AuditAction.UPDATE}:${b.id}`,
+        `${AuditAction.UPDATE}:${a.id}`,
       ]);
-
-      await service.update(1, 1, updateDto() as never, ACTOR);
-
-      expect(repo.update).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 1, version: 1 }),
-        expect.objectContaining({ dataStatus: DataStatus.DISPUTED }),
-      );
-      expect(repo.update).toHaveBeenCalledWith(
-        [2],
-        expect.objectContaining({ dataStatus: DataStatus.DISPUTED }),
-      );
-    });
-
-    it('rule 3: a conflicting VERIFIED record stays VERIFIED; only the edited one is DISPUTED', async () => {
-      repo.findOne.mockResolvedValue(record({ id: 1, sourceId: '10' }));
-      repo.find.mockResolvedValue([
-        record({
-          id: 2,
-          sourceId: '11',
-          populationValue: 900,
-          dataStatus: DataStatus.VERIFIED,
+      expect(db.audits[0]).toMatchObject({
+        userId: EDITOR,
+        oldValue: expect.objectContaining({
+          populationValue: 1000,
+          updatedBy: null,
+          dataStatus: PENDING,
         }),
-      ]);
-
-      await service.update(1, 1, updateDto() as never, ACTOR);
-
-      expect(repo.update).toHaveBeenCalledTimes(1);
-      expect(repo.update).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 1, version: 1 }),
-        expect.objectContaining({ dataStatus: DataStatus.DISPUTED }),
-      );
-    });
-
-    it('takes the advisory lock for the record year before the checks', async () => {
-      repo.findOne.mockResolvedValue(record());
-
-      await service.update(1, 1, updateDto() as never, ACTOR);
-
-      expect(manager.query).toHaveBeenCalledWith(
-        'SELECT pg_advisory_xact_lock($1, $2)',
-        [1, YEAR],
-      );
-      expect(manager.query.mock.invocationCallOrder[0]).toBeLessThan(
-        repo.find.mock.invocationCallOrder[0],
-      );
-    });
-
-    it('rule 7: audits the update with old and new values', async () => {
-      repo.findOne.mockResolvedValue(record());
-
-      await service.update(1, 1, updateDto() as never, ACTOR);
-
-      expect(audit.record).toHaveBeenCalledWith(
-        manager,
-        expect.objectContaining({
-          userId: ACTOR,
-          entityId: '1',
-          action: AuditAction.UPDATE,
-          oldValue: expect.objectContaining({ populationValue: 1000 }),
+        newValue: expect.objectContaining({
+          populationValue: 2000,
+          updatedBy: EDITOR,
+          dataStatus: DISPUTED,
+          _meta: { operation: 'EDIT' },
         }),
-      );
+      });
+    });
+
+    it('rolls the edit back when the audit write fails', async () => {
+      const row = db.seed();
+      const before = JSON.stringify(db.rows);
+      db.failAudit = true;
+
+      await expect(
+        service.update(1, row.id, updateDto() as never, EDITOR),
+      ).rejects.toThrow('audit write failed');
+
+      expect(JSON.stringify(db.rows)).toBe(before);
     });
   });
 
@@ -356,9 +548,9 @@ describe('PopulationService', () => {
         addOrderBy: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         take: jest.fn().mockReturnThis(),
-        getManyAndCount: jest.fn().mockResolvedValue([[record()], 45]),
+        getManyAndCount: jest.fn().mockResolvedValue([[db.seed()], 45]),
       };
-      (repo as unknown as { createQueryBuilder: jest.Mock }).createQueryBuilder =
+      (db.repo as unknown as { createQueryBuilder: jest.Mock }).createQueryBuilder =
         jest.fn().mockReturnValue(qb);
 
       const page = await service.findAll(
@@ -383,40 +575,86 @@ describe('PopulationService', () => {
 
   describe('delete', () => {
     it('returns 404 for an unknown record', async () => {
-      repo.findOne.mockResolvedValue(null);
-
-      await expect(service.delete(1, 1, ACTOR)).rejects.toBeInstanceOf(
+      await expect(service.delete(1, 99, ACTOR)).rejects.toBeInstanceOf(
         ResourceNotFoundException,
       );
     });
 
-    it('blocks deleting a VERIFIED record', async () => {
-      repo.findOne.mockResolvedValue(
-        record({ dataStatus: DataStatus.VERIFIED }),
-      );
+    it.each([VERIFIED, REJECTED])('U4: %s records cannot be deleted', async (status) => {
+      const row = db.seed({ dataStatus: status });
 
-      await expect(service.delete(1, 1, ACTOR)).rejects.toBeInstanceOf(
+      await expect(service.delete(1, row.id, ACTOR)).rejects.toBeInstanceOf(
         BusinessRuleViolationException,
       );
-      expect(repo.delete).not.toHaveBeenCalled();
-      expect(audit.record).not.toHaveBeenCalled();
+      expect(db.rows).toHaveLength(1);
+      expect(db.audits).toHaveLength(0);
     });
 
-    it('rule 7: audits the delete in the same transaction', async () => {
-      repo.findOne.mockResolvedValue(record());
+    it('deletes a PENDING record and audits the old snapshot', async () => {
+      const row = db.seed();
 
-      await service.delete(1, 1, ACTOR);
+      await service.delete(1, row.id, ACTOR);
 
-      expect(repo.delete).toHaveBeenCalled();
-      expect(audit.record).toHaveBeenCalledWith(
-        manager,
+      expect(db.rows).toHaveLength(0);
+      expect(db.audits).toEqual([
         expect.objectContaining({
           userId: ACTOR,
-          entityId: '1',
           action: AuditAction.DELETE,
+          entityId: String(row.id),
+          oldValue: expect.objectContaining({ populationValue: 1000 }),
           newValue: null,
         }),
+      ]);
+    });
+
+    it('takes the advisory lock like every other mutation', async () => {
+      const row = db.seed();
+
+      await service.delete(1, row.id, ACTOR);
+
+      expect(db.log).toContain(`lock:1:${DEFAULT_YEAR}`);
+      expect(db.log.indexOf(`lock:1:${DEFAULT_YEAR}`)).toBeLessThan(
+        db.log.indexOf(`delete:${row.id}`),
       );
+    });
+
+    it('D9: deleting a conflicting claim releases the others', async () => {
+      const a = db.seed({ sourceId: '10', populationValue: 1000, dataStatus: DISPUTED });
+      const b = db.seed({ sourceId: '11', populationValue: 2000, dataStatus: DISPUTED });
+      const c = db.seed({ sourceId: '12', populationValue: 2000, dataStatus: DISPUTED });
+
+      await service.delete(1, a.id, ACTOR);
+
+      expect(db.statuses()).toEqual({ [b.id]: PENDING, [c.id]: PENDING });
+      expect(auditActions()).toEqual([
+        `${AuditAction.DELETE}:${a.id}`,
+        `${AuditAction.UPDATE}:${b.id}`,
+        `${AuditAction.UPDATE}:${c.id}`,
+      ]);
+      expect(db.audits[1].newValue).toMatchObject({
+        _meta: { operation: 'RECOMPUTE', trigger: { entityId: a.id, operation: 'DELETE' } },
+      });
+    });
+
+    it('D9/U8: a record still conflicting with a VERIFIED one stays DISPUTED', async () => {
+      db.seed({ sourceId: '10', populationValue: 1000, dataStatus: VERIFIED });
+      const b = db.seed({ sourceId: '11', populationValue: 2000, dataStatus: DISPUTED });
+      const c = db.seed({ sourceId: '12', populationValue: 2000, dataStatus: DISPUTED });
+
+      await service.delete(1, c.id, ACTOR);
+
+      expect(db.statuses()[b.id]).toBe(DISPUTED);
+    });
+
+    it('rolls the delete back when the audit write fails', async () => {
+      const row = db.seed();
+      db.failAudit = true;
+
+      await expect(service.delete(1, row.id, ACTOR)).rejects.toThrow(
+        'audit write failed',
+      );
+
+      expect(db.rows).toHaveLength(1);
     });
   });
 });
