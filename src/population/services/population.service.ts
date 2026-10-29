@@ -1,15 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Not, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 
-import { AuditService } from '../../audit/audit.service';
 import { AuditAction } from '../../audit/entities/audit-log.entity';
 import { PageQueryDto } from '../../common/dto/page-query.dto';
 import { PageResponse } from '../../common/dto/page-response.dto';
-import { requestContext } from '../../common/context/request-context';
 import { BusinessRuleViolationException } from '../../common/errors/exceptions/business-rule-violation.exception';
 import { ConflictException } from '../../common/errors/exceptions/conflict.exception';
-import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 import { DataStatus } from '../../common/verification/data-status.enum';
 import { SourceFacade } from '../../source/facades/source.facade';
 import { VillageFacade } from '../../village/facades/village.facade';
@@ -18,8 +15,7 @@ import { UpdatePopulationDto } from '../dto/update-population.dto';
 import { PopulationRecord } from '../entities/population-record.entity';
 import { PopulationRecordMapper } from '../mappers/population-record.mapper';
 import { PopulationPolicy } from '../policies/population.policy';
-
-const ENTITY_TYPE = 'PopulationRecord';
+import { PopulationGroupService } from './population-group.service';
 
 @Injectable()
 export class PopulationService {
@@ -27,7 +23,7 @@ export class PopulationService {
     private readonly dataSource: DataSource,
     @InjectRepository(PopulationRecord)
     private readonly repository: Repository<PopulationRecord>,
-    private readonly auditService: AuditService,
+    private readonly groups: PopulationGroupService,
     private readonly sourceFacade: SourceFacade,
     private readonly villageFacade: VillageFacade,
   ) {}
@@ -80,54 +76,64 @@ export class PopulationService {
 
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(PopulationRecord);
-      const candidate = {
-        sourceId: String(dto.sourceId),
-        populationValue: dto.populationValue,
-      };
 
-      const siblings = await this.loadSiblings(
+      const group = await this.groups.openForYear(
         manager,
         villageId,
         dto.referenceYear,
       );
-      PopulationPolicy.assertNoDuplicate(candidate, siblings);
-      const conflicting = PopulationPolicy.findConflicting(candidate, siblings);
-
-      const saved = await repo.save(
-        repo.create({
-          villageId: String(villageId),
-          populationValue: dto.populationValue,
-          referenceYear: dto.referenceYear,
-          referenceDate: dto.referenceDate ?? null,
-          sourceId: String(dto.sourceId),
-          note: dto.note ?? null,
-          dataStatus: conflicting.length
-            ? DataStatus.DISPUTED
-            : DataStatus.PENDING,
-          createdBy: actorId,
-          verifiedBy: null,
-          verifiedAt: null,
-        }),
+      const active = PopulationGroupService.active(group);
+      PopulationPolicy.assertNoDuplicate(
+        { sourceId: String(dto.sourceId) },
+        active,
       );
 
-      await this.markDisputed(
-        manager,
-        PopulationPolicy.findToDispute(conflicting),
-        actorId,
-      );
-      await this.audit(
+      const candidate = repo.create({
+        villageId: String(villageId),
+        populationValue: dto.populationValue,
+        referenceYear: dto.referenceYear,
+        referenceDate: dto.referenceDate ?? null,
+        sourceId: String(dto.sourceId),
+        note: dto.note ?? null,
+        dataStatus: DataStatus.PENDING,
+        createdBy: actorId,
+        updatedBy: null,
+        verifiedBy: null,
+        verifiedAt: null,
+        reviewedBy: null,
+        reviewedAt: null,
+        reviewReason: null,
+      });
+
+      const derived = PopulationPolicy.deriveStatuses([...active, candidate]);
+      candidate.dataStatus =
+        derived.find((d) => d.record === candidate)?.status ??
+        DataStatus.PENDING;
+
+      const saved = await repo.save(candidate);
+
+      await this.groups.audit(
         manager,
         actorId,
         saved.id,
         AuditAction.CREATE,
         null,
         saved,
+        { operation: 'CREATE' },
+      );
+      await this.groups.applyStatuses(
+        manager,
+        actorId,
+        PopulationGroupService.changes(derived, candidate),
+        { entityId: saved.id, operation: 'CREATE' },
       );
 
       return PopulationRecordMapper.toResponse(saved);
     });
   }
 
+  // sourceId and referenceYear are immutable, so an update never leaves the
+  // (village, year) group it locked.
   async update(
     villageId: number,
     id: number,
@@ -136,47 +142,52 @@ export class PopulationService {
   ) {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(PopulationRecord);
-      const current = await this.findOwned(manager, villageId, id);
+      const { target, group } = await this.groups.openForRecord(
+        manager,
+        villageId,
+        id,
+      );
 
-      PopulationPolicy.assertEditable(current);
-      PopulationPolicy.assertVersionMatches(current.version, dto.version);
+      PopulationPolicy.assertEditable(target);
+      PopulationPolicy.assertVersionMatches(target.version, dto.version);
 
-      // sourceId and referenceYear are immutable: they always come from the
-      // stored record, never from the request.
       const next = {
-        populationValue: dto.populationValue ?? current.populationValue,
-        referenceYear: current.referenceYear,
+        populationValue: dto.populationValue ?? target.populationValue,
         referenceDate:
           dto.referenceDate !== undefined
             ? dto.referenceDate
-            : current.referenceDate,
-        sourceId: String(current.sourceId),
-        note: dto.note !== undefined ? dto.note : current.note,
+            : target.referenceDate,
+        note: dto.note !== undefined ? dto.note : target.note,
       };
-
       PopulationPolicy.assertReferenceDateMatchesYear(
         next.referenceDate,
-        next.referenceYear,
+        target.referenceYear,
       );
 
-      // Rejected records sit outside the unique indexes and the dispute logic.
-      let conflicting: PopulationRecord[] = [];
-      if (current.dataStatus !== DataStatus.REJECTED) {
-        const siblings = await this.loadSiblings(
-          manager,
-          villageId,
-          next.referenceYear,
-          current.id,
-        );
-        PopulationPolicy.assertNoDuplicate(next, siblings);
-        conflicting = PopulationPolicy.findConflicting(next, siblings);
+      // A no-op changes nothing: no version, timestamps, editor or audit row.
+      if (
+        next.populationValue === target.populationValue &&
+        (next.referenceDate ?? null) === (target.referenceDate ?? null) &&
+        (next.note ?? null) === (target.note ?? null)
+      ) {
+        return PopulationRecordMapper.toResponse(target);
       }
+
+      const edited = Object.assign(new PopulationRecord(), target, next);
+      const derived = PopulationPolicy.deriveStatuses(
+        PopulationGroupService.active(group).map((r) =>
+          String(r.id) === String(id) ? edited : r,
+        ),
+      );
+      const status =
+        derived.find((d) => d.record === edited)?.status ?? target.dataStatus;
 
       const result = await repo.update(
         { id, villageId: String(villageId), version: dto.version },
         {
           ...next,
-          ...(conflicting.length && { dataStatus: DataStatus.DISPUTED }),
+          dataStatus: status,
+          updatedBy: actorId,
           version: () => '"version" + 1',
           updatedAt: () => 'now()',
         },
@@ -188,20 +199,21 @@ export class PopulationService {
         );
       }
 
-      await this.markDisputed(
-        manager,
-        PopulationPolicy.findToDispute(conflicting),
-        actorId,
-      );
-
-      const updated = await this.findOwned(manager, villageId, id);
-      await this.audit(
+      const updated = await this.groups.reload(manager, villageId, id);
+      await this.groups.audit(
         manager,
         actorId,
         id,
         AuditAction.UPDATE,
-        current,
+        target,
         updated,
+        { operation: 'EDIT' },
+      );
+      await this.groups.applyStatuses(
+        manager,
+        actorId,
+        PopulationGroupService.changes(derived, edited),
+        { entityId: id, operation: 'EDIT' },
       );
 
       return PopulationRecordMapper.toResponse(updated);
@@ -210,129 +222,45 @@ export class PopulationService {
 
   async delete(villageId: number, id: number, actorId: string): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const current = await this.findOwned(manager, villageId, id);
-      PopulationPolicy.assertDeletable(current);
+      const { target, group } = await this.groups.openForRecord(
+        manager,
+        villageId,
+        id,
+      );
+      PopulationPolicy.assertDeletable(target);
 
       await manager
         .getRepository(PopulationRecord)
         .delete({ id, villageId: String(villageId) });
 
-      await this.audit(manager, actorId, id, AuditAction.DELETE, current, null);
+      await this.groups.audit(
+        manager,
+        actorId,
+        id,
+        AuditAction.DELETE,
+        target,
+        null,
+      );
+
+      // The deleted record may have been the only conflicting claim.
+      const remaining = PopulationGroupService.active(group).filter(
+        (r) => String(r.id) !== String(id),
+      );
+      await this.groups.applyStatuses(
+        manager,
+        actorId,
+        PopulationGroupService.changes(
+          PopulationPolicy.deriveStatuses(remaining),
+          target,
+        ),
+        { entityId: id, operation: 'DELETE' },
+      );
     });
-  }
-
-  private async findOwned(
-    manager: EntityManager,
-    villageId: number,
-    id: number,
-  ): Promise<PopulationRecord> {
-    const record = await manager.getRepository(PopulationRecord).findOne({
-      where: { id, villageId: String(villageId) },
-    });
-
-    if (!record) {
-      throw new ResourceNotFoundException('Population record not found');
-    }
-
-    return record;
   }
 
   private async assertSourceExists(sourceId: number): Promise<void> {
     if (!(await this.sourceFacade.exists(sourceId))) {
       throw new BusinessRuleViolationException('Source does not exist');
     }
-  }
-
-  // Same village + year, not rejected. The advisory lock is held until the
-  // transaction ends, so concurrent writers for the same village + year
-  // serialize before running the duplicate/dispute checks.
-  private async loadSiblings(
-    manager: EntityManager,
-    villageId: number,
-    year: number,
-    excludeId?: number,
-  ): Promise<PopulationRecord[]> {
-    await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [
-      villageId,
-      year,
-    ]);
-
-    const rows = await manager.getRepository(PopulationRecord).find({
-      where: {
-        villageId: String(villageId),
-        referenceYear: year,
-        dataStatus: Not(DataStatus.REJECTED),
-      },
-      lock: { mode: 'pessimistic_write' },
-    });
-
-    return rows.filter((r) => excludeId === undefined || r.id !== excludeId);
-  }
-
-  private async markDisputed(
-    manager: EntityManager,
-    records: PopulationRecord[],
-    actorId: string,
-  ): Promise<void> {
-    if (!records.length) {
-      return;
-    }
-
-    await manager.getRepository(PopulationRecord).update(
-      records.map((r) => r.id),
-      {
-        dataStatus: DataStatus.DISPUTED,
-        // A prior verification no longer holds once the value is disputed.
-        verifiedBy: null,
-        verifiedAt: null,
-        version: () => '"version" + 1',
-        updatedAt: () => 'now()',
-      },
-    );
-
-    for (const record of records) {
-      await this.audit(
-        manager,
-        actorId,
-        record.id,
-        AuditAction.UPDATE,
-        record,
-        Object.assign(new PopulationRecord(), record, {
-          dataStatus: DataStatus.DISPUTED,
-        }),
-      );
-    }
-  }
-
-  private audit(
-    manager: EntityManager,
-    actorId: string,
-    entityId: number,
-    action: AuditAction,
-    before: PopulationRecord | null,
-    after: PopulationRecord | null,
-  ) {
-    return this.auditService.record(manager, {
-      userId: String(actorId),
-      entityType: ENTITY_TYPE,
-      entityId: String(entityId),
-      action,
-      oldValue: before && PopulationService.snapshot(before),
-      newValue: after && PopulationService.snapshot(after),
-      requestId: requestContext.getStore()?.requestId ?? null,
-    });
-  }
-
-  private static snapshot(r: PopulationRecord): Record<string, unknown> {
-    return {
-      villageId: String(r.villageId),
-      populationValue: r.populationValue,
-      referenceYear: r.referenceYear,
-      referenceDate: r.referenceDate,
-      sourceId: String(r.sourceId),
-      note: r.note,
-      dataStatus: r.dataStatus,
-      version: Number(r.version),
-    };
   }
 }
