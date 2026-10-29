@@ -141,29 +141,23 @@ export class PopulationService {
       PopulationPolicy.assertEditable(current);
       PopulationPolicy.assertVersionMatches(current.version, dto.version);
 
-      const sourceId =
-        dto.sourceId !== undefined ? dto.sourceId : current.sourceId;
-      PopulationPolicy.assertSourceProvided(sourceId);
-
+      // sourceId and referenceYear are immutable: they always come from the
+      // stored record, never from the request.
       const next = {
         populationValue: dto.populationValue ?? current.populationValue,
-        referenceYear: dto.referenceYear ?? current.referenceYear,
+        referenceYear: current.referenceYear,
         referenceDate:
           dto.referenceDate !== undefined
             ? dto.referenceDate
             : current.referenceDate,
-        sourceId: String(sourceId),
+        sourceId: String(current.sourceId),
         note: dto.note !== undefined ? dto.note : current.note,
       };
 
-      PopulationPolicy.assertYearInRange(next.referenceYear);
       PopulationPolicy.assertReferenceDateMatchesYear(
         next.referenceDate,
         next.referenceYear,
       );
-      if (next.sourceId !== String(current.sourceId)) {
-        await this.assertSourceExists(Number(next.sourceId));
-      }
 
       // Rejected records sit outside the unique indexes and the dispute logic.
       let conflicting: PopulationRecord[] = [];

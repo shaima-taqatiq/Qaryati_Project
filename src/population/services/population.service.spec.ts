@@ -260,42 +260,22 @@ describe('PopulationService', () => {
       expect(audit.record).not.toHaveBeenCalled();
     });
 
-    it('rule 1: refuses to clear the source', async () => {
-      repo.findOne.mockResolvedValue(record());
+    it('keeps sourceId and referenceYear from the stored record', async () => {
+      repo.findOne.mockResolvedValue(record({ sourceId: '10' }));
 
-      await expect(
-        service.update(1, 1, updateDto({ sourceId: null }) as never, ACTOR),
-      ).rejects.toBeInstanceOf(BusinessRuleViolationException);
-    });
+      // The DTO no longer carries these fields; even if they slip past
+      // validation they must not reach the update.
+      await service.update(
+        1,
+        1,
+        updateDto({ sourceId: 11, referenceYear: 2021 }) as never,
+        ACTOR,
+      );
 
-    it('rule 5: rejects an out-of-range year', async () => {
-      repo.findOne.mockResolvedValue(record());
-
-      await expect(
-        service.update(
-          1,
-          1,
-          updateDto({ referenceYear: 1700 }) as never,
-          ACTOR,
-        ),
-      ).rejects.toBeInstanceOf(BusinessRuleViolationException);
-    });
-
-    it('rule 2: moving onto an existing year + source returns 409', async () => {
-      repo.findOne.mockResolvedValue(record({ id: 1, sourceId: '10' }));
-      repo.find.mockResolvedValue([
-        record({ id: 1, sourceId: '10' }),
-        record({ id: 2, sourceId: '11', referenceYear: 2021 }),
-      ]);
-
-      await expect(
-        service.update(
-          1,
-          1,
-          updateDto({ sourceId: 11, referenceYear: 2021 }) as never,
-          ACTOR,
-        ),
-      ).rejects.toBeInstanceOf(ConflictException);
+      expect(repo.update).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 1, version: 1 }),
+        expect.objectContaining({ sourceId: '10', referenceYear: YEAR }),
+      );
     });
 
     it('rule 3: a differing value from another source disputes both', async () => {
@@ -336,19 +316,14 @@ describe('PopulationService', () => {
       );
     });
 
-    it('takes the advisory lock for the target year before the checks', async () => {
+    it('takes the advisory lock for the record year before the checks', async () => {
       repo.findOne.mockResolvedValue(record());
 
-      await service.update(
-        1,
-        1,
-        updateDto({ referenceYear: 2021 }) as never,
-        ACTOR,
-      );
+      await service.update(1, 1, updateDto() as never, ACTOR);
 
       expect(manager.query).toHaveBeenCalledWith(
         'SELECT pg_advisory_xact_lock($1, $2)',
-        [1, 2021],
+        [1, YEAR],
       );
       expect(manager.query.mock.invocationCallOrder[0]).toBeLessThan(
         repo.find.mock.invocationCallOrder[0],

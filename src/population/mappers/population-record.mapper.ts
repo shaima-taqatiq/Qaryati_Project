@@ -19,6 +19,10 @@ export class PopulationRecordMapper {
       verifiedBy:
         entity.verifiedBy === null ? null : String(entity.verifiedBy),
       verifiedAt: entity.verifiedAt,
+      updatedBy: entity.updatedBy == null ? null : String(entity.updatedBy),
+      reviewedBy: entity.reviewedBy == null ? null : String(entity.reviewedBy),
+      reviewedAt: entity.reviewedAt ?? null,
+      reviewReason: entity.reviewReason ?? null,
       version: Number(entity.version),
     };
   }

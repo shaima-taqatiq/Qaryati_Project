@@ -54,6 +54,23 @@ export class PopulationRecord {
   @Column({ name: 'verified_at', type: 'timestamptz', nullable: true })
   verifiedAt: Date | null;
 
+  // Last substantive editor of the content. Reviews, reopening and automated
+  // status recalculation do not change it (unlike updatedAt, which tracks any write).
+  @Column({ name: 'updated_by', type: 'bigint', nullable: true })
+  updatedBy: string | null;
+
+  // The last completed VERIFIED or REJECTED review. After a reopen this still
+  // describes that earlier review, not a currently active approval; only
+  // verifiedBy/verifiedAt say whether an approval is currently active.
+  @Column({ name: 'reviewed_by', type: 'bigint', nullable: true })
+  reviewedBy: string | null;
+
+  @Column({ name: 'reviewed_at', type: 'timestamptz', nullable: true })
+  reviewedAt: Date | null;
+
+  @Column({ name: 'review_reason', type: 'text', nullable: true })
+  reviewReason: string | null;
+
   @VersionColumn({ type: 'bigint' })
   version: number;
 }

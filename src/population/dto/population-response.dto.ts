@@ -14,5 +14,9 @@ export class PopulationResponseDto {
   updatedAt: Date;
   verifiedBy: string | null;
   verifiedAt: Date | null;
+  updatedBy: string | null;
+  reviewedBy: string | null;
+  reviewedAt: Date | null;
+  reviewReason: string | null;
   version: number;
 }
