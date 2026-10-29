@@ -6,6 +6,8 @@ import { SourceModule } from '../source/source.module';
 import { VillageModule } from '../village/village.module';
 import { PopulationController } from './controllers/population.controller';
 import { PopulationRecord } from './entities/population-record.entity';
+import { PopulationGroupService } from './services/population-group.service';
+import { PopulationReviewService } from './services/population-review.service';
 import { PopulationService } from './services/population.service';
 
 @Module({
@@ -16,6 +18,10 @@ import { PopulationService } from './services/population.service';
     VillageModule,
   ],
   controllers: [PopulationController],
-  providers: [PopulationService],
+  providers: [
+    PopulationGroupService,
+    PopulationReviewService,
+    PopulationService,
+  ],
 })
 export class PopulationModule {}
