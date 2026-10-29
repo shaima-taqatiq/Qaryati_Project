@@ -1,0 +1,1279 @@
+{
+  "date": "2026-10-29",
+  "scope": "Person 2 API testing on the existing local database; mutations targeted newly created test fixtures only",
+  "newman": {
+    "version": "6.2.3",
+    "requests": 64,
+    "assertions": 213,
+    "failedAssertions": 0,
+    "failures": [],
+    "requestsAndChecks": [
+      {
+        "name": "01 Successful ADMIN login",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Login contract and JWT claims",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Incorrect password",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "No issued token",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Nonexistent account",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "No issued token",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Missing credentials DTO",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "Field validation errors",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid JWT",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "No issued token",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Expired JWT (optional fixture)",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "No issued token",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: create disposable EDITOR account",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "EDITOR login",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Login contract and JWT claims",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: create disposable VERIFIER account",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "VERIFIER login",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Login contract and JWT claims",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: create disposable VIEWER account",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "VIEWER login",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Login contract and JWT claims",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: create disposable DISABLED account",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: disable disposable account",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          },
+          {
+            "name": "Disabled",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Disabled account login",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "No issued token",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Request without token",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "No issued token",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "ADMIN can read villages",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Paginated villages",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "ADMIN user management allowed",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "User list",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "EDITOR can read villages",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Paginated villages",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "EDITOR user management forbidden",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "EDITOR review forbidden",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "VERIFIER can read villages",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Paginated villages",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "VERIFIER user management forbidden",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "VIEWER can read villages",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Paginated villages",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "VIEWER user management forbidden",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "VIEWER review forbidden",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Create user",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          },
+          {
+            "name": "Created as enabled VIEWER",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Duplicate user",
+        "status": 409,
+        "assertions": [
+          {
+            "name": "HTTP 409",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "List users",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Created user in list",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Get user by ID",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          },
+          {
+            "name": "Requested user identity",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Update user role",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          },
+          {
+            "name": "Role updated",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Deactivate user",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          },
+          {
+            "name": "Status updated",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Activate user",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Safe user contract",
+            "passed": true
+          },
+          {
+            "name": "Status updated",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid create input DTO",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "Field validation errors",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid role DTO",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "Field validation errors",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid status DTO",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "Field validation errors",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Unauthorized user creation",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "No issued token",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Self-role-change protection",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Self-deactivation protection",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Nonexistent user",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: new pending village-names for VERIFIED",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Fresh pending fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "VERIFIED: village-names",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Review persisted",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: new pending village-names for DISPUTED",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Fresh pending fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "DISPUTED: village-names",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Review persisted",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: new pending village-names for REJECTED",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Fresh pending fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "REJECTED: village-names",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Review persisted",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Already reviewed village-names",
+        "status": 409,
+        "assertions": [
+          {
+            "name": "HTTP 409",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Nonexistent village-names",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid record ID village-names",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "PENDING decision rejected village-names",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid decision DTO village-names",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "Field validation errors",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Unauthenticated review village-names",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "No issued token",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: new pending name-origins for VERIFIED",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Fresh pending fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "VERIFIED: name-origins",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Review persisted",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: new pending name-origins for DISPUTED",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Fresh pending fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "DISPUTED: name-origins",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Review persisted",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Setup: new pending name-origins for REJECTED",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Fresh pending fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "REJECTED: name-origins",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Review persisted",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Already reviewed name-origins",
+        "status": 409,
+        "assertions": [
+          {
+            "name": "HTTP 409",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Nonexistent name-origins",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid record ID name-origins",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "PENDING decision rejected name-origins",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid decision DTO name-origins",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "Field validation errors",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Unauthenticated review name-origins",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "JSON response",
+            "passed": true
+          },
+          {
+            "name": "Standard error contract",
+            "passed": true
+          },
+          {
+            "name": "No issued token",
+            "passed": true
+          }
+        ]
+      }
+    ]
+  },
+  "postmanDesktop": {
+    "requests": 63,
+    "assertions": 209,
+    "failed": 0,
+    "errors": 0,
+    "skippedAssertions": 0,
+    "iterations": 1,
+    "durationMs": 7704,
+    "excludedRequest": "Expired JWT (optional fixture); passed in Newman"
+  },
+  "audit": {
+    "newRecordsAcrossBothRuns": 20,
+    "allReadOnlyChecksPassed": true,
+    "checks": [
+      "UPDATE actions and old/new role or enabled values",
+      "Review actions: REJECT for REJECTED, VERIFY otherwise",
+      "Previous review state PENDING",
+      "Actor matches verifiedBy and reviewer",
+      "verifiedAt matches persisted timestamp"
+    ]
+  },
+  "dataChanges": {
+    "newTestUsers": 10,
+    "newReviewRecords": 12,
+    "newAuditRecords": 20,
+    "existingAdminRole": "ADMIN",
+    "existingAdminEnabled": true,
+    "existingAdminPasswordChanged": false
+  },
+  "secrets": "No passwords, JWTs, request bodies, authorization headers or database credentials are included"
+}
