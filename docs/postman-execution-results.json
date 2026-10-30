@@ -2718,5 +2718,23 @@
       ]
     },
     "originalDatabaseCountsUnchanged": true
+  },
+  "postmanDesktopLatest": {
+    "date": "2026-10-30",
+    "localTime": "13:43:06",
+    "timezone": "Asia/Jerusalem",
+    "collection": "Qaryati – Diala Bakeer API Tests",
+    "requests": 70,
+    "assertions": 230,
+    "passed": 230,
+    "failed": 0,
+    "errors": 0,
+    "skippedAssertions": 0,
+    "iterations": 1,
+    "durationMs": 6562,
+    "averageResponseTimeMs": 19,
+    "excludedRequest": "Expired JWT (optional fixture); excluded from this Desktop run and passed in the full Newman run",
+    "evidence": "docs/images/diala-postman-desktop-2026-10-30.png",
+    "source": "User-provided Postman Runner screenshot; request count follows the selected 70-request configuration, while the screenshot displays assertion totals"
   }
 }
