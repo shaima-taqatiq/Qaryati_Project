@@ -1,4 +1,3 @@
-
 import {
   BadRequestException,
   ConflictException,
@@ -31,9 +30,7 @@ export class UsersService {
     });
   }
 
-  async findByEmailWithPassword(
-    email: string,
-  ): Promise<AppUser | null> {
+  async findByEmailWithPassword(email: string): Promise<AppUser | null> {
     return this.usersRepository
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
@@ -43,12 +40,17 @@ export class UsersService {
 
   async findById(id: string): Promise<AppUser | null> {
     return this.usersRepository.findOne({
-      where: { id },
+      where: { id: this.normalizeUserId(id) },
     });
   }
 
   async createUser(dto: CreateUserDto): Promise<AppUser> {
     const username = dto.username.trim();
+    if (username.length < 3 || username.length > 50) {
+      throw new BadRequestException(
+        'Username must contain between 3 and 50 characters after trimming',
+      );
+    }
     const email = dto.email.trim().toLowerCase();
 
     const existingUser = await this.usersRepository.findOne({
@@ -56,9 +58,7 @@ export class UsersService {
     });
 
     if (existingUser) {
-      throw new ConflictException(
-        'Username or email already exists',
-      );
+      throw new ConflictException('Username or email already exists');
     }
 
     const passwordHash = await argon2.hash(dto.password, {
@@ -76,8 +76,7 @@ export class UsersService {
     try {
       const savedUser = await this.usersRepository.save(user);
 
-      const { passwordHash: _passwordHash, ...safeUser } =
-        savedUser;
+      const { passwordHash: _passwordHash, ...safeUser } = savedUser;
 
       return safeUser as AppUser;
     } catch (error: unknown) {
@@ -87,9 +86,7 @@ export class UsersService {
         'code' in error &&
         error.code === '23505'
       ) {
-        throw new ConflictException(
-          'Username or email already exists',
-        );
+        throw new ConflictException('Username or email already exists');
       }
 
       throw error;
@@ -114,19 +111,16 @@ export class UsersService {
     return user;
   }
 
-  async updateRole(
-    id: string,
-    role: Role,
-    adminId: string,
-  ): Promise<AppUser> {
+  async updateRole(id: string, role: Role, adminId: string): Promise<AppUser> {
     if (!Object.values(Role).includes(role)) {
       throw new BadRequestException('Invalid user role');
     }
 
-    if (String(id) === String(adminId)) {
-      throw new ForbiddenException(
-        'You cannot change your own role',
-      );
+    id = this.normalizeUserId(id);
+    adminId = this.normalizeUserId(String(adminId));
+
+    if (id === adminId) {
+      throw new ForbiddenException('You cannot change your own role');
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -170,15 +164,14 @@ export class UsersService {
     adminId: string,
   ): Promise<AppUser> {
     if (typeof enabled !== 'boolean') {
-      throw new BadRequestException(
-        'Enabled must be a boolean',
-      );
+      throw new BadRequestException('Enabled must be a boolean');
     }
 
-    if (String(id) === String(adminId)) {
-      throw new ForbiddenException(
-        'You cannot change your own account status',
-      );
+    id = this.normalizeUserId(id);
+    adminId = this.normalizeUserId(String(adminId));
+
+    if (id === adminId) {
+      throw new ForbiddenException('You cannot change your own account status');
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -214,5 +207,17 @@ export class UsersService {
 
       return savedUser;
     });
+  }
+  private normalizeUserId(id: string): string {
+    if (!/^\d{1,19}$/.test(id)) {
+      throw new BadRequestException('Invalid user ID');
+    }
+
+    const value = BigInt(id);
+    if (value < 1n || value > 9223372036854775807n) {
+      throw new BadRequestException('Invalid user ID');
+    }
+
+    return value.toString();
   }
 }
