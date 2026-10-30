@@ -1,4 +1,3 @@
-
 import {
   BadRequestException,
   ForbiddenException,
@@ -98,9 +97,9 @@ describe('UsersService', () => {
   });
 
   it('prevents an admin from disabling their own account', async () => {
-    await expect(
-      service.updateStatus('2', false, '2'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.updateStatus('2', false, '2')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
 
     expect(dataSource.transaction).not.toHaveBeenCalled();
     expect(auditService.record).not.toHaveBeenCalled();
@@ -142,35 +141,26 @@ describe('UsersService', () => {
 
     queryBuilder.getOne.mockResolvedValue(user);
 
-    const result = await service.updateRole(
-      '1',
-      Role.VIEWER,
-      '2',
-    );
+    const result = await service.updateRole('1', Role.VIEWER, '2');
 
     expect(result.role).toBe(Role.VIEWER);
 
-    expect(queryBuilder.setLock).toHaveBeenCalledWith(
-      'pessimistic_write',
-    );
+    expect(queryBuilder.setLock).toHaveBeenCalledWith('pessimistic_write');
 
     expect(transactionRepository.save).toHaveBeenCalled();
 
-    expect(auditService.record).toHaveBeenCalledWith(
-      expect.anything(),
-      {
-        userId: '2',
-        entityType: 'AppUser',
-        entityId: '1',
-        action: AuditAction.UPDATE,
-        oldValue: {
-          role: Role.EDITOR,
-        },
-        newValue: {
-          role: Role.VIEWER,
-        },
+    expect(auditService.record).toHaveBeenCalledWith(expect.anything(), {
+      userId: '2',
+      entityType: 'AppUser',
+      entityId: '1',
+      action: AuditAction.UPDATE,
+      oldValue: {
+        role: Role.EDITOR,
       },
-    );
+      newValue: {
+        role: Role.VIEWER,
+      },
+    });
   });
 
   it('updates account status and records the change', async () => {
@@ -182,29 +172,22 @@ describe('UsersService', () => {
 
     queryBuilder.getOne.mockResolvedValue(user);
 
-    const result = await service.updateStatus(
-      '1',
-      false,
-      '2',
-    );
+    const result = await service.updateStatus('1', false, '2');
 
     expect(result.enabled).toBe(false);
 
-    expect(auditService.record).toHaveBeenCalledWith(
-      expect.anything(),
-      {
-        userId: '2',
-        entityType: 'AppUser',
-        entityId: '1',
-        action: AuditAction.UPDATE,
-        oldValue: {
-          enabled: true,
-        },
-        newValue: {
-          enabled: false,
-        },
+    expect(auditService.record).toHaveBeenCalledWith(expect.anything(), {
+      userId: '2',
+      entityType: 'AppUser',
+      entityId: '1',
+      action: AuditAction.UPDATE,
+      oldValue: {
+        enabled: true,
       },
-    );
+      newValue: {
+        enabled: false,
+      },
+    });
   });
 
   it('propagates audit failures from the transaction', async () => {
@@ -214,15 +197,77 @@ describe('UsersService', () => {
       enabled: true,
     });
 
-    auditService.record.mockRejectedValue(
-      new Error('Audit insert failed'),
-    );
+    auditService.record.mockRejectedValue(new Error('Audit insert failed'));
 
-    await expect(
-      service.updateRole('1', Role.VIEWER, '2'),
-    ).rejects.toThrow('Audit insert failed');
+    await expect(service.updateRole('1', Role.VIEWER, '2')).rejects.toThrow(
+      'Audit insert failed',
+    );
 
     expect(dataSource.transaction).toHaveBeenCalledTimes(1);
     expect(auditService.record).toHaveBeenCalledTimes(1);
   });
+  it.each(['02', '0002'])(
+    'blocks self updates through alternate ID %s',
+    async (id) => {
+      await expect(
+        service.updateRole(id, Role.VIEWER, '2'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.updateStatus(id, false, '2')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+      expect(auditService.record).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    'abc',
+    '0',
+    '-1',
+    '1.5',
+    '+2',
+    ' 2',
+    '9223372036854775808',
+    '99999999999999999999',
+  ])('rejects invalid user ID %s before querying or writing', async (id) => {
+    await expect(service.findOne(id)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await expect(
+      service.updateRole(id, Role.EDITOR, '2'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateStatus(id, false, '2')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(dataSource.transaction).not.toHaveBeenCalled();
+  });
+
+  it('keeps large IDs distinct without Number rounding', async () => {
+    queryBuilder.getOne.mockResolvedValue({
+      id: '9007199254740993',
+      role: Role.VIEWER,
+    });
+    await service.updateRole(
+      '9007199254740993',
+      Role.EDITOR,
+      '9007199254740992',
+    );
+    expect(queryBuilder.where).toHaveBeenCalledWith('user.id = :id', {
+      id: '9007199254740993',
+    });
+  });
+
+  it.each(['   ', ' ab '])(
+    'rejects a short trimmed username %j in direct service calls',
+    async (username) => {
+      await expect(
+        service.createUser({
+          username,
+          email: 'valid@example.test',
+          password: 'ValidPassword123!',
+          role: Role.VIEWER,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    },
+  );
 });
