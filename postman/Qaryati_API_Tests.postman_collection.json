@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Qaryati – Person 2 API Tests",
+    "name": "Qaryati – Diala Bakeer API Tests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Qaryati Person 2 API tests: authentication, role-based authorization, user management and verification. Import this collection and Qaryati_Local.postman_environment.json into Postman, select the environment, then configure local base_url, ADMIN credentials, fixture_village_id, fixture_source_id and positive nonexistent IDs. Keep passwords and tokens private and never export them. Set allow_test_writes=true only on an approved local test database. Run one iteration in the supplied order; setup requests create fresh users and review records and capture their IDs. Each complete run adds five test users and six review records. Re-running the first ADMIN login regenerates test credentials, so run the corresponding setup requests before role logins. Exclude Expired JWT unless expired_token contains a previously valid expired token from the same server. Missing prerequisites fail a pre-request assertion and skip the request. JWT decoding checks claims, not cryptographic signatures."
+    "description": "Qaryati Diala Bakeer API tests: authentication, role-based authorization, user management and verification. Import this collection and Qaryati_Local.postman_environment.json into Postman, select the environment, then configure local base_url, ADMIN credentials, fixture_village_id, fixture_source_id and positive nonexistent IDs. Keep passwords and tokens private and never export them. Set allow_test_writes=true only on an approved local test database. Run one iteration in the supplied order; setup requests create fresh users and review records and capture their IDs. Each complete run adds five test users and six review records. Re-running the first ADMIN login regenerates test credentials, so run the corresponding setup requests before role logins. Exclude Expired JWT unless expired_token contains a previously valid expired token from the same server. Missing prerequisites fail a pre-request assertion and skip the request. JWT decoding checks claims, not cryptographic signatures."
   },
   "item": [
     {
@@ -2168,6 +2168,404 @@
                   "pm.test(\"JSON response\", function () { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"); });",
                   "pm.test(\"Standard error contract\", function () { pm.expect(b.statusCode).to.eql(404); pm.expect(b.code).to.eql('RESOURCE_NOT_FOUND'); ['message','requestId','timestamp','path'].forEach(k=>pm.expect(b[k]).to.be.a('string')); pm.expect(Number.isNaN(Date.parse(b.timestamp))).to.eql(false); pm.expect(b.path).to.eql('/' + pm.variables.replaceIn(pm.request.url.toString()).split('/').slice(3).join('/')); });",
                   ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Self-role-change protection with leading-zero ID",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/users/0{{admin_id}}/role",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"VIEWER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"admin_token\",\"base_url\",\"admin_id\"];",
+                  "const missing = required.filter(k => !pm.variables.get(k));",
+                  "if (missing.length) { pm.test('Prerequisites available', function(){ throw new Error('Configure or generate: '+missing.join(', ')); }); pm.execution.skipRequest(); }",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "const b = pm.response.json();",
+                  "pm.test(\"JSON response\", function () { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"); });",
+                  "pm.test(\"Standard error contract\", function () { pm.expect(b.statusCode).to.eql(403); pm.expect(b.code).to.eql('FORBIDDEN'); ['message','requestId','timestamp','path'].forEach(k=>pm.expect(b[k]).to.be.a('string')); pm.expect(Number.isNaN(Date.parse(b.timestamp))).to.eql(false); pm.expect(b.path).to.eql('/' + pm.variables.replaceIn(pm.request.url.toString()).split('/').slice(3).join('/')); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Self-deactivation protection with leading-zero ID",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/users/0{{admin_id}}/status",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"admin_token\",\"base_url\",\"admin_id\"];",
+                  "const missing = required.filter(k => !pm.variables.get(k));",
+                  "if (missing.length) { pm.test('Prerequisites available', function(){ throw new Error('Configure or generate: '+missing.join(', ')); }); pm.execution.skipRequest(); }",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "const b = pm.response.json();",
+                  "pm.test(\"JSON response\", function () { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"); });",
+                  "pm.test(\"Standard error contract\", function () { pm.expect(b.statusCode).to.eql(403); pm.expect(b.code).to.eql('FORBIDDEN'); ['message','requestId','timestamp','path'].forEach(k=>pm.expect(b[k]).to.be.a('string')); pm.expect(Number.isNaN(Date.parse(b.timestamp))).to.eql(false); pm.expect(b.path).to.eql('/' + pm.variables.replaceIn(pm.request.url.toString()).split('/').slice(3).join('/')); });",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid user ID lookup",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/users/abc",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"admin_token\",\"base_url\",\"nonexistent_user_id\"];",
+                  "const missing = required.filter(k => !pm.variables.get(k));",
+                  "if (missing.length) { pm.test('Prerequisites available', function(){ throw new Error('Configure or generate: '+missing.join(', ')); }); pm.execution.skipRequest(); }",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON error response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('Validation error contract', () => { const b=pm.response.json(); pm.expect(b.statusCode).to.eql(400); pm.expect(b.code).to.eql('VALIDATION_ERROR'); pm.expect(b.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid user ID role update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/users/abc/role",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\":\"VIEWER\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"admin_token\",\"base_url\",\"nonexistent_user_id\"];",
+                  "const missing = required.filter(k => !pm.variables.get(k));",
+                  "if (missing.length) { pm.test('Prerequisites available', function(){ throw new Error('Configure or generate: '+missing.join(', ')); }); pm.execution.skipRequest(); }",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON error response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('Validation error contract', () => { const b=pm.response.json(); pm.expect(b.statusCode).to.eql(400); pm.expect(b.code).to.eql('VALIDATION_ERROR'); pm.expect(b.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid user ID status update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/users/abc/status",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"enabled\":false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"admin_token\",\"base_url\",\"nonexistent_user_id\"];",
+                  "const missing = required.filter(k => !pm.variables.get(k));",
+                  "if (missing.length) { pm.test('Prerequisites available', function(){ throw new Error('Configure or generate: '+missing.join(', ')); }); pm.execution.skipRequest(); }",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON error response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('Validation error contract', () => { const b=pm.response.json(); pm.expect(b.statusCode).to.eql(400); pm.expect(b.code).to.eql('VALIDATION_ERROR'); pm.expect(b.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Whitespace-only username rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/users",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"   \",\n  \"email\": \"regression_{{run_tag}}@example.test\",\n  \"password\": \"{{managed_password}}\",\n  \"role\": \"VIEWER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"admin_token\",\"base_url\",\"run_tag\",\"managed_email\",\"managed_password\"];",
+                  "const missing = required.filter(k => !pm.variables.get(k));",
+                  "if (missing.length) { pm.test('Prerequisites available', function(){ throw new Error('Configure or generate: '+missing.join(', ')); }); pm.execution.skipRequest(); }",
+                  "if (pm.environment.get('allow_test_writes') !== 'true') { pm.test('Test writes explicitly enabled', function(){ throw new Error('Use a disposable test database and set allow_test_writes=true'); }); pm.execution.skipRequest(); }",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON error response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('Validation error contract', () => { const b=pm.response.json(); pm.expect(b.statusCode).to.eql(400); pm.expect(b.code).to.eql('VALIDATION_ERROR'); pm.expect(b.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trimmed short username rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{base_url}}/users",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \" ab \",\n  \"email\": \"regression_{{run_tag}}@example.test\",\n  \"password\": \"{{managed_password}}\",\n  \"role\": \"VIEWER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"admin_token\",\"base_url\",\"run_tag\",\"managed_email\",\"managed_password\"];",
+                  "const missing = required.filter(k => !pm.variables.get(k));",
+                  "if (missing.length) { pm.test('Prerequisites available', function(){ throw new Error('Configure or generate: '+missing.join(', ')); }); pm.execution.skipRequest(); }",
+                  "if (pm.environment.get('allow_test_writes') !== 'true') { pm.test('Test writes explicitly enabled', function(){ throw new Error('Use a disposable test database and set allow_test_writes=true'); }); pm.execution.skipRequest(); }",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON error response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('Validation error contract', () => { const b=pm.response.json(); pm.expect(b.statusCode).to.eql(400); pm.expect(b.code).to.eql('VALIDATION_ERROR'); pm.expect(b.message).to.be.a('string'); });"
                 ]
               }
             }
