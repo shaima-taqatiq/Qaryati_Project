@@ -278,6 +278,10 @@ erDiagram
 
 &#x20;       timestamp created\_at
 
+&#x20;       timestamp updated\_at
+
+&#x20;       bigint version
+
 &#x20;   }
 
 &#x20;   POPULATION\_RECORD {
@@ -513,4 +517,6 @@ erDiagram
 \- The SQL migration files are the source of truth for the database constraints actually enforced by PostgreSQL.
 
 \- Changes to the approved schema should be coordinated with the team and reflected in both the ERD and the relevant migration files.
+
+\- `nearby_place` carries `version` and `updated_at` for optimistic concurrency (ADR 003). Two unique indexes prevent duplicates: `ux_nearby_place_village_nearby` (`village_id`, `nearby_village_id`, only where `nearby_village_id` is set) and `ux_nearby_place_village_name_type` (`village_id`, `lower(name)`, `place_type`). They are created by migration V4.
 

@@ -217,3 +217,53 @@ Village, village-name, and name-origin routes use the `/api/v1` prefix. Governor
 
 The team should decide whether to add the same version prefix to those administrative routes and update this document after the implementation is agreed upon.
 
+## 10. Geography
+
+Geography has no verification workflow: `village_location` and `nearby_place` have no `data_status` or source reference in the approved schema. Every change is recorded in the audit log.
+
+### Village location
+
+`/api/v1/villages/{villageId}/location`
+
+| Method | Roles | Description |
+|---|---|---|
+| GET | all | The village location. `404` when the village has none yet. |
+| PUT | ADMIN, EDITOR | Creates the location (`201`) or replaces it (`200`). There is no DELETE. |
+
+PUT body (all fields optional; an omitted field is stored as `null`):
+
+```json
+{ "version": 1, "latitude": 31.904123, "longitude": 35.204456,
+  "description": "On a ridge", "elevationM": 550.5, "areaKm2": 12.345 }
+```
+
+- **Create or update:** omit `version` when no location exists. Once it exists, `version` is required and must match, otherwise `409`. Two simultaneous first PUTs: one gets `201`, the other `409`.
+- **Full replacement:** unlike the population PUT, which merges (an omitted field is unchanged), this PUT replaces every editable field. Send the complete state.
+- **No-op:** sending the stored values returns `200` unchanged (no version bump, no audit row).
+- **Validation (400):** `latitude` and `longitude` are set together or both omitted; latitude -90..90 and longitude -180..180 (6 decimals); `elevationM` -500..9000 (2 decimals); `areaKm2` 0..999999.999 (3 decimals); `description` up to 5000 characters.
+- `geocodeProvider` and `geocodedAt` are read-only (reserved for the geocoding integration); sending them returns `400`. Changing the coordinates through PUT clears both, because the new coordinates no longer come from the geocoder.
+
+### Nearby places
+
+`/api/v1/villages/{villageId}/nearby-places`
+
+| Method | Path | Roles | Description |
+|---|---|---|---|
+| GET | (collection) | all | Page of places (`?page&size`), ordered by distance (unknown distances last), then name. |
+| GET | `/{id}` | all | One place. |
+| POST | (collection) | ADMIN, EDITOR | Creates a place (`201`). |
+| PUT | `/{id}` | ADMIN, EDITOR | Full replacement; `version` required. |
+| DELETE | `/{id}?version=n` | ADMIN | Deletes (`204`); `version` required. |
+
+POST body (PUT adds `version`):
+
+```json
+{ "name": "Nablus", "placeType": "CITY", "nearbyVillageId": null,
+  "distanceKm": 12.5, "direction": "NE" }
+```
+
+- `name` is required (trimmed, up to 150 characters). `placeType` is `VILLAGE` or `CITY`. `direction` is one of `N, NE, E, SE, S, SW, W, NW`. `distanceKm` is 0..99999.99.
+- `nearbyVillageId` (optional) must reference an existing village (`422` otherwise), must differ from the owning village (`422`), and requires `placeType = VILLAGE` (`422`).
+- **Duplicates (`409`):** the same linked village, or the same name (ignoring case) and type, can be listed once per village. This is enforced by unique indexes, so concurrent requests cannot create duplicates.
+- **Concurrency:** PUT and DELETE return `409` when `version` is stale (ADR 003). Relations are not symmetric: listing B for A does not list A for B.
+- A village that another village lists as nearby cannot be deleted (`409`), because `nearby_village_id` has no `ON DELETE` action.

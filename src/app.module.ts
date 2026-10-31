@@ -8,6 +8,7 @@ import { SourceModule } from './source/source.module';
 import { AuthModule } from './auth/auth.module';
 import { VerificationModule } from './verification/verification.module';
 import { PopulationModule } from './population/population.module';
+import { GeographyModule } from './geography/geography.module';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -18,6 +19,7 @@ import './common/config/postgres-types';
 import { CreateTables1700000000000 } from './database/migrations/1700000000000-CreateTables';
 import { SeedGovernorates1700000000001 } from './database/migrations/1700000000001-SeedGovernorates';
 import { AddPopulationReviewColumns1700000000002 } from './database/migrations/1700000000002-AddPopulationReviewColumns';
+import { AddGeographyIndexesAndVersion1700000000003 } from './database/migrations/1700000000003-AddGeographyIndexesAndVersion';
 
 @Module({
   imports: [
@@ -39,6 +41,7 @@ import { AddPopulationReviewColumns1700000000002 } from './database/migrations/1
         CreateTables1700000000000,
         SeedGovernorates1700000000001,
         AddPopulationReviewColumns1700000000002,
+        AddGeographyIndexesAndVersion1700000000003,
       ],
     }),
 
@@ -47,6 +50,7 @@ import { AddPopulationReviewColumns1700000000002 } from './database/migrations/1
     AuthModule,
     VerificationModule,
     PopulationModule,
+    GeographyModule,
   ],
   controllers: [AppController],
   providers: [AppService],

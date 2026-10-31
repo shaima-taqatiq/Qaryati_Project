@@ -1,11 +1,12 @@
 import { resolve } from 'path';
 import { config as loadDotenv } from 'dotenv';
-import { DataSource } from 'typeorm';
+import { DataSource, DataSourceOptions } from 'typeorm';
 
 import '../../../src/common/config/postgres-types';
 import { CreateTables1700000000000 } from '../../../src/database/migrations/1700000000000-CreateTables';
 import { SeedGovernorates1700000000001 } from '../../../src/database/migrations/1700000000001-SeedGovernorates';
 import { AddPopulationReviewColumns1700000000002 } from '../../../src/database/migrations/1700000000002-AddPopulationReviewColumns';
+import { AddGeographyIndexesAndVersion1700000000003 } from '../../../src/database/migrations/1700000000003-AddGeographyIndexesAndVersion';
 
 export interface TestDatabaseTarget {
   host: string;
@@ -73,11 +74,14 @@ export const TEST_MIGRATIONS = [
   CreateTables1700000000000,
   SeedGovernorates1700000000001,
   AddPopulationReviewColumns1700000000002,
+  AddGeographyIndexesAndVersion1700000000003,
 ];
 
 // Opens the test database and double-checks, on the live connection, that it
 // really is the intended one before anything is run.
-export async function createTestDataSource(): Promise<DataSource> {
+export async function createTestDataSource(
+  entities: DataSourceOptions['entities'] = [],
+): Promise<DataSource> {
   // dotenv never overrides variables that are already set.
   loadDotenv({ path: resolve(__dirname, '../../../.env'), quiet: true });
 
@@ -85,6 +89,7 @@ export async function createTestDataSource(): Promise<DataSource> {
   const dataSource = new DataSource({
     type: 'postgres',
     ...target,
+    entities,
     migrations: TEST_MIGRATIONS,
     migrationsRun: false,
     synchronize: false,

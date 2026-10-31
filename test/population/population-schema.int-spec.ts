@@ -245,6 +245,8 @@ describe('population_record review columns (PostgreSQL)', () => {
         await ds.query('SELECT count(*)::int AS n FROM population_record')
       )[0].n;
 
+      // V4 (geography) sits on top of V3 (population review columns)
+      await ds.undoLastMigration();
       await ds.undoLastMigration();
 
       const after = await columnNames();
@@ -306,6 +308,7 @@ describe('population_record review columns (PostgreSQL)', () => {
         'CreateTables1700000000000',
         'SeedGovernorates1700000000001',
         'AddPopulationReviewColumns1700000000002',
+        'AddGeographyIndexesAndVersion1700000000003',
       ]);
     });
   });
