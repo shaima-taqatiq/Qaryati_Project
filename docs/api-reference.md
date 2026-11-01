@@ -267,3 +267,218 @@ POST body (PUT adds `version`):
 - **Duplicates (`409`):** the same linked village, or the same name (ignoring case) and type, can be listed once per village. This is enforced by unique indexes, so concurrent requests cannot create duplicates.
 - **Concurrency:** PUT and DELETE return `409` when `version` is stale (ADR 003). Relations are not symmetric: listing B for A does not list A for B.
 - A village that another village lists as nearby cannot be deleted (`409`), because `nearby_village_id` has no `ON DELETE` action.
+
+## 11. Population
+
+`/api/v1/villages/{villageId}/population`
+
+Population records are historical claims: one value for one village and reference year, taken from one source. Several sources may claim different values for the same village and year. Conflict handling, review and locking are described in ADR 005.
+
+| Method | Path | Roles | Success | Description |
+|---|---|---|---|---|
+| GET | (collection) | ADMIN, EDITOR, VERIFIER, VIEWER | `200` | Page of records, newest reference year first. |
+| POST | (collection) | ADMIN, EDITOR | `201` | Creates a claim. |
+| PUT | `/{id}` | ADMIN, EDITOR | `200` | Edits the value, date or note (merge). |
+| PATCH | `/{id}/status` | ADMIN, VERIFIER | `200` | Review decision: `VERIFIED` or `REJECTED`. |
+| POST | `/{id}/reopen` | ADMIN, VERIFIER | `200` | Withdraws an approval. |
+| DELETE | `/{id}?version=n` | ADMIN | `204` | Deletes a `PENDING` or `DISPUTED` record; `version` required. |
+
+There is no single-record GET. Route IDs are parsed with `ParseIntPipe` (`400` when not an integer).
+
+### List query parameters
+
+| Parameter | Type | Default | Constraints |
+|---|---|---|---|
+| `page` | Integer | `1` | Minimum `1` |
+| `size` | Integer | `20` | From `1` to `100` |
+| `dataStatus` | String | none | One of `PENDING`, `VERIFIED`, `DISPUTED`, `REJECTED` |
+| `sort` | String | none | Accepted for compatibility but ignored |
+
+Order is fixed: `reference_year` descending, then `id` ascending. An unknown query parameter or an invalid `dataStatus` returns `400`. A missing village returns `404`.
+
+### Create request
+
+```json
+{ "populationValue": 1500, "referenceYear": 1945, "referenceDate": "1945-06-30",
+  "sourceId": 3, "note": "Village Statistics 1945" }
+```
+
+| Field | Rules |
+|---|---|
+| `populationValue` | Required integer, 0 to 2147483647 (PostgreSQL `INTEGER`) |
+| `referenceYear` | Required integer; 1800 to the current year (`422` outside) |
+| `referenceDate` | Optional `YYYY-MM-DD`; its year must equal `referenceYear` (`422`) |
+| `sourceId` | Required positive safe integer; the source must exist (`422`) |
+| `note` | Optional string, at most 5000 characters |
+
+Integer fields accept JSON numbers or plain digit strings (`"1945"`). Booleans, blank strings, hexadecimal, exponent and fractional forms are rejected with `400`.
+
+A claim from the same source for the same village and year returns `409`, unless the earlier claim is `REJECTED`. A partial unique index enforces the same rule in the database.
+
+The new record is `PENDING`, or `DISPUTED` when another active (non-`REJECTED`) claim for that village and year comes from a different source with a different value. Sibling records are recalculated in the same transaction.
+
+### Edit request
+
+```json
+{ "version": 2, "populationValue": 1520, "referenceDate": null, "note": "corrected" }
+```
+
+- `version` is required and must match (`409` otherwise).
+- Omitted fields are unchanged. `null` clears `referenceDate` or `note`; for `populationValue`, `null` means unchanged.
+- `sourceId` and `referenceYear` identify the claim and cannot change: sending either returns `400`. A wrong source or year is corrected by rejecting the record and creating a new one.
+- Only `PENDING` and `DISPUTED` records can be edited. `VERIFIED` records are frozen until reopened, and `REJECTED` records are final (`422`).
+- The editor is recorded as `updatedBy`. The record and its siblings are recalculated (`PENDING` or `DISPUTED`).
+- Sending the stored values returns `200` unchanged (no version bump, no audit row).
+
+### Review request
+
+```json
+{ "status": "REJECTED", "version": 3, "reason": "Wrong census page" }
+```
+
+- `status` is `VERIFIED` or `REJECTED`. `PENDING` and `DISPUTED` are derived and never set by a client.
+- `reason` is required for `REJECTED`, optional for `VERIFIED`, never blank, and at most 1000 characters.
+- Only `PENDING` or `DISPUTED` records can be reviewed (`422` for `VERIFIED` or `REJECTED`).
+- The reviewer must be neither the creator nor the latest editor (`422`).
+- Only one record per village and year can be `VERIFIED` (`409`). A partial unique index backs this rule.
+- `VERIFIED` sets `verifiedBy` and `verifiedAt`. Either decision sets `reviewedBy`, `reviewedAt` and `reviewReason`.
+- Siblings are only recalculated, never reviewed. After a verification, competing claims stay `DISPUTED`. After a rejection, claims that no longer conflict return to `PENDING`.
+
+### Reopen request
+
+```json
+{ "version": 4, "reason": "Transcription error in the source" }
+```
+
+- Only a `VERIFIED` record can be reopened (`422`). `version` must match (`409`). `reason` is required.
+- The record becomes `PENDING` or `DISPUTED` and `verifiedBy`/`verifiedAt` are cleared. The last review (`reviewedBy`, `reviewedAt`, `reviewReason`) stays on the record. The reopening actor and reason are recorded in the audit log.
+
+### Delete
+
+- Only `PENDING` and `DISPUTED` records can be deleted (`422` otherwise). Siblings are recalculated.
+- `version` (query string) is required and must match (`400` when missing or invalid, `409` when stale).
+
+### Response
+
+`id`, `villageId`, `populationValue`, `referenceYear`, `referenceDate`, `sourceId`, `note`, `dataStatus`, `createdBy`, `createdAt`, `updatedAt`, `verifiedBy`, `verifiedAt`, `updatedBy`, `reviewedBy`, `reviewedAt`, `reviewReason`, `version`. IDs are strings.
+
+### Errors
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | Invalid body, query or route ID; immutable or unknown fields |
+| `404` | `RESOURCE_NOT_FOUND` | Missing village, or a record that does not exist in this village |
+| `409` | `CONFLICT` | Stale `version` (edit, review, reopen, delete), duplicate claim, second `VERIFIED` record |
+| `422` | `BUSINESS_RULE_VIOLATION` | Year or date rule, missing source, edit or delete of a frozen record, review rule, self-review |
+
+Every change writes an audit row (`CREATE`, `UPDATE`, `VERIFY`, `REJECT`, `DELETE`) in the same transaction; automatic recalculations are recorded as `UPDATE` rows with operation `RECOMPUTE`.
+
+## 12. History
+
+Each village has at most one historical overview and any number of historical events. Every overview and event cites one source.
+
+### Historical overview
+
+`/api/v1/villages/{villageId}/history/overview`
+
+| Method | Roles | Success | Description |
+|---|---|---|---|
+| GET | ADMIN, EDITOR, VERIFIER, VIEWER | `200` | The overview. `404` when the village has none yet. |
+| PUT | ADMIN, EDITOR | `201` / `200` | Creates the overview (`201`) or replaces it (`200`). There is no DELETE. |
+| PATCH | ADMIN, VERIFIER | `200` | `/status`: review decision, `VERIFIED` or `REJECTED` (see Review). |
+
+PUT body:
+
+```json
+{ "version": 1, "overview": "Founded in the Mamluk period ...", "sourceId": 3 }
+```
+
+- Omit `version` to create. Once the overview exists, `version` is required and must match (`409` otherwise). Of two simultaneous first PUTs, one gets `201` and the other `409`.
+- `overview` is required, trimmed, not blank, and at most 20000 characters. `sourceId` is required and must reference an existing source (`422`).
+- Full replacement: the request replaces both `overview` and `sourceId`. Replacing the source is allowed; the previous source remains in the audit log.
+
+### Historical events
+
+`/api/v1/villages/{villageId}/history/events`
+
+| Method | Path | Roles | Success | Description |
+|---|---|---|---|---|
+| GET | (collection) | ADMIN, EDITOR, VERIFIER, VIEWER | `200` | The village timeline (paginated). |
+| GET | `/{id}` | ADMIN, EDITOR, VERIFIER, VIEWER | `200` | One event of this village. |
+| POST | (collection) | ADMIN, EDITOR | `201` | Creates an event. |
+| PUT | `/{id}` | ADMIN, EDITOR | `200` | Full replacement; `version` required. |
+| PATCH | `/{id}/status` | ADMIN, VERIFIER | `200` | Review decision: `VERIFIED` or `REJECTED` (see Review). |
+| DELETE | `/{id}?version=n` | ADMIN | `204` | Deletes the event; `version` required. |
+
+POST body:
+
+```json
+{ "title": "Battle nearby", "description": null, "yearFrom": 1917, "yearTo": 1918, "sourceId": 3 }
+```
+
+PUT body: the same fields without `sourceId`, plus `version`. The source is fixed at creation (decision 18): sending `sourceId` on PUT returns `400`.
+
+| Field | Rules |
+|---|---|
+| `title` | Required, trimmed, not blank, at most 200 characters |
+| `description` | Optional, at most 5000 characters |
+| `yearFrom`, `yearTo` | Optional integers within the PostgreSQL `INTEGER` range |
+| `sourceId` | Required on POST; the source must exist (`422`). Not accepted on PUT |
+
+### Historical years
+
+- Years are whole years with no month or day. A negative year means BCE, for example `-300`. There is no rule for a year 0.
+- An event may have no years (undated) or only one of them.
+- `yearTo` must not be earlier than `yearFrom` (`422`; also a database `CHECK`). Neither year may be later than the current year (`422`).
+
+### Timeline
+
+GET collection parameters: `page` (default `1`, minimum `1`) and `size` (default `20`, `1` to `100`). Any other query parameter, including `sort`, returns `400`.
+
+Order, always:
+
+1. `yearFrom` ascending, undated events (`yearFrom` null) last;
+2. `yearTo` ascending, null last;
+3. `id` ascending as a deterministic tie-breaker, so pages never overlap.
+
+`totalElements` and `totalPages` stay correct for a page past the end, which returns an empty `content`. A village without events returns an empty first page. The query is a single parameterized SQL statement (ADR 004).
+
+### Events, concurrency and status
+
+- PUT replaces every editable field: an omitted optional field becomes `null`.
+- PUT and DELETE return `409` when `version` is stale. An event addressed through another village returns `404`.
+- New overviews and events are `PENDING`. Changing the content of a `VERIFIED` record resets it to `PENDING` and clears `verifiedBy`/`verifiedAt`. A `REJECTED` overview that is rewritten also goes back to `PENDING` (the rejection stays in the audit log). A `REJECTED` event cannot be edited (`422`); it is deleted and created again. `PENDING` is kept. Sending the stored values changes nothing.
+- A content edit sets `updatedBy` to the editor; creation and review decisions do not change it.
+
+### Review
+
+`PATCH /api/v1/villages/{villageId}/history/overview/status` and `PATCH /api/v1/villages/{villageId}/history/events/{id}/status` (ADR 007).
+
+```json
+{ "status": "REJECTED", "version": 3, "reason": "Not supported by the cited source" }
+```
+
+- `status` is `VERIFIED` or `REJECTED` (`400` otherwise). `version` is required and must match (`409`). `reason` is required for `REJECTED`, optional for `VERIFIED`, never blank, at most 1000 characters (`400`).
+- Only `PENDING` (or `DISPUTED`) records can be reviewed; reviewing a `VERIFIED` or `REJECTED` record returns `422`. History never becomes `DISPUTED` automatically.
+- The reviewer must differ from `createdBy` and from `updatedBy` (`422`).
+- `VERIFIED` sets `verifiedBy`/`verifiedAt`; `REJECTED` leaves them `null`. The version increases by one.
+- The decision and its audit row (`VERIFY` or `REJECT`, with `_meta.operation` and `_meta.reason` in `newValue`) are written in one transaction.
+- There is no duplicate rule for events: the approved schema and requirements define none.
+
+### Response
+
+Overview: `villageId`, `overview`, `sourceId`, `dataStatus`, `createdBy`, `createdAt`, `updatedAt`, `updatedBy`, `verifiedBy`, `verifiedAt`, `version`.
+
+Event: `id`, `villageId`, `yearFrom`, `yearTo`, `title`, `description`, `sourceId`, `dataStatus`, `createdBy`, `createdAt`, `updatedAt`, `updatedBy`, `verifiedBy`, `verifiedAt`, `version`. IDs are strings.
+
+### Errors
+
+| Status | Code | When |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | Invalid body, query or route ID; unknown fields; review without a reason for `REJECTED` |
+| `403` | `FORBIDDEN` | Role not allowed (for example EDITOR on a review route) |
+| `404` | `RESOURCE_NOT_FOUND` | Missing village, overview or event |
+| `409` | `CONFLICT` | Stale or unexpected `version`, concurrent first overview |
+| `422` | `BUSINESS_RULE_VIOLATION` | Year rules, missing source, edit of a `REJECTED` event, review of a decided record, self-review |
+
+Every change writes an audit row (`HistoricalOverview` or `HistoricalEvent`, actions `CREATE`, `UPDATE`, `DELETE`, `VERIFY`, `REJECT`) in the same transaction.

@@ -312,6 +312,14 @@ erDiagram
 
 &#x20;       timestamp verified\_at
 
+&#x20;       bigint updated\_by FK
+
+&#x20;       bigint reviewed\_by FK
+
+&#x20;       timestamp reviewed\_at
+
+&#x20;       text review\_reason
+
 &#x20;       bigint version
 
 &#x20;   }
@@ -520,3 +528,10 @@ erDiagram
 
 \- `nearby_place` carries `version` and `updated_at` for optimistic concurrency (ADR 003). Two unique indexes prevent duplicates: `ux_nearby_place_village_nearby` (`village_id`, `nearby_village_id`, only where `nearby_village_id` is set) and `ux_nearby_place_village_name_type` (`village_id`, `lower(name)`, `place_type`). They are created by migration V4.
 
+- `population_record` gained `updated_by` (last substantive editor), `reviewed_by`, `reviewed_at` and `review_reason` (last completed review) in migration V3; `verified_by`/`verified_at` describe the currently active approval only. Partial unique indexes: `ux_population_village_year_source` (`village_id`, `reference_year`, `source_id` where `data_status <> 'REJECTED'`) and `ux_population_one_verified_per_year` (`village_id`, `reference_year` where `data_status = 'VERIFIED'`). See ADR 005.
+
+- `historical_event` is read through `ix_historical_event_timeline` (`village_id`, `year_from`, `year_to`, `id`), which replaced `idx_historical_event_village` in migration V6 (ADR 008, superseding ADR 006). `CHECK (year_to IS NULL OR year_from IS NULL OR year_to >= year_from)` enforces the year order; negative years represent BCE.
+
+- `historical_overview` and `historical_event` gained a nullable `updated_by` (`app_user`, the latest substantive editor, backfilled from `audit_log`) in migration V5; it is used for the reviewer-independence check (ADR 007).
+
+- `historical_overview`, `historical_event` and `population_record` reference `village` with `ON DELETE CASCADE`: deleting a village currently deletes its sourced history and population records without per-record audit rows. Changing this is an open team decision (P1/P3).
