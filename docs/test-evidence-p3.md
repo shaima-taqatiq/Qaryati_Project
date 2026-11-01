@@ -1,12 +1,12 @@
 # P3 Test Evidence (Population, Geography, History)
 
-Only tests that were executed and passed are reported as passed. Counts are from the last runs on 2026-10-31.
+Only tests that were executed and passed are reported as passed. Counts are from the final regression on 2026-11-01 (after migration V6, ADR 008).
 
 ## Unit tests
 
-`npm test` (Jest, all `*.spec.ts` under `src/`): **632 passed, 33 suites** (whole project).
+`npm test` (Jest, all `*.spec.ts` under `src/`): **677 passed, 33 suites** (whole project). `npm run lint`: 0 errors, 1 warning outside P3 (`src/audit/audit.service.spec.ts:49`, `unbound-method`).
 
-P3 suites: Population 231, Geography 244, History 82 (`npm test -- src/population`, `src/geography`, `src/history`). They cover policies, DTO validation (including exact integer parsing and the `dataStatus` filter), controller role metadata and ID pipes, mappers, and services against in-memory fakes, including audit-failure rollback in those fakes.
+P3 suites: Population 244, Geography 244, History 114 (`npm test -- src/population`, `src/geography`, `src/history`). They cover policies, DTO validation (including exact integer parsing and the `dataStatus` filter), controller role metadata and ID pipes, mappers, and services against in-memory fakes, including audit-failure rollback in those fakes.
 
 `npx tsc --noEmit -p tsconfig.json` passes; it type-checks `src/` and `test/`.
 
@@ -23,11 +23,12 @@ node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/j
 | Suite | Tests | Result |
 |---|---|---|
 | `test/geography/geography.int-spec.ts` | 17 | passed |
-| `test/history/history.int-spec.ts` | 10 | passed |
-| `test/population/population-workflow.int-spec.ts` | 14 | passed (three consecutive runs) |
-| **Total** | **41** | **passed** |
+| `test/history/history.int-spec.ts` | 17 | passed (includes V5 and V6 down/up) |
+| `test/population/population-workflow.int-spec.ts` | 14 | passed |
+| `test/population/population-schema.int-spec.ts` | 11 | passed (run last and on its own: undoes V6–V3 and re-applies them) |
+| **Total** | **59** | **passed** |
 
-`test/population/population-schema.int-spec.ts` (migration V3 down and up) was **not** rerun: it rolls migrations back and is excluded on purpose. That is why the population spec is always run by path.
+`population-schema.int-spec.ts` rolls migrations back and forward, so it is never part of a pattern run. That is why the population specs are always run by path.
 
 ### Concurrency behavior actually tested
 
@@ -65,7 +66,7 @@ Other audit-rollback cases (history overview create and update, event update and
 
 - `test/population/helpers/test-database.ts` only connects to a local host and a database whose name ends in `_test`, never the configured application database. It re-checks `current_database()` on the live connection.
 - Every suite uses its own fixture prefix (`int-geo-`, `int-hist-`, `int-pop-flow-`). It deletes only those rows before and after the run: no `TRUNCATE`, schema reset or migration rollback.
-- After each run, a read-only check confirmed zero fixture rows, no leftover advisory locks and an unchanged migration count (4).
+- After each run, a read-only check confirmed zero fixture rows, no leftover advisory locks and an unchanged migration count (6 after V6; final check: 6 migrations, 0 villages, 0 events, 0 population records, 0 advisory locks, `ix_historical_event_timeline` present).
 - Measurement probes and the benchmark seed validation ran in transactions that were always rolled back.
 
 ## HTTP-level evidence
