@@ -17,11 +17,11 @@ import {
 import { PopulationReviewService } from '../services/population-review.service';
 import { PopulationService } from '../services/population.service';
 import { CreatePopulationDto } from '../dto/create-population.dto';
+import { ListPopulationQueryDto } from '../dto/list-population-query.dto';
+import { PopulationVersionQueryDto } from '../dto/population-version-query.dto';
 import { ReopenPopulationDto } from '../dto/reopen-population.dto';
 import { UpdatePopulationDto } from '../dto/update-population.dto';
 import { UpdatePopulationStatusDto } from '../dto/update-population-status.dto';
-import { PageQueryDto } from '../../common/dto/page-query.dto';
-import { DataStatus } from '../../common/verification/data-status.enum';
 import { Roles } from '../../common/auth/roles.decorator';
 import { Role } from '../../common/auth/role.enum';
 
@@ -38,10 +38,9 @@ export class PopulationController {
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
   findAll(
     @Param('villageId', ParseIntPipe) villageId: number,
-    @Query() query: PageQueryDto,
-    @Query('dataStatus') dataStatus?: DataStatus,
+    @Query() query: ListPopulationQueryDto,
   ) {
-    return this.populationService.findAll(villageId, query, dataStatus);
+    return this.populationService.findAll(villageId, query, query.dataStatus);
   }
 
   @Post()
@@ -100,8 +99,14 @@ export class PopulationController {
   async delete(
     @Param('villageId', ParseIntPipe) villageId: number,
     @Param('id', ParseIntPipe) id: number,
+    @Query() query: PopulationVersionQueryDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
-    await this.populationService.delete(villageId, id, request.user.id);
+    await this.populationService.delete(
+      villageId,
+      id,
+      query.version,
+      request.user.id,
+    );
   }
 }

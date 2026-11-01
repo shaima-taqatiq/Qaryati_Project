@@ -220,7 +220,12 @@ export class PopulationService {
     });
   }
 
-  async delete(villageId: number, id: number, actorId: string): Promise<void> {
+  async delete(
+    villageId: number,
+    id: number,
+    version: number,
+    actorId: string,
+  ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       const { target, group } = await this.groups.openForRecord(
         manager,
@@ -228,6 +233,7 @@ export class PopulationService {
         id,
       );
       PopulationPolicy.assertDeletable(target);
+      PopulationPolicy.assertVersionMatches(target.version, version);
 
       await manager
         .getRepository(PopulationRecord)

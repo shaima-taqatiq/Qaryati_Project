@@ -2,6 +2,9 @@ import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 
 import { DataStatus } from '../../common/verification/data-status.enum';
+import { CreatePopulationDto } from './create-population.dto';
+import { ListPopulationQueryDto } from './list-population-query.dto';
+import { PopulationVersionQueryDto } from './population-version-query.dto';
 import { ReopenPopulationDto } from './reopen-population.dto';
 import { UpdatePopulationDto } from './update-population.dto';
 import { UpdatePopulationStatusDto } from './update-population-status.dto';
@@ -229,5 +232,109 @@ describe('ReopenPopulationDto', () => {
         status: DataStatus.PENDING,
       }),
     ).toContain('status should not exist');
+  });
+});
+
+const INT_MAX = 2147483647;
+const validCreate = { populationValue: 1500, referenceYear: 1945, sourceId: 1 };
+
+describe('populationValue bounds (PostgreSQL INTEGER)', () => {
+  it.each([0, 1500, INT_MAX, '42'])('accepts %p on create and update', async (populationValue) => {
+    const created = await run(CreatePopulationDto, { ...validCreate, populationValue });
+    expect(created.populationValue).toBe(Number(populationValue));
+    const updated = await run(UpdatePopulationDto, { version: 1, populationValue });
+    expect(updated.populationValue).toBe(Number(populationValue));
+  });
+
+  it.each([
+    INT_MAX + 1, '2147483648', -1, 1.5, '1.5', 'abc', '', ' ', true, '0x10', '1e3', [5],
+  ])('rejects %p on create and update', async (populationValue) => {
+    await expect(run(CreatePopulationDto, { ...validCreate, populationValue })).rejects.toThrow();
+    await expect(run(UpdatePopulationDto, { version: 1, populationValue })).rejects.toThrow();
+  });
+
+  // On update an optional null means "unchanged" (the service keeps the
+  // stored value; the column is NOT NULL), so only create rejects it.
+  it('rejects null on create', async () => {
+    await expect(run(CreatePopulationDto, { ...validCreate, populationValue: null })).rejects.toThrow();
+  });
+
+  it('still forbids changing sourceId or referenceYear on update', async () => {
+    expect(await rejectedFields(UpdatePopulationDto, { version: 1, sourceId: 2 })).toContain('sourceId');
+    expect(await rejectedFields(UpdatePopulationDto, { version: 1, referenceYear: 1950 })).toContain('referenceYear');
+  });
+});
+
+describe('ListPopulationQueryDto', () => {
+  const query = <T>(value: unknown) =>
+    pipe.transform(value, { type: 'query', metatype: ListPopulationQueryDto }) as Promise<T>;
+
+  it('keeps the pagination defaults without a filter', async () => {
+    await expect(query({})).resolves.toMatchObject({ page: 1, size: 20 });
+    expect((await query<ListPopulationQueryDto>({})).dataStatus).toBeUndefined();
+  });
+
+  it.each(Object.values(DataStatus))('accepts dataStatus=%s', async (dataStatus) => {
+    await expect(query({ dataStatus })).resolves.toMatchObject({ dataStatus });
+  });
+
+  it('combines the filter with pagination', async () => {
+    await expect(query({ dataStatus: 'DISPUTED', page: '2', size: '50' }))
+      .resolves.toMatchObject({ dataStatus: 'DISPUTED', page: 2, size: 50 });
+  });
+
+  it.each(['verified', 'APPROVED', '', ['VERIFIED']])('rejects dataStatus=%p', async (dataStatus) => {
+    await expect(query({ dataStatus })).rejects.toThrow();
+  });
+
+  it.each([{ page: '0' }, { size: '101' }, { page: 'x' }])('rejects invalid pagination %p', async (value) => {
+    await expect(query(value)).rejects.toThrow();
+  });
+
+  it('rejects unknown query parameters', async () => {
+    await expect(query({ status: 'VERIFIED' })).rejects.toThrow();
+  });
+});
+
+describe('sourceId and referenceYear on create', () => {
+  it.each([
+    [{ sourceId: '7', referenceYear: '1945' }, { sourceId: 7, referenceYear: 1945 }],
+    [{ sourceId: Number.MAX_SAFE_INTEGER }, { sourceId: Number.MAX_SAFE_INTEGER }],
+  ])('accepts %p', async (over, expected) => {
+    await expect(run(CreatePopulationDto, { ...validCreate, ...over })).resolves.toMatchObject(expected);
+  });
+
+  it.each([true, '', ' ', '0x10', '1e3', '1.5', 0, -1, '9007199254740993', Number.MAX_SAFE_INTEGER + 1, null, [7]])(
+    'rejects sourceId %p instead of coercing it', async (sourceId) => {
+      expect(await rejectedFields(CreatePopulationDto, { ...validCreate, sourceId })).toContain('sourceId');
+    },
+  );
+
+  it.each([true, '', ' ', '0x7A9', '1.945e3', 1945.5, '1945.0', null, [1945]])(
+    'rejects referenceYear %p instead of coercing it', async (referenceYear) => {
+      expect(await rejectedFields(CreatePopulationDto, { ...validCreate, referenceYear })).toContain('referenceYear');
+    },
+  );
+});
+
+describe('PopulationVersionQueryDto (DELETE ?version=)', () => {
+  const query = (value: unknown) =>
+    pipe.transform(value, { type: 'query', metatype: PopulationVersionQueryDto });
+
+  it.each(['0', '3', String(Number.MAX_SAFE_INTEGER)])('accepts version=%s exactly', async (version) => {
+    await expect(query({ version })).resolves.toMatchObject({ version: Number(version) });
+  });
+
+  it.each([undefined, '', '-1', '1.5', 'abc', '9007199254740993', ['1']])('rejects version=%p', async (version) => {
+    await expect(query({ version })).rejects.toThrow();
+  });
+});
+
+describe('note length', () => {
+  it('accepts 5000 characters and rejects 5001 on create and update', async () => {
+    await expect(run(CreatePopulationDto, { ...validCreate, note: 'x'.repeat(5000) })).resolves.toBeDefined();
+    expect(await rejectedFields(CreatePopulationDto, { ...validCreate, note: 'x'.repeat(5001) })).toContain('note');
+    await expect(run(UpdatePopulationDto, { version: 1, note: 'x'.repeat(5000) })).resolves.toBeDefined();
+    expect(await rejectedFields(UpdatePopulationDto, { version: 1, note: 'x'.repeat(5001) })).toContain('note');
   });
 });

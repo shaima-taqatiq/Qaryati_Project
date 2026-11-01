@@ -4,9 +4,13 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Max,
+  MaxLength,
   Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
+
+import { toSafeInteger } from '../../common/utils/safe-integer';
 
 // sourceId and referenceYear identify the claim and are immutable after
 // creation. Sending either is rejected (the global ValidationPipe forbids
@@ -18,9 +22,12 @@ export class UpdatePopulationDto {
   version: number;
 
   @IsOptional()
-  @Type(() => Number)
+  // Exact integer only: Number() would turn "", true or "0x10" into a value.
+  @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(0)
+  // population_record.population_value is a PostgreSQL INTEGER.
+  @Max(2147483647)
   populationValue?: number;
 
   @IsOptional()
@@ -32,5 +39,7 @@ export class UpdatePopulationDto {
 
   @IsOptional()
   @IsString()
+  // Same limit as the other free-text fields (descriptions).
+  @MaxLength(5000)
   note?: string | null;
 }

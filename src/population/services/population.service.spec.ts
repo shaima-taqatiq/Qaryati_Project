@@ -575,7 +575,7 @@ describe('PopulationService', () => {
 
   describe('delete', () => {
     it('returns 404 for an unknown record', async () => {
-      await expect(service.delete(1, 99, ACTOR)).rejects.toBeInstanceOf(
+      await expect(service.delete(1, 99, 1, ACTOR)).rejects.toBeInstanceOf(
         ResourceNotFoundException,
       );
     });
@@ -583,9 +583,19 @@ describe('PopulationService', () => {
     it.each([VERIFIED, REJECTED])('U4: %s records cannot be deleted', async (status) => {
       const row = db.seed({ dataStatus: status });
 
-      await expect(service.delete(1, row.id, ACTOR)).rejects.toBeInstanceOf(
+      await expect(service.delete(1, row.id, Number(row.version), ACTOR)).rejects.toBeInstanceOf(
         BusinessRuleViolationException,
       );
+      expect(db.rows).toHaveLength(1);
+      expect(db.audits).toHaveLength(0);
+    });
+
+    it('ADR 003: rejects a stale expected version without deleting', async () => {
+      const row = db.seed();
+
+      await expect(
+        service.delete(1, row.id, Number(row.version) - 1, ACTOR),
+      ).rejects.toBeInstanceOf(ConflictException);
       expect(db.rows).toHaveLength(1);
       expect(db.audits).toHaveLength(0);
     });
@@ -593,7 +603,7 @@ describe('PopulationService', () => {
     it('deletes a PENDING record and audits the old snapshot', async () => {
       const row = db.seed();
 
-      await service.delete(1, row.id, ACTOR);
+      await service.delete(1, row.id, Number(row.version), ACTOR);
 
       expect(db.rows).toHaveLength(0);
       expect(db.audits).toEqual([
@@ -610,7 +620,7 @@ describe('PopulationService', () => {
     it('takes the advisory lock like every other mutation', async () => {
       const row = db.seed();
 
-      await service.delete(1, row.id, ACTOR);
+      await service.delete(1, row.id, Number(row.version), ACTOR);
 
       expect(db.log).toContain(`lock:1:${DEFAULT_YEAR}`);
       expect(db.log.indexOf(`lock:1:${DEFAULT_YEAR}`)).toBeLessThan(
@@ -623,7 +633,7 @@ describe('PopulationService', () => {
       const b = db.seed({ sourceId: '11', populationValue: 2000, dataStatus: DISPUTED });
       const c = db.seed({ sourceId: '12', populationValue: 2000, dataStatus: DISPUTED });
 
-      await service.delete(1, a.id, ACTOR);
+      await service.delete(1, a.id, Number(a.version), ACTOR);
 
       expect(db.statuses()).toEqual({ [b.id]: PENDING, [c.id]: PENDING });
       expect(auditActions()).toEqual([
@@ -641,7 +651,7 @@ describe('PopulationService', () => {
       const b = db.seed({ sourceId: '11', populationValue: 2000, dataStatus: DISPUTED });
       const c = db.seed({ sourceId: '12', populationValue: 2000, dataStatus: DISPUTED });
 
-      await service.delete(1, c.id, ACTOR);
+      await service.delete(1, c.id, Number(c.version), ACTOR);
 
       expect(db.statuses()[b.id]).toBe(DISPUTED);
     });
@@ -650,7 +660,7 @@ describe('PopulationService', () => {
       const row = db.seed();
       db.failAudit = true;
 
-      await expect(service.delete(1, row.id, ACTOR)).rejects.toThrow(
+      await expect(service.delete(1, row.id, Number(row.version), ACTOR)).rejects.toThrow(
         'audit write failed',
       );
 
