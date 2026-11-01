@@ -2,7 +2,9 @@ import { DataSource } from 'typeorm';
 
 import { AuditService } from '../../src/audit/audit.service';
 import { AuditLog } from '../../src/audit/entities/audit-log.entity';
+import { BusinessRuleViolationException } from '../../src/common/errors/exceptions/business-rule-violation.exception';
 import { ConflictException } from '../../src/common/errors/exceptions/conflict.exception';
+import { ResourceNotFoundException } from '../../src/common/errors/exceptions/resource-not-found.exception';
 import { NearbyPlace } from '../../src/geography/entities/nearby-place.entity';
 import { VillageLocation } from '../../src/geography/entities/village-location.entity';
 import { NearbyPlaceService } from '../../src/geography/services/nearby-place.service';
@@ -21,6 +23,7 @@ describe('geography (PostgreSQL)', () => {
   let hostId: number;
   let otherId: number;
   let thirdId: number;
+  let listId: number;
 
   const villageFacade = () => ({
     exists: async (id: number) =>
@@ -39,9 +42,24 @@ describe('geography (PostgreSQL)', () => {
       )[0].id,
     );
 
+  const locationAudits = async (villageId: number) =>
+    (await ds.query(
+      `SELECT action, old_value, new_value FROM audit_log
+        WHERE entity_type = 'VillageLocation' AND entity_id = $1 ORDER BY id`,
+      [villageId],
+    )) as {
+      action: string;
+      old_value: Record<string, unknown> | null;
+      new_value: Record<string, unknown> | null;
+    }[];
+
   const cleanup = async () => {
     await ds.query(`DELETE FROM audit_log WHERE entity_type IN ('NearbyPlace','VillageLocation')
                      AND user_id IN (SELECT id FROM app_user WHERE username LIKE $1)`, [`${PREFIX}-%`]);
+    // Places first: links between fixture villages (nearby_village_id has no
+    // ON DELETE rule) can otherwise block the village delete below.
+    await ds.query(`DELETE FROM nearby_place
+                     WHERE village_id IN (SELECT id FROM village WHERE slug LIKE $1)`, [`${PREFIX}-%`]);
     await ds.query('DELETE FROM village WHERE slug LIKE $1', [`${PREFIX}-%`]);
     await ds.query('DELETE FROM app_user WHERE username LIKE $1', [`${PREFIX}-%`]);
   };
@@ -69,6 +87,7 @@ describe('geography (PostgreSQL)', () => {
     hostId = await insertVillage('host');
     otherId = await insertVillage('other');
     thirdId = await insertVillage('third');
+    listId = await insertVillage('list');
 
     audit = new AuditService();
     places = new NearbyPlaceService(
@@ -262,6 +281,153 @@ describe('geography (PostgreSQL)', () => {
       expect(
         (await ds.query('SELECT count(*)::int AS n FROM village_location WHERE village_id = $1', [otherId]))[0].n,
       ).toBe(1);
+    });
+  });
+
+  describe('village location: race outcome, replacement and audit', () => {
+    it('keeps the winner of two first PUTs intact and reports the loser as a conflict', async () => {
+      const results = await Promise.allSettled([
+        locations.put(thirdId, { description: 'first' } as never, actor),
+        locations.put(thirdId, { description: 'second' } as never, actor),
+      ]);
+      const won = results.find((r) => r.status === 'fulfilled') as PromiseFulfilledResult<{
+        location: { description: string };
+      }>;
+      const lost = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+
+      expect(lost.reason).toBeInstanceOf(ConflictException);
+      const [row] = await ds.query(
+        'SELECT description, version FROM village_location WHERE village_id = $1',
+        [thirdId],
+      );
+      expect(row).toMatchObject({ description: won.value.location.description, version: 1 });
+      expect((await locationAudits(thirdId)).map((a) => a.action)).toEqual(['CREATE']);
+    });
+
+    it('replaces the whole row, bumps the version, audits it and skips a no-op', async () => {
+      const current = await locations.get(thirdId);
+      const { created, location } = await locations.put(
+        thirdId,
+        { version: current.version, latitude: 32.1, longitude: 35.3 } as never,
+        actor,
+      );
+      expect(created).toBe(false);
+      // full replacement: the omitted description becomes null
+      expect(location).toMatchObject({
+        latitude: 32.1,
+        longitude: 35.3,
+        description: null,
+        version: current.version + 1,
+      });
+
+      await locations.put(
+        thirdId,
+        { version: location.version, latitude: 32.1, longitude: 35.3 } as never,
+        actor,
+      );
+      expect((await locations.get(thirdId)).version).toBe(location.version);
+
+      const audits = await locationAudits(thirdId);
+      expect(audits.map((a) => a.action)).toEqual(['CREATE', 'UPDATE']);
+      expect(audits[1].old_value).toMatchObject({ latitude: null, version: current.version });
+      expect(audits[1].new_value).toMatchObject({ latitude: 32.1, version: current.version + 1 });
+    });
+
+    it('rejects a version on first creation and rolls a location back when the audit write fails', async () => {
+      await expect(
+        locations.put(listId, { version: 0, description: 'x' } as never, actor),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      const spy = jest
+        .spyOn(audit, 'record')
+        .mockRejectedValueOnce(new Error('audit write failed'));
+      await expect(
+        locations.put(listId, { description: 'never stored' } as never, actor),
+      ).rejects.toThrow('audit write failed');
+      spy.mockRestore();
+
+      expect(
+        await ds.query('SELECT 1 FROM village_location WHERE village_id = $1', [listId]),
+      ).toHaveLength(0);
+      expect(await locationAudits(listId)).toHaveLength(0);
+    });
+  });
+
+  describe('nearby places: reads, ownership and village links', () => {
+    it('lists by distance with unknown distances last, then name, across pages', async () => {
+      const rows = [['Zeta', 5], ['Unknown', null], ['Near', 1], ['Alpha', 5]] as const;
+      for (const [name, distanceKm] of rows) {
+        await places.create(listId, body({ name, distanceKm }) as never, actor);
+      }
+
+      const first = await places.findAll(listId, { page: 1, size: 2 } as never);
+      const second = await places.findAll(listId, { page: 2, size: 2 } as never);
+      expect(first.content.map((p) => p.name)).toEqual(['Near', 'Alpha']);
+      expect(second.content.map((p) => p.name)).toEqual(['Zeta', 'Unknown']);
+      expect(first).toMatchObject({ totalElements: 4, totalPages: 2 });
+    });
+
+    it('hides, protects and keeps a place reached through another village', async () => {
+      const [place] = (await places.findAll(listId, { page: 1, size: 1 } as never)).content;
+      const id = Number(place.id);
+
+      await expect(places.findOne(listId, id)).resolves.toMatchObject({ name: 'Near' });
+      await expect(places.findOne(hostId, id)).rejects.toBeInstanceOf(ResourceNotFoundException);
+      await expect(
+        places.replace(hostId, id, { ...body({ name: 'Hijack' }), version: 1 } as never, actor),
+      ).rejects.toBeInstanceOf(ResourceNotFoundException);
+      await expect(places.delete(hostId, id, 1, actor)).rejects.toBeInstanceOf(
+        ResourceNotFoundException,
+      );
+
+      expect(
+        (await ds.query('SELECT name, village_id FROM nearby_place WHERE id = $1', [id]))[0],
+      ).toMatchObject({ name: 'Near', village_id: listId });
+    });
+
+    it('rejects a self-link in the service and in raw SQL', async () => {
+      await expect(
+        places.create(
+          listId,
+          body({ name: 'Self', placeType: 'VILLAGE', nearbyVillageId: listId }) as never,
+          actor,
+        ),
+      ).rejects.toBeInstanceOf(BusinessRuleViolationException);
+      await expect(
+        ds.query(
+          `INSERT INTO nearby_place (village_id, nearby_village_id, name, place_type)
+           VALUES ($1, $1, 'raw self', 'VILLAGE')`,
+          [listId],
+        ),
+      ).rejects.toMatchObject({ driverError: { code: '23514' } });
+    });
+
+    it('rejects a link to a missing village', async () => {
+      const [{ id: missing }] = await ds.query(
+        'SELECT coalesce(max(id), 0) + 1000 AS id FROM village',
+      );
+      await expect(
+        places.create(
+          listId,
+          body({ name: 'Ghost', placeType: 'VILLAGE', nearbyVillageId: Number(missing) }) as never,
+          actor,
+        ),
+      ).rejects.toBeInstanceOf(BusinessRuleViolationException);
+    });
+
+    // Documents the open village-deletion decision (P1): nearby_village_id has
+    // no ON DELETE rule, so a village that others list cannot be deleted.
+    it('blocks deleting a village that another village lists as nearby', async () => {
+      await places.create(
+        listId,
+        body({ name: 'Linked', placeType: 'VILLAGE', nearbyVillageId: thirdId }) as never,
+        actor,
+      );
+
+      await expect(ds.query('DELETE FROM village WHERE id = $1', [thirdId])).rejects.toMatchObject({
+        driverError: { code: '23503' },
+      });
+      expect(await ds.query('SELECT 1 FROM village WHERE id = $1', [thirdId])).toHaveLength(1);
     });
   });
 });
