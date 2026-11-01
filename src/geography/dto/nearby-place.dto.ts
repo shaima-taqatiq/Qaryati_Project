@@ -15,7 +15,7 @@ import {
   CompassDirection,
   NearbyPlaceType,
 } from '../entities/nearby-place.entity';
-import { toSafeInteger } from '../safe-integer';
+import { toSafeInteger } from '../../common/utils/safe-integer';
 
 // Body for POST and (as a full replacement) PUT. An omitted optional field is
 // stored as null.

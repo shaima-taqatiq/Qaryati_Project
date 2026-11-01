@@ -1,4 +1,4 @@
-import { ParseGeographyIdPipe } from '../safe-integer';
+import { ParseSafeIdPipe } from '../../common/utils/safe-integer';
 import {
   Body,
   Controller,
@@ -24,7 +24,7 @@ export class VillageLocationController {
 
   @Get()
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
-  get(@Param('villageId', ParseGeographyIdPipe) villageId: number) {
+  get(@Param('villageId', ParseSafeIdPipe) villageId: number) {
     return this.locationService.get(villageId);
   }
 
@@ -32,7 +32,7 @@ export class VillageLocationController {
   @Put()
   @Roles(Role.ADMIN, Role.EDITOR)
   async put(
-    @Param('villageId', ParseGeographyIdPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: number,
     @Body() dto: PutVillageLocationDto,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,

@@ -1,4 +1,4 @@
-import { ParseGeographyIdPipe } from '../safe-integer';
+import { ParseSafeIdPipe } from '../../common/utils/safe-integer';
 import {
   Body,
   Controller,
@@ -31,7 +31,7 @@ export class NearbyPlaceController {
   @Get()
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
   findAll(
-    @Param('villageId', ParseGeographyIdPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: number,
     @Query() query: ListNearbyPlacesQueryDto,
   ) {
     return this.nearbyPlaceService.findAll(villageId, query);
@@ -40,8 +40,8 @@ export class NearbyPlaceController {
   @Get(':id')
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
   findOne(
-    @Param('villageId', ParseGeographyIdPipe) villageId: number,
-    @Param('id', ParseGeographyIdPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: number,
+    @Param('id', ParseSafeIdPipe) id: number,
   ) {
     return this.nearbyPlaceService.findOne(villageId, id);
   }
@@ -49,7 +49,7 @@ export class NearbyPlaceController {
   @Post()
   @Roles(Role.ADMIN, Role.EDITOR)
   create(
-    @Param('villageId', ParseGeographyIdPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: number,
     @Body() dto: CreateNearbyPlaceDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -59,8 +59,8 @@ export class NearbyPlaceController {
   @Put(':id')
   @Roles(Role.ADMIN, Role.EDITOR)
   replace(
-    @Param('villageId', ParseGeographyIdPipe) villageId: number,
-    @Param('id', ParseGeographyIdPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: number,
+    @Param('id', ParseSafeIdPipe) id: number,
     @Body() dto: UpdateNearbyPlaceDto,
     @Req() request: AuthenticatedRequest,
   ) {
@@ -71,8 +71,8 @@ export class NearbyPlaceController {
   @Roles(Role.ADMIN)
   @HttpCode(204)
   async delete(
-    @Param('villageId', ParseGeographyIdPipe) villageId: number,
-    @Param('id', ParseGeographyIdPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: number,
+    @Param('id', ParseSafeIdPipe) id: number,
     @Query() query: NearbyPlaceVersionQueryDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {

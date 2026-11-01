@@ -6,7 +6,7 @@ import { VillageLocationController } from './controllers/village-location.contro
 import { ListNearbyPlacesQueryDto } from './dto/list-nearby-places-query.dto';
 import { CreateNearbyPlaceDto, UpdateNearbyPlaceDto, NearbyPlaceVersionQueryDto } from './dto/nearby-place.dto';
 import { PutVillageLocationDto } from './dto/put-village-location.dto';
-import { ParseGeographyIdPipe } from './safe-integer';
+import { ParseSafeIdPipe } from '../common/utils/safe-integer';
 
 const MAX = Number.MAX_SAFE_INTEGER;
 const validation = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
@@ -14,7 +14,7 @@ const validate = (metatype: new () => unknown, value: unknown, type: 'body' | 'q
   validation.transform(value, { type, metatype });
 
 describe('Geography safe integer inputs', () => {
-  const idPipe = new ParseGeographyIdPipe();
+  const idPipe = new ParseSafeIdPipe();
 
   it.each(['1', '42', String(MAX)])('accepts route ID %s exactly', (value) => {
     expect(idPipe.transform(value)).toBe(Number(value));
@@ -34,7 +34,7 @@ describe('Geography safe integer inputs', () => {
         const args = Reflect.getMetadata(ROUTE_ARGS_METADATA, controller, method) ?? {};
         for (const arg of Object.values(args) as { data?: string; pipes: unknown[] }[]) {
           if (arg.data === 'id' || arg.data === 'villageId') {
-            expect(arg.pipes).toContain(ParseGeographyIdPipe);
+            expect(arg.pipes).toContain(ParseSafeIdPipe);
             checked++;
           }
         }

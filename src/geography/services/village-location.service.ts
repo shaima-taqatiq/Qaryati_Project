@@ -8,7 +8,7 @@ import { requestContext } from '../../common/context/request-context';
 import { ConflictException } from '../../common/errors/exceptions/conflict.exception';
 import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 import { VillageFacade } from '../../village/facades/village.facade';
-import { uniqueViolation } from '../db-errors';
+import { uniqueViolation } from '../../common/errors/db-errors';
 import { PutVillageLocationDto } from '../dto/put-village-location.dto';
 import { VillageLocation } from '../entities/village-location.entity';
 import { VillageLocationMapper } from '../mappers/village-location.mapper';

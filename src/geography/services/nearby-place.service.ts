@@ -11,7 +11,7 @@ import { BusinessRuleViolationException } from '../../common/errors/exceptions/b
 import { ConflictException } from '../../common/errors/exceptions/conflict.exception';
 import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 import { VillageFacade } from '../../village/facades/village.facade';
-import { uniqueViolation } from '../db-errors';
+import { uniqueViolation } from '../../common/errors/db-errors';
 import {
   CreateNearbyPlaceDto,
   UpdateNearbyPlaceDto,

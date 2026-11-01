@@ -1,7 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsInt, Max, Min } from 'class-validator';
 import { PageQueryDto } from '../../common/dto/page-query.dto';
-import { toSafeInteger } from '../safe-integer';
+import { toSafeInteger } from '../../common/utils/safe-integer';
 
 export class ListNearbyPlacesQueryDto extends PageQueryDto {
   // Read the raw property because the inherited @Type runs before @Transform.
