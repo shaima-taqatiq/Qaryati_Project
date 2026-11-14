@@ -107,6 +107,16 @@ REST endpoints use the following versioning convention:
 /api/v1/...
 ```
 
+## Authentication, Users and Verification API documentation
+
+- [Authentication, Users and Verification API reference](docs/authentication-users-verification-api.md): implemented endpoints, roles, request/response schemas, examples, errors and limitations.
+- [OpenAPI 3.0.3 specification](docs/authentication-users-verification.openapi.json): load in Swagger UI or import into a compatible documentation tool. No documentation server or external publication is required by this change.
+- [Diala's implementation and security overview](docs/authentication-authorization-verification.md).
+- [Postman isolated-environment configuration and cleanup](docs/postman-test-safety.md).
+- [Sanitized isolated API test evidence](docs/postman-isolated-remediation-results.json).
+
+Examples contain placeholders only. Never share .env, real credentials, live JWTs, or a populated Postman environment. Validation results and team-integration limits are dated in the API reference.
+
 ## Team Development Workflow
 
 Each team member works on their own Git branch.
