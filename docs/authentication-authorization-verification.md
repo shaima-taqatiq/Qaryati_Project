@@ -10,6 +10,8 @@
 
 ---
 
+For the complete endpoint schemas, request/response examples and current evidence, see [Authentication, Users and Verification API reference](authentication-users-verification-api.md) and [OpenAPI 3.0.3](authentication-users-verification.openapi.json).
+
 ## 1. Contribution Overview
 
 This document presents the individual backend contributions developed by **Diala Samer Mohammad Bakeer** for the Qaryati project.
@@ -82,7 +84,7 @@ Authentication ensures that only users with valid credentials can access protect
 ```json
 {
   "email": "user@example.com",
-  "password": "your-password"
+  "password": "<set-local-test-password>"
 }
 ```
 
@@ -164,7 +166,8 @@ Authorization is enforced in the backend rather than relying only on frontend re
 The user management service prevents administrators from:
 
 - Changing their own role.
-- Disabling their own account through the implemented status management endpoint.
+- Changing their own account status, including self-activation, through the status endpoint.
+- Bypassing self-management protection with equivalent leading-zero IDs such as `02` and `2`.
 
 These restrictions help reduce accidental or unauthorized administrative changes.
 
@@ -197,7 +200,7 @@ The User Management component provides APIs for creating and managing user accou
 {
   "username": "exampleuser",
   "email": "user@example.com",
-  "password": "your-password",
+  "password": "<set-local-test-password>",
   "role": "VIEWER"
 }
 ```
@@ -341,7 +344,7 @@ The verification workflow performs the following operations:
 The implementation enforces these rules:
 
 - Only `ADMIN` and `VERIFIER` users can access verification endpoints.
-- Record identifiers must be positive integers.
+- Record identifiers must be canonical positive decimal PostgreSQL BIGINT values, at most `9223372036854775807`; invalid values return 400 before a transaction.
 - Review decisions must be valid.
 - Nonexistent records return HTTP `404 Not Found`.
 - Previously reviewed records return HTTP `409 Conflict`.
@@ -475,118 +478,34 @@ The implementation includes:
 
 ## 9. Automated Testing
 
-Automated unit tests were developed using **Jest** and **NestJS Testing**.
+### 9.1 Current test suites
 
-The tests use mocked dependencies where appropriate, allowing service behavior to be tested without modifying production database records.
+Authentication, Users and Verification coverage is located in:
 
-### 9.1 Individual Unit Tests
+- src/auth/auth.service.spec.ts: login success/failure, normalization, disabled accounts and safe responses.
+- src/users/users.service.spec.ts: roles/status, self-protection, equivalent IDs, invalid IDs and audit propagation.
+- src/users/dto/create-user.dto.spec.ts: trimmed username validation and preserved password whitespace.
+- src/verification/verification.service.spec.ts: decisions, pending-only transitions, metadata, audit errors and both record-ID boundary paths.
+- src/audit/audit.service.spec.ts: audit manager usage, optional fields and propagated failures.
+- postman/collection-safety.spec.ts: offline execution of exported safety scripts, isolation requirements, disposable ADMIN protection and empty exported secrets.
 
-| Component                  | Tests Passed |
-| -------------------------- | -----------: |
-| AuthService                |            6 |
-| UsersService               |            8 |
-| VerificationService        |           10 |
-| AuditService               |            3 |
-| **Total Individual Tests** |       **27** |
+### 9.2 Verified results
 
-### 9.2 Complete Project Test Results
+| Check                                 | Result                                            | Verification date |
+| ------------------------------------- | ------------------------------------------------- | ----------------- |
+| Complete project Jest suite           | 18 suites, 154 tests passed; zero failures        | 2026-11-14        |
+| Build                                 | Passed                                            | 2026-11-14        |
+| Updated Postman collection via Newman | 76 requests, 248 assertions passed; zero failures | 2026-11-12        |
 
-The complete project unit test suite was executed successfully.
+These are different test layers: 154 is the complete project Jest count, not an individual contribution count. The 27-service-test and 65-project-test totals from the initial implementation are historical. The later 71-request/234-assertion report and the 63-request Desktop report are also historical. Current sanitized API evidence is in [postman-isolated-remediation-results.json](postman-isolated-remediation-results.json), with collection fingerprint and database safety checks.
 
-| Metric       | Result     |
-| ------------ | ---------- |
-| Test Suites  | 16 passed  |
-| Tests        | 65 passed  |
-| Failed Tests | 0          |
-| Build        | Successful |
+### 9.3 Commands and limitations
 
-### 9.3 Testing Commands
+`npm.cmd run build` builds the project. `npm.cmd test -- --runInBand` runs the complete Jest suite. A single spec path can be appended to run a focused suite.
 
-**Build the project:**
+Service tests use mocked dependencies; the Postman safety suite is offline. The separate Newman run exercised an independent temporary PostgreSQL cluster, including writes and audit checks, and cleaned up that cluster afterward. It did not use the shared project database. No actual rollback-injection test or independent Guards spec has been added. Full team integration and load testing are not proven by these checks.
 
-```powershell
-npm.cmd run build
-```
-
-**Run all unit tests:**
-
-```powershell
-npm.cmd test -- --runInBand
-```
-
-**Run Authentication tests:**
-
-```powershell
-npm.cmd test -- --runInBand src/auth/auth.service.spec.ts
-```
-
-**Run User Management tests:**
-
-```powershell
-npm.cmd test -- --runInBand src/users/users.service.spec.ts
-```
-
-**Run Verification tests:**
-
-```powershell
-npm.cmd test -- --runInBand src/verification/verification.service.spec.ts
-```
-
-**Run Audit Logging tests:**
-
-```powershell
-npm.cmd test -- --runInBand src/audit/audit.service.spec.ts
-```
-
-### 9.4 Test Coverage Areas
-
-The implemented unit tests cover:
-
-**Authentication**
-
-- Nonexistent users.
-- Disabled accounts.
-- Incorrect passwords.
-- Email normalization.
-- Successful JWT generation.
-- Prevention of token generation after invalid credentials.
-
-**User Management**
-
-- Prevention of self-role changes.
-- Prevention of self-account deactivation.
-- Invalid role handling.
-- Invalid account status handling.
-- Nonexistent user handling.
-- Role updates and audit recording.
-- Account status updates and audit recording.
-- Error propagation when audit insertion fails.
-
-**Verification**
-
-- Invalid record identifiers.
-- Invalid review decisions.
-- Nonexistent records.
-- Prevention of repeated reviews.
-- Successful verification.
-- Rejection decisions.
-- Disputed decisions.
-- Audit recording.
-- Error propagation when audit insertion fails.
-
-**Audit Logging**
-
-- Recording audit entries.
-- Handling optional audit fields.
-- Propagating database errors.
-
-### 9.5 Testing Limitations
-
-Unit tests validate the behavior of the implemented services using mocked dependencies.
-
-They do not independently prove PostgreSQL transaction rollback behavior or full end-to-end authorization.
-
-Manual API and PostgreSQL checks were also performed during development to verify selected operations.
+See [the safety and cleanup instructions](postman-test-safety.md) before any write-enabled API run. Never export runtime credentials or tokens.
 
 ---
 
@@ -623,7 +542,7 @@ The current verification workflow supports:
 - `VillageName`
 - `NameOrigin`
 
-Other record types require additional integration when needed.
+Other record types require additional integration when needed. The global BIGINT-to-Number parser remains unchanged; its large-ID precision limitation is documented in the API reference.
 
 Audit logging currently covers verification decisions and user role/status updates. It does not yet cover every possible application action.
 
@@ -639,7 +558,7 @@ My individual contribution to Qaryati focuses on building secure and maintainabl
 
 The implementation provides JWT authentication, role-based authorization, user administration, controlled verification workflows, and transactional audit logging.
 
-Automated testing was also completed for the implemented services, with **27 individual unit tests passing** and **65 tests passing across the complete project unit test suite**.
+The current local verification passed **154 tests across 18 project Jest suites** and the build. The updated Postman collection passed **76 requests and 248 assertions** against an independent temporary PostgreSQL cluster; see the dated evidence and limitations above.
 
 The work is maintained on a dedicated GitHub feature branch, allowing the development history, implementation, and testing evidence to be reviewed independently.
 

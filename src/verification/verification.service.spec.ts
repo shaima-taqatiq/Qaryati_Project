@@ -285,4 +285,47 @@ describe('VerificationService', () => {
     expect(dataSource.transaction).toHaveBeenCalledTimes(1);
     expect(auditService.record).toHaveBeenCalledTimes(1);
   });
+
+  describe.each(['verifyVillageName', 'verifyNameOrigin'] as const)(
+    '%s record ID boundaries',
+    (method) => {
+      it.each([
+        'abc',
+        '0',
+        '-1',
+        '1.5',
+        '01',
+        ' 1',
+        '9223372036854775808',
+        '9999999999999999999',
+        '10000000000000000000',
+      ])('rejects invalid ID %s before opening a transaction', async (id) => {
+        await expect(
+          service[method](id, DataStatus.VERIFIED, '3'),
+        ).rejects.toMatchObject({ status: 400 });
+        expect(dataSource.transaction).not.toHaveBeenCalled();
+        expect(repository.createQueryBuilder).not.toHaveBeenCalled();
+        expect(repository.save).not.toHaveBeenCalled();
+        expect(auditService.record).not.toHaveBeenCalled();
+      });
+
+      it.each(['1', '9007199254740993', '9223372036854775807'])(
+        'keeps valid ID %s exact and preserves 404 for missing records',
+        async (id) => {
+          queryBuilder.getOne.mockResolvedValue(null);
+          await expect(
+            service[method](id, DataStatus.VERIFIED, '3'),
+          ).rejects.toBeInstanceOf(NotFoundException);
+          const alias =
+            method === 'verifyVillageName' ? 'villageName' : 'nameOrigin';
+          expect(queryBuilder.where).toHaveBeenCalledWith(alias + '.id = :id', {
+            id,
+          });
+          expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+          expect(repository.save).not.toHaveBeenCalled();
+          expect(auditService.record).not.toHaveBeenCalled();
+        },
+      );
+    },
+  );
 });
