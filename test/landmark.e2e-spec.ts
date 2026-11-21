@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -11,6 +11,7 @@ import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter
 import { DataStatus } from '../src/common/verification/data-status.enum';
 import { UsersService } from '../src/users/users.service';
 import { LandmarkController } from '../src/landmark/controllers/landmark.controller';
+import { VillageFacade } from '../src/village/facades/village.facade';
 import { LandmarkService } from '../src/landmark/services/landmark.service';
 import { Landmark } from '../src/landmark/entities/landmark.entity';
 
@@ -26,18 +27,25 @@ describe('GET village landmark', () => {
   const findOneBy = jest.fn(async (where: Partial<typeof row>) =>
     Object.entries(where).every(([key, value]) => row[key as keyof typeof row] === value) ? row : null);
 
+  const findAndCount = jest.fn();
+  const villages = { assertExists: async (id: number) => {
+    if (id !== 3) throw new NotFoundException('Village not found');
+  } };
+
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [JwtModule.register({ secret: 'landmark-test-only' })],
       controllers: [LandmarkController],
       providers: [
-        LandmarkService, { provide: getRepositoryToken(Landmark), useValue: { findOneBy } },
+        LandmarkService, { provide: getRepositoryToken(Landmark), useValue: { findOneBy, findAndCount } },
+        { provide: VillageFacade, useValue: villages },
         { provide: UsersService, useValue: users }, { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: APP_GUARD, useClass: RolesGuard },
       ],
     }).compile();
     jwt = module.get(JwtService);
     app = module.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
   });
@@ -49,6 +57,49 @@ describe('GET village landmark', () => {
     return request(app.getHttpServer()).get(`/api/v1/villages/${village}/landmarks/${landmark}`)
       .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
   }
+
+  function list(role: Role, query = '', village = '3') {
+    users.findById.mockResolvedValue({ id: '1', role, enabled: true });
+    return request(app.getHttpServer()).get('/api/v1/villages/' + village + '/landmarks' + query)
+      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+  }
+
+  it('maps a viewer page with default pagination', async () => {
+    findAndCount.mockResolvedValue([[row], 1]);
+    const { body } = await list(Role.VIEWER).expect(200);
+    expect(body).toMatchObject({ page: 1, size: 20, totalElements: 1, totalPages: 1,
+      content: [{ id: 8, latitude: 31.123456, longitude: 35.000001 }] });
+    expect(findAndCount).toHaveBeenCalledWith({
+      where: { villageId: 3, dataStatus: DataStatus.VERIFIED }, order: { id: 'ASC' }, skip: 0, take: 20,
+    });
+  });
+
+  it('combines filters, sorting and pagination for editors', async () => {
+    findAndCount.mockResolvedValue([[], 0]);
+    const { body } = await list(Role.EDITOR, '?page=2&size=3&sort=name,desc&landmarkType=SPRING&dataStatus=PENDING').expect(200);
+    expect(body).toEqual({ content: [], page: 2, size: 3, totalPages: 0, totalElements: 0 });
+    expect(findAndCount).toHaveBeenCalledWith({ where: { villageId: 3, landmarkType: 'SPRING', dataStatus: 'PENDING' },
+      order: { name: 'DESC', id: 'ASC' }, skip: 3, take: 3 });
+  });
+
+  it('returns an empty page for hidden filters and 404 for an absent village', async () => {
+    const { body } = await list(Role.VIEWER, '?dataStatus=PENDING').expect(200);
+    expect(body).toEqual({ content: [], page: 1, size: 20, totalElements: 0, totalPages: 0 });
+    await list(Role.VIEWER, '?dataStatus=PENDING', '4').expect(404);
+    expect(findAndCount).not.toHaveBeenCalled();
+  });
+
+  it.each(['page=0', 'size=101', 'size=0', 'page=1.5', 'page=9007199254740992',
+    'landmarkType=BAD', 'dataStatus=BAD', 'sort=sourceId', 'sort=id,up', 'sort=id,asc,desc',
+    'unexpected=1'])('rejects invalid list query %s', async query => {
+    await list(Role.ADMIN, '?' + query).expect(400);
+    expect(findAndCount).not.toHaveBeenCalled();
+  });
+
+  it('requires a valid village ID and authentication to list', async () => {
+    await list(Role.ADMIN, '', '9007199254740992').expect(400);
+    await request(app.getHttpServer()).get('/api/v1/villages/3/landmarks').expect(401);
+  });
 
   it('returns verified metadata to a viewer', async () => {
     const { body } = await read(Role.VIEWER).expect(200);
