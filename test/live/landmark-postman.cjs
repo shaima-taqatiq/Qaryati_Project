@@ -60,6 +60,7 @@ async function main() {
       allow_test_writes: 'true', missing_id: '9007199254740991',
     };
     let reviewer;
+    let adminId;
     for (const role of ['ADMIN', 'EDITOR', 'VIEWER', 'VERIFIER']) {
       const key = role.toLowerCase();
       const email = key + '@example.test';
@@ -67,12 +68,16 @@ async function main() {
       const hash = await argon2.hash(password, { type: argon2.argon2id });
       const result = await sql('INSERT INTO app_user(username,email,password_hash,role) VALUES ($1,$2,$3,$4) RETURNING id',
         [key, email, hash, role]);
+      if (role === 'ADMIN') adminId = Number(result.rows[0].id);
       if (role === 'VERIFIER') reviewer = result.rows[0].id;
       values[key + '_email'] = email;
       values[key + '_password'] = password;
     }
     values.fixture_village_id = String((await sql(
       "INSERT INTO village(slug,name_ar,governorate_id) SELECT 'postman','fixture',min(id) FROM governorate RETURNING id"
+    )).rows[0].id);
+    values.other_fixture_village_id = String((await sql(
+      "INSERT INTO village(slug,name_ar,governorate_id) SELECT 'other-postman','other fixture',min(id) FROM governorate RETURNING id"
     )).rows[0].id);
     values.fixture_source_id = String((await sql(
       "INSERT INTO source(title,source_type) VALUES ('Postman fixture','OTHER') RETURNING id"
@@ -103,7 +108,17 @@ async function main() {
     assert.equal(results.stats.requests.total, expected);
     assert.equal(results.stats.assertions.total, expected * 2);
     const actions = await sql("SELECT action, count(*)::int AS n FROM audit_log WHERE entity_type='Landmark' GROUP BY action");
-    assert.deepEqual(Object.fromEntries(actions.rows.map(row => [row.action, row.n])), { CREATE: 1, UPDATE: 2 });
+    assert.deepEqual(Object.fromEntries(actions.rows.map(row => [row.action, row.n])), { CREATE: 2, UPDATE: 3, DELETE: 1 });
+    const replacement = results.executions.find(entry => entry.item.name === 'Advance deletion fixture version');
+    const snapshot = replacement.response.json();
+    const history = await sql("SELECT * FROM audit_log WHERE entity_type='Landmark' AND entity_id=$1 ORDER BY id", [snapshot.id]);
+    assert.deepEqual(history.rows.map(row => row.action), ['CREATE', 'UPDATE', 'DELETE']);
+    const deletion = history.rows[2];
+    assert.deepEqual(deletion.old_value, snapshot);
+    assert.equal(deletion.new_value, null);
+    assert.equal(Number(deletion.user_id), adminId);
+    assert.equal(deletion.request_id, snapshot.name);
+    assert.equal((await sql('SELECT id FROM landmark WHERE id=$1', [snapshot.id])).rowCount, 0);
     console.log('Guard passed (0 HTTP requests). Newman:', expected, 'requests,',
       results.stats.assertions.total, 'assertions, 0 failures. Landmark audit counts verified.');
   } finally {

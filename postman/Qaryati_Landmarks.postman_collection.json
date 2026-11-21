@@ -2,7 +2,7 @@
   "info": {
     "name": "Qaryati - Landmark Management",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run all folders in order, once per disposable database. test/live/landmark-postman.cjs provisions four temporary users, one village, one source and one VERIFIED landmark, executes Newman, then removes the database. For a manual run supply these isolated fixtures and credentials privately and dispose of the database after use. The three isolation settings must match your loopback backend. Runtime JWTs are held in local variables."
+    "description": "Run all folders in order, once per disposable database. test/live/landmark-postman.cjs provisions four temporary users, two villages, one source and one VERIFIED landmark, executes Newman, then removes the database. For a manual run supply these isolated fixtures and credentials privately and dispose of the database after use. The three isolation settings must match your loopback backend. Runtime JWTs are held in local variables."
   },
   "event": [
     {
@@ -1594,6 +1594,588 @@
                   "pm.test(\"Missing village\", () => {",
                   "  const b = pm.response.json();",
                   "  pm.expect(b.code).to.equal('RESOURCE_NOT_FOUND');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Delete disposable landmark",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const runtimeKeys = ['delete_id','delete_owner','delete_name','delete_version','delete_original_version','delete_snapshot'];",
+              "const shadowed = runtimeKeys.some(key => [pm.environment, pm.collectionVariables, pm.globals, pm.iterationData].some(scope => scope.has(key)));",
+              "if (shadowed) {",
+              "  pm.test('Fixture identifiers must be run-local', () => pm.expect(shadowed).to.be.false);",
+              "  pm.execution.skipRequest();",
+              "} else if (pm.info.requestName === 'Create disposable deletion fixture') {",
+              "  runtimeKeys.forEach(key => pm.variables.unset(key));",
+              "  pm.variables.set('delete_name', 'Postman-delete-' + pm.variables.replaceIn('{{$guid}}'));",
+              "} else {",
+              "  const id = pm.variables.get('delete_id');",
+              "  const village = Number(pm.variables.get('fixture_village_id'));",
+              "  const owned = Number.isSafeInteger(id) && id > 0 && pm.variables.get('delete_owner') === JSON.stringify([pm.variables.get('base_url'), village, id]);",
+              "  const otherVillage = pm.variables.get('other_fixture_village_id');",
+              "  const validVillage = /^\\d+$/.test(otherVillage) && Number.isSafeInteger(Number(otherVillage)) && Number(otherVillage) > 0 && Number(otherVillage) !== village;",
+              "  if (!owned || !validVillage) {",
+              "    pm.test('Require the run-owned landmark and two isolated villages', () => pm.expect(owned && validVillage).to.be.true);",
+              "    pm.execution.skipRequest();",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Create disposable deletion fixture",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"{{delete_name}}\",\n  \"landmarkType\": \"SPRING\",\n  \"sourceId\": {{fixture_source_id}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test(\"Create disposable deletion fixture\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.satisfy(Number.isSafeInteger).and.to.be.above(0);",
+                  "  pm.expect(b.version).to.satisfy(Number.isSafeInteger).and.to.be.at.least(0);",
+                  "  pm.expect(b).to.include({name:pm.variables.get('delete_name'), villageId:Number(pm.variables.get('fixture_village_id')), sourceId:Number(pm.variables.get('fixture_source_id')), dataStatus:'PENDING'});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/villages/'+b.villageId+'/landmarks/'+b.id);",
+                  "  pm.variables.set('delete_id', b.id);",
+                  "  pm.variables.set('delete_version', b.version);",
+                  "  pm.variables.set('delete_original_version', b.version);",
+                  "  pm.variables.set('delete_owner', JSON.stringify([pm.variables.get('base_url'), b.villageId, b.id]));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}?version={{delete_version}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test(\"Anonymous DELETE detail\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401, code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "editor denied DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}?version={{delete_version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"editor denied DELETE\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403, code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier denied DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}?version={{delete_version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"verifier denied DELETE\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403, code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer denied DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}?version={{delete_version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"viewer denied DELETE\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403, code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE without version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"DELETE without version\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE with invalid version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}?version=-1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"DELETE with invalid version\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE under another village",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{other_fixture_village_id}}/landmarks/{{delete_id}}?version={{delete_version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"DELETE under another village\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404, code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Advance deletion fixture version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"{{delete_name}}\",\n  \"landmarkType\": \"OTHER\",\n  \"sourceId\": {{fixture_source_id}},\n  \"description\": \"Updated before deletion\",\n  \"version\": {{delete_version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Advance deletion fixture version\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({id:Number(pm.variables.get('delete_id')), name:pm.variables.get('delete_name'), description:'Updated before deletion', version:Number(pm.variables.get('delete_original_version'))+1});",
+                  "  pm.variables.set('delete_snapshot', JSON.stringify(b));",
+                  "  pm.variables.set('delete_version', b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject stale DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}?version={{delete_original_version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"Reject stale DELETE\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409, code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read intact fixture after stale DELETE",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Read intact fixture after stale DELETE\", () => {",
+                  "  pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.variables.get('delete_snapshot')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin deletes current fixture",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}?version={{delete_version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "{{delete_name}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "pm.test(\"Admin deletes current fixture\", () => {",
+                  "  pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read deleted fixture",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Read deleted fixture\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404, code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repeat DELETE on missing landmark",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{delete_id}}?version={{delete_version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Repeat DELETE on missing landmark\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404, code:'RESOURCE_NOT_FOUND'});",
                   "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
                   "});"
                 ]
