@@ -3,6 +3,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { CulturalElementModule } from './cultural-element/cultural-element.module';
 import { VillageModule } from './village/village.module';
 import { SourceModule } from './source/source.module';
 import { AuthModule } from './auth/auth.module';
@@ -39,6 +40,7 @@ import { SeedGovernorates1700000000001 } from './database/migrations/17000000000
       ],
     }),
 
+    CulturalElementModule,
     VillageModule,
     SourceModule,
     AuthModule,
