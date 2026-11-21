@@ -18,7 +18,9 @@ import { RequestIdMiddleware } from '../src/common/middleware/request-id.middlew
 describe('Sources endpoints', () => {
   let app: INestApplication;
   let jwt: JwtService;
+  const updates = { findOneBy: jest.fn(), update: jest.fn(), findOneByOrFail: jest.fn() };
   const manager = {
+    getRepository: () => updates,
     create: jest.fn((_entity, fields) => fields),
     save: jest.fn(async (fields) => ({
       ...fields, id: '9', version: 1, createdAt: new Date(0), updatedAt: new Date(0),
@@ -121,6 +123,53 @@ describe('Sources endpoints', () => {
     return request(app.getHttpServer()).get(path + id)
       .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
   }
+
+  function putAs(role: Role, id = '9') {
+    users.findById.mockResolvedValue({ id: '1', enabled: true, role });
+    return request(app.getHttpServer()).put(path + id)
+      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+  }
+
+  const replacement = { ...book, version: 0 };
+  it.each([Role.ADMIN, Role.EDITOR])('allows %s to replace a source', async (role) => {
+    updates.findOneBy.mockResolvedValue({ id: 9, version: 0 });
+    updates.update.mockResolvedValue({ affected: 1 });
+    updates.findOneByOrFail.mockResolvedValue({ id: 9, title: 'Local archive', version: 1 });
+    const response = await putAs(role).set('X-Request-Id', 'source-edit').send(replacement).expect(200);
+    expect(response.body).toMatchObject({ id: 9, title: 'Local archive', version: 1 });
+    expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({ requestId: 'source-edit' }));
+  });
+
+  it.each([Role.VIEWER, Role.VERIFIER])('denies updates by %s', async (role) => {
+    await putAs(role).send(replacement).expect(403);
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it('requires authentication for updates', async () => {
+    await request(app.getHttpServer()).put(path + '9').send(replacement).expect(401);
+  });
+
+  it.each([book, { version: 0 }, { ...replacement, id: 3 }, { ...replacement, createdBy: '4' },
+    { ...replacement, version: null }, { ...replacement, version: '0' }, { ...replacement, version: -1 },
+    { ...replacement, version: 0.5 }, { ...replacement, version: 2 ** 53 },
+    { ...replacement, publicationYear: 2222 }])('rejects invalid update %#', async (body) => {
+    await putAs(Role.EDITOR).send(body).expect(400);
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it('validates the path and request ID before updating', async () => {
+    await putAs(Role.EDITOR, '9007199254740992').send(replacement).expect(400);
+    await putAs(Role.EDITOR).set('X-Request-Id', 'a'.repeat(65)).send(replacement).expect(400);
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes a missing source from a stale replacement', async () => {
+    updates.findOneBy.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 9, version: 1 });
+    await putAs(Role.EDITOR).send(replacement).expect(404);
+    await putAs(Role.EDITOR).send(replacement).expect(409);
+    expect(updates.update).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
 
   it.each(Object.values(Role))('allows %s to list sources with default pagination', async (role) => {
     users.findById.mockResolvedValue({ id: '1', enabled: true, role });

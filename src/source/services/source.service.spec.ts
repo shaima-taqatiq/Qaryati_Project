@@ -6,7 +6,8 @@ import { SourceService } from './source.service';
 import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 
 describe('SourceService', () => {
-  const manager = { create: jest.fn(), save: jest.fn() };
+  const updates = { findOneBy: jest.fn(), update: jest.fn(), findOneByOrFail: jest.fn() };
+  const manager = { create: jest.fn(), save: jest.fn(), getRepository: () => updates };
   const repository = {
     findOneBy: jest.fn(), findAndCount: jest.fn(),
     manager: { transaction: jest.fn((work) => work(manager)) },
@@ -70,6 +71,38 @@ describe('SourceService', () => {
   it('reports a missing source', async () => {
     repository.findOneBy.mockResolvedValue(null);
     await expect(service.findOne(8)).rejects.toBeInstanceOf(ResourceNotFoundException);
+  });
+
+  const old = {
+    id: 7, version: 0, title: 'Old', sourceType: SourceType.BOOK, author: 'Author',
+    publisher: 'Archive', publicationYear: 2000, url: 'https://example.org',
+    createdAt: new Date(0), updatedAt: new Date(0),
+  };
+  const replacement = { title: 'New', sourceType: SourceType.ARTICLE, author: null, version: 0 };
+
+  it('replaces metadata with a guarded update and audits both snapshots', async () => {
+    const fields = {
+      title: 'New', sourceType: SourceType.ARTICLE, author: null, publisher: null,
+      publicationYear: null, url: null, version: 1,
+    };
+    const next = { ...old, ...fields, updatedAt: new Date(1) };
+    updates.findOneBy.mockResolvedValue(old);
+    updates.update.mockResolvedValue({ affected: 1 });
+    updates.findOneByOrFail.mockResolvedValue(next);
+    expect(await service.update(7, replacement, '2')).toEqual(next);
+    expect(updates.update).toHaveBeenCalledWith({ id: 7, version: 0 }, {
+      ...fields, updatedAt: expect.any(Function),
+    });
+    expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({
+      action: 'UPDATE', oldValue: old, newValue: next, entityId: '7', userId: '2',
+    }));
+  });
+
+  it('rejects a lost version race before auditing', async () => {
+    updates.findOneBy.mockResolvedValue(old);
+    updates.update.mockResolvedValue({ affected: 0 });
+    await expect(service.update(7, replacement, '2')).rejects.toMatchObject({ status: 409 });
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('pages filtered sources with stable sorting and maps the results', async () => {
