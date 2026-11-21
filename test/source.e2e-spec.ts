@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -13,10 +13,10 @@ import { Source } from '../src/source/entities/source.entity';
 import { SourceService } from '../src/source/services/source.service';
 import { UsersService } from '../src/users/users.service';
 
-describe('GET /api/v1/sources/:id', () => {
+describe('Sources read endpoints', () => {
   let app: INestApplication;
   let jwt: JwtService;
-  const repository = { findOneBy: jest.fn() };
+  const repository = { findOneBy: jest.fn(), findAndCount: jest.fn() };
   const users = { findById: jest.fn() };
   const path = '/api/v1/sources/';
 
@@ -35,6 +35,9 @@ describe('GET /api/v1/sources/:id', () => {
     jwt = module.get(JwtService);
     app = module.createNestApplication();
     app.useGlobalFilters(new HttpExceptionFilter());
+    app.useGlobalPipes(new ValidationPipe({
+      transform: true, whitelist: true, forbidNonWhitelisted: true,
+    }));
     await app.init();
   });
 
@@ -49,6 +52,28 @@ describe('GET /api/v1/sources/:id', () => {
     return request(app.getHttpServer()).get(path + id)
       .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
   }
+
+  it.each(Object.values(Role))('allows %s to list sources with default pagination', async (role) => {
+    users.findById.mockResolvedValue({ id: '1', enabled: true, role });
+    repository.findAndCount.mockResolvedValue([[], 0]);
+    const response = await read('').expect(200);
+    expect(response.body).toEqual({ content: [], page: 1, size: 20, totalElements: 0, totalPages: 0 });
+    expect(repository.findAndCount).toHaveBeenCalledWith({
+      where: {}, order: { id: 'ASC' }, skip: 0, take: 20,
+    });
+  });
+
+  it('requires authentication to list sources', async () => {
+    await request(app.getHttpServer()).get(path).expect(401);
+    expect(repository.findAndCount).not.toHaveBeenCalled();
+  });
+
+  it.each(['page=0', 'size=101', 'sourceType=UNKNOWN', 'sort=author', 'sort=id,up',
+    'sort=id,asc,extra', 'unknown=1'])('rejects invalid list query %s', async (query) => {
+    const response = await read('').query(query).expect(400);
+    expect(response.body.code).toBe('VALIDATION_ERROR');
+    expect(repository.findAndCount).not.toHaveBeenCalled();
+  });
 
   it.each(Object.values(Role))('allows %s to read metadata', async (role) => {
     users.findById.mockResolvedValue({ id: '1', enabled: true, role });

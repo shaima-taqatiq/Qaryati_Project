@@ -5,7 +5,7 @@ import { SourceService } from './source.service';
 import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 
 describe('SourceService', () => {
-  const repository = { findOneBy: jest.fn() };
+  const repository = { findOneBy: jest.fn(), findAndCount: jest.fn() };
   let service: SourceService;
 
   beforeEach(async () => {
@@ -29,5 +29,20 @@ describe('SourceService', () => {
   it('reports a missing source', async () => {
     repository.findOneBy.mockResolvedValue(null);
     await expect(service.findOne(8)).rejects.toBeInstanceOf(ResourceNotFoundException);
+  });
+
+  it('pages filtered sources with stable sorting and maps the results', async () => {
+    repository.findAndCount.mockResolvedValue([[{ id: 4, title: 'Atlas', createdBy: '2' }], 3]);
+    const page = await service.findAll({
+      page: 2, size: 2, sort: 'title,desc', sourceType: SourceType.BOOK,
+    });
+    expect(repository.findAndCount).toHaveBeenCalledWith({
+      where: { sourceType: SourceType.BOOK }, order: { title: 'DESC', id: 'ASC' },
+      skip: 2, take: 2,
+    });
+    expect(page).toMatchObject({
+      content: [{ id: 4, title: 'Atlas' }], page: 2, size: 2, totalElements: 3, totalPages: 2,
+    });
+    expect(page.content[0]).not.toHaveProperty('createdBy');
   });
 });
