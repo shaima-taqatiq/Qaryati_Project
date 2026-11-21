@@ -124,6 +124,33 @@ export class LandmarkService {
     });
   }
 
+  async delete(villageId: number, id: number, version: number, userId: string): Promise<void> {
+    const requestId = this.auditRequestId();
+    await this.villages.assertExists(villageId);
+
+    await this.repository.manager.transaction(async manager => {
+      const repo = manager.getRepository(Landmark);
+      const scope = { villageId, id };
+      const current = await repo.findOneBy(scope);
+      if (!current) throw new ResourceNotFoundException('Landmark not found');
+      if (current.version !== version) {
+        throw new ConflictException('Landmark was modified; reload and retry');
+      }
+
+      const before = LandmarkMapper.toResponse(current);
+      const result = await repo.delete({ ...scope, version });
+      if (result.affected !== 1) {
+        if (!(await repo.existsBy(scope))) throw new ResourceNotFoundException('Landmark not found');
+        throw new ConflictException('Landmark was modified; reload and retry');
+      }
+
+      await this.audit.record(manager, {
+        action: AuditAction.DELETE, entityType: 'Landmark', entityId: String(id),
+        userId, requestId, oldValue: { ...before }, newValue: null,
+      });
+    });
+  }
+
   async findAll(villageId: number, query: ListLandmarksQueryDto, role: Role): Promise<PageResponse<LandmarkResponseDto>> {
     const { page, size, landmarkType, dataStatus, sort = 'id,asc' } = query;
     const [field, rawDirection = 'asc', extra] = sort.split(',');

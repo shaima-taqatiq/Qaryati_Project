@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { CreateLandmarkDto } from '../dto/create-landmark.dto';
+import { DeleteLandmarkQueryDto } from '../dto/delete-landmark-query.dto';
 import { UpdateLandmarkDto } from '../dto/update-landmark.dto';
 import { Role } from '../../common/auth/role.enum';
 import { Roles } from '../../common/auth/roles.decorator';
@@ -42,6 +43,20 @@ export class LandmarkController {
   ) {
     return this.service.update(
       parseId(villageId, 'villageId'), parseId(landmarkId, 'landmarkId'), dto, request.user.id,
+    );
+  }
+
+  @Delete(':landmarkId')
+  @Roles(Role.ADMIN)
+  @HttpCode(204)
+  delete(
+    @Param('villageId') villageId: string,
+    @Param('landmarkId') landmarkId: string,
+    @Query() query: DeleteLandmarkQueryDto,
+    @Req() request: { user: { id: string } },
+  ): Promise<void> {
+    return this.service.delete(
+      parseId(villageId, 'villageId'), parseId(landmarkId, 'landmarkId'), query.version, request.user.id,
     );
   }
 
