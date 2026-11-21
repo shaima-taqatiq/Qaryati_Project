@@ -1,4 +1,6 @@
-import { BadRequestException, Controller, Get, Param, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { CreateCulturalElementDto } from '../dto/create-cultural-element.dto';
 import { Role } from '../../common/auth/role.enum';
 import { Roles } from '../../common/auth/roles.decorator';
 import { ListCulturalElementsQueryDto } from '../dto/list-cultural-elements-query.dto';
@@ -15,6 +17,19 @@ function parseId(value: string, field: string): number {
 @Controller('api/v1/villages/:villageId/cultural-elements')
 export class CulturalElementController {
   constructor(private readonly service: CulturalElementService) {}
+
+  @Post()
+  @Roles(Role.ADMIN, Role.EDITOR)
+  async create(
+    @Param('villageId') villageId: string,
+    @Body() dto: CreateCulturalElementDto,
+    @Req() request: { user: { id: string } },
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const element = await this.service.create(parseId(villageId, 'villageId'), dto, request.user.id);
+    response.setHeader('Location', `/api/v1/villages/${element.villageId}/cultural-elements/${element.id}`);
+    return element;
+  }
 
   @Get()
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)

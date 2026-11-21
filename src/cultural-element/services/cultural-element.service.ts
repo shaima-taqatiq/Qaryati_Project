@@ -1,6 +1,12 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { AuditService } from '../../audit/audit.service';
+import { AuditAction } from '../../audit/entities/audit-log.entity';
+import { requestContext } from '../../common/context/request-context';
+import { BusinessRuleViolationException } from '../../common/errors/exceptions/business-rule-violation.exception';
+import { SourceFacade } from '../../source/facades/source.facade';
+import { CreateCulturalElementDto } from '../dto/create-cultural-element.dto';
 import { Role } from '../../common/auth/role.enum';
 import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 import { DataStatus } from '../../common/verification/data-status.enum';
@@ -16,7 +22,42 @@ export class CulturalElementService {
   constructor(
     @InjectRepository(CulturalElement) private readonly repository: Repository<CulturalElement>,
     private readonly villages: VillageFacade,
+    private readonly sources: SourceFacade,
+    private readonly audit: AuditService,
   ) {}
+
+  async create(villageId: number, dto: CreateCulturalElementDto, userId: string): Promise<CulturalElementResponseDto> {
+    const requestId = requestContext.getStore()?.requestId;
+    if (requestId && requestId.length > 64) {
+      throw new BadRequestException('X-Request-Id must be at most 64 characters');
+    }
+    const createdBy = Number(userId);
+    if (!Number.isSafeInteger(createdBy) || createdBy < 1) {
+      throw new RangeError('Authenticated user ID exceeds the supported range');
+    }
+    await this.villages.assertExists(villageId);
+    if (!(await this.sources.exists(dto.sourceId))) {
+      throw new BusinessRuleViolationException('Source does not exist');
+    }
+
+    return this.repository.manager.transaction(async manager => {
+      const entity = manager.create(CulturalElement, {
+        villageId, category: dto.category, name: dto.name, sourceId: dto.sourceId,
+        description: dto.description ?? null, dataStatus: DataStatus.PENDING,
+        createdBy, verifiedBy: null, verifiedAt: null,
+      });
+      const saved = await manager.save(entity);
+      // TypeORM can return a generated BIGINT as a decimal string on insert.
+      const id = Number(saved.id);
+      if (!Number.isSafeInteger(id) || id < 1) throw new RangeError('Invalid generated cultural element ID');
+      const result = CulturalElementMapper.toResponse({ ...saved, id });
+      await this.audit.record(manager, {
+        action: AuditAction.CREATE, entityType: 'CulturalElement', entityId: String(id),
+        userId, requestId, oldValue: null, newValue: { ...result },
+      });
+      return result;
+    });
+  }
 
   async findAll(villageId: number, query: ListCulturalElementsQueryDto, role: Role): Promise<PageResponse<CulturalElementResponseDto>> {
     const { page, size, category, dataStatus, sort = 'id,asc' } = query;
