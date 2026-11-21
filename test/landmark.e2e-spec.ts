@@ -31,7 +31,7 @@ describe('Village landmark endpoints', () => {
     Object.entries(where).every(([key, value]) => row[key as keyof typeof row] === value) ? row : null);
 
   const audit = { record: jest.fn() };
-  const updates = { findOneBy, update: jest.fn(), findOneByOrFail: jest.fn() };
+  const updates = { findOneBy, delete: jest.fn(), update: jest.fn(), findOneByOrFail: jest.fn() };
   const manager = {
     getRepository: () => updates,
     create: jest.fn((_target, fields) => fields),
@@ -110,6 +110,56 @@ describe('Village landmark endpoints', () => {
   ])('rejects invalid create payload %# before writes', async body => {
     await create(Role.EDITOR).send(body).expect(400);
     expect(transaction).not.toHaveBeenCalled();
+  });
+
+  describe('DELETE', () => {
+    function remove(role: Role | null = Role.ADMIN, query = '?version=0', village = '3', landmark = '8') {
+      const req = request(app.getHttpServer()).delete('/api/v1/villages/' + village + '/landmarks/' + landmark + query);
+      if (role === null) return req;
+      users.findById.mockResolvedValue({ id: '1', role, enabled: true });
+      return req.set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+    }
+
+    it('allows ADMIN to delete once and returns an empty body', async () => {
+      updates.delete.mockImplementationOnce(() => {
+        findOneBy.mockResolvedValueOnce(null);
+        return { affected: 1 };
+      });
+      await remove().set('X-Request-Id', 'delete-http').expect(204).expect('');
+      await remove().expect(404);
+      expect(updates.delete).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([[null, 401], [Role.EDITOR, 403], [Role.VERIFIER, 403], [Role.VIEWER, 403]] as const)(
+      'denies role %s with %i', async (role, status) => {
+        await remove(role).expect(status);
+        expect(transaction).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['0', '-1', '1.5', 'abc', '1e2', '9007199254740992'])('rejects invalid path ID %s', async id => {
+      await remove(Role.ADMIN, '?version=0', id).expect(400);
+      await remove(Role.ADMIN, '?version=0', '3', id).expect(400);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it.each(['','?version=', '?version=-1', '?version=1.5', '?version=abc', '?version=1e2',
+      '?version=9007199254740992', '?version=0&version=1', '?version=0&extra=1'])(
+      'rejects invalid query %j', async query => {
+        await remove(Role.ADMIN, query).expect(400);
+        expect(transaction).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['99', '8', '0', 404], ['3', '99', '0', 404], ['4', '8', '1', 404],
+      ['3', '8', '1', 409], ['3', '8', String(Number.MAX_SAFE_INTEGER), 409],
+    ] as const)('checks village %s, landmark %s, version %s', async (village, landmark, version, status) => {
+      await remove(Role.ADMIN, '?version=' + version, village, landmark).expect(status);
+      expect(updates.delete).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
   });
 
   describe('PUT', () => {

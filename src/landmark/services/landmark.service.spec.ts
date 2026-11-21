@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Role } from '../../common/auth/role.enum';
 import { DataStatus } from '../../common/verification/data-status.enum';
+import { requestContext } from '../../common/context/request-context';
 import { AuditService } from '../../audit/audit.service';
 import { SourceFacade } from '../../source/facades/source.facade';
 import { VillageFacade } from '../../village/facades/village.facade';
@@ -11,7 +12,7 @@ import { LandmarkService } from './landmark.service';
 
 describe('LandmarkService', () => {
   const updates = {
-    findOneBy: jest.fn(), update: jest.fn(), existsBy: jest.fn(), findOneByOrFail: jest.fn(),
+    findOneBy: jest.fn(), update: jest.fn(), delete: jest.fn(), existsBy: jest.fn(), findOneByOrFail: jest.fn(),
   };
   const manager = { getRepository: () => updates, create: jest.fn((_target, fields) => fields), save: jest.fn() };
   const sources = { exists: jest.fn() };
@@ -62,6 +63,61 @@ describe('LandmarkService', () => {
     createdBy: 3, createdAt: new Date(0), updatedAt: new Date(0),
     verifiedBy: 4, verifiedAt: new Date(0), description: null, latitude: null, longitude: null,
   };
+
+  it('deletes the expected version and audits the full snapshot using the transaction manager', async () => {
+    updates.findOneBy.mockResolvedValueOnce(current);
+    updates.delete.mockResolvedValueOnce({ affected: 1 });
+    await requestContext.run({ requestId: 'delete-test' }, () => service.delete(2, 7, 0, '5'));
+
+    expect(villages.assertExists).toHaveBeenCalledWith(2);
+    expect(updates.delete).toHaveBeenCalledWith({ villageId: 2, id: 7, version: 0 });
+    expect(audit.record).toHaveBeenCalledWith(manager, {
+      action: 'DELETE', entityType: 'Landmark', entityId: '7', userId: '5',
+      requestId: 'delete-test', oldValue: current, newValue: null,
+    });
+  });
+
+  it.each([[true, 409], [false, 404]] as const)(
+    'handles a lost delete race (still exists: %s) without auditing', async (exists, status) => {
+      updates.findOneBy.mockResolvedValueOnce(current);
+      updates.delete.mockResolvedValueOnce({ affected: 0 });
+      updates.existsBy.mockResolvedValueOnce(exists);
+      await expect(service.delete(2, 7, 0, '5')).rejects.toMatchObject({ status });
+      expect(updates.existsBy).toHaveBeenCalledWith({ villageId: 2, id: 7 });
+      expect(audit.record).not.toHaveBeenCalled();
+    },
+  );
+
+  it('skips the delete transaction when the village is missing', async () => {
+    const error = new Error('Village not found');
+    villages.assertExists.mockRejectedValueOnce(error);
+    await expect(service.delete(2, 7, 0, '5')).rejects.toBe(error);
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it.each([[null, 404], [current, 409]] as const)(
+    'rejects an absent or stale scoped landmark before deleting (%#)', async (found, status) => {
+      updates.findOneBy.mockResolvedValueOnce(found);
+      await expect(service.delete(2, 7, 1, '5')).rejects.toMatchObject({ status });
+      expect(updates.findOneBy).toHaveBeenCalledWith({ villageId: 2, id: 7 });
+      expect(updates.delete).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects an oversized delete request ID before opening a transaction', async () => {
+    const result = requestContext.run({ requestId: 'x'.repeat(65) }, () => service.delete(2, 7, 0, '5'));
+    await expect(result).rejects.toMatchObject({ status: 400 });
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it('propagates a delete audit failure out of the transaction', async () => {
+    updates.findOneBy.mockResolvedValueOnce(current);
+    updates.delete.mockResolvedValueOnce({ affected: 1 });
+    audit.record.mockRejectedValueOnce(new Error('audit failure'));
+    await expect(service.delete(2, 7, 0, '5')).rejects.toThrow('audit failure');
+  });
 
   it.each([DataStatus.VERIFIED, DataStatus.DISPUTED, DataStatus.REJECTED])(
     'versions and audits an identical replacement of a %s landmark', async dataStatus => {
