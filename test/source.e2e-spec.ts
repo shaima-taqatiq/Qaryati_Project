@@ -12,12 +12,24 @@ import { SourceController } from '../src/source/controllers/source.controller';
 import { Source } from '../src/source/entities/source.entity';
 import { SourceService } from '../src/source/services/source.service';
 import { UsersService } from '../src/users/users.service';
+import { AuditService } from '../src/audit/audit.service';
+import { RequestIdMiddleware } from '../src/common/middleware/request-id.middleware';
 
-describe('Sources read endpoints', () => {
+describe('Sources endpoints', () => {
   let app: INestApplication;
   let jwt: JwtService;
-  const repository = { findOneBy: jest.fn(), findAndCount: jest.fn() };
+  const manager = {
+    create: jest.fn((_entity, fields) => fields),
+    save: jest.fn(async (fields) => ({
+      ...fields, id: '9', version: 1, createdAt: new Date(0), updatedAt: new Date(0),
+    })),
+  };
+  const repository = {
+    findOneBy: jest.fn(), findAndCount: jest.fn(),
+    manager: { transaction: jest.fn((work) => work(manager)) },
+  };
   const users = { findById: jest.fn() };
+  const audit = { record: jest.fn() };
   const path = '/api/v1/sources/';
 
   beforeAll(async () => {
@@ -26,6 +38,7 @@ describe('Sources read endpoints', () => {
       controllers: [SourceController],
       providers: [
         SourceService,
+        { provide: AuditService, useValue: audit },
         { provide: getRepositoryToken(Source), useValue: repository },
         { provide: UsersService, useValue: users },
         { provide: APP_GUARD, useClass: JwtAuthGuard },
@@ -34,6 +47,7 @@ describe('Sources read endpoints', () => {
     }).compile();
     jwt = module.get(JwtService);
     app = module.createNestApplication();
+    app.use(new RequestIdMiddleware().use);
     app.useGlobalFilters(new HttpExceptionFilter());
     app.useGlobalPipes(new ValidationPipe({
       transform: true, whitelist: true, forbidNonWhitelisted: true,
@@ -47,6 +61,61 @@ describe('Sources read endpoints', () => {
   });
 
   afterAll(async () => app.close());
+
+  const book = { title: '  Local archive  ', sourceType: 'BOOK' };
+  function postAs(role: Role) {
+    users.findById.mockResolvedValue({ id: '1', enabled: true, role });
+    return request(app.getHttpServer()).post(path)
+      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+  }
+
+  it.each([Role.ADMIN, Role.EDITOR])('allows %s to create a source', async (role) => {
+    const response = await postAs(role).send(book).expect(201).expect('Location', path + '9');
+    expect(typeof response.body.id).toBe('number');
+    expect(response.body).toEqual({
+      id: 9, version: 1, title: 'Local archive', sourceType: 'BOOK',
+      author: null, publisher: null, publicationYear: null, url: null,
+      createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString(),
+    });
+  });
+
+  it.each([Role.VIEWER, Role.VERIFIER])('forbids creation by %s', async (role) => {
+    await postAs(role).send(book).expect(403);
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it('traces and audits a 64-character request ID', async () => {
+    const id = 'a'.repeat(64);
+    await postAs(Role.EDITOR).set('X-Request-Id', id).send(book)
+      .expect(201).expect('X-Request-Id', id);
+    expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({ requestId: id }));
+  });
+
+  it('rejects a 65-character request ID before opening a transaction', async () => {
+    const id = 'a'.repeat(65);
+    const response = await postAs(Role.EDITOR).set('X-Request-Id', id).send(book).expect(400);
+    expect(response.body).toMatchObject({
+      code: 'VALIDATION_ERROR', message: 'X-Request-Id must be at most 64 characters', requestId: id,
+    });
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('requires authentication for creation', async () => {
+    await request(app.getHttpServer()).post(path).send(book).expect(401);
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {}, { ...book, title: ' ' }, { ...book, title: 'x'.repeat(301) },
+    { ...book, sourceType: 'UNKNOWN' }, { ...book, author: 'x'.repeat(201) },
+    { ...book, publisher: 7 }, { ...book, publicationYear: 999 },
+    { ...book, publicationYear: 2101 }, { ...book, publicationYear: 2000.5 },
+    { ...book, url: 'ftp://example.org' }, { ...book, createdBy: '2' },
+  ])('rejects invalid create payload %#', async (body) => {
+    await postAs(Role.EDITOR).send(body).expect(400);
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
 
   function read(id: string) {
     return request(app.getHttpServer()).get(path + id)

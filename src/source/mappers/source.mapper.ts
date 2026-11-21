@@ -3,8 +3,12 @@ import { Source } from '../entities/source.entity';
 
 export class SourceMapper {
   static toResponse(source: Source): SourceResponseDto {
+    const id = Number(source.id);
+    if (!Number.isSafeInteger(id) || id < 1) {
+      throw new RangeError('Stored source ID must be a positive safe integer');
+    }
     return {
-      id: source.id,
+      id,
       title: source.title,
       sourceType: source.sourceType,
       author: source.author,

@@ -1,6 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { AuditService } from '../../audit/audit.service';
+import { AuditAction } from '../../audit/entities/audit-log.entity';
+import { requestContext } from '../../common/context/request-context';
+import { CreateSourceDto } from '../dto/create-source.dto';
 
 import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 import { SourceResponseDto } from '../dto/source-response.dto';
@@ -14,7 +18,37 @@ export class SourceService {
   constructor(
     @InjectRepository(Source)
     private readonly repository: Repository<Source>,
+    private readonly audit: AuditService,
   ) {}
+
+  async create(dto: CreateSourceDto, userId: string): Promise<SourceResponseDto> {
+    const requestId = requestContext.getStore()?.requestId;
+    if (requestId && requestId.length > 64) {
+      throw new BadRequestException('X-Request-Id must be at most 64 characters');
+    }
+    return this.repository.manager.transaction(async (manager) => {
+      const source = manager.create(Source, {
+        title: dto.title,
+        sourceType: dto.sourceType,
+        author: dto.author ?? null,
+        publisher: dto.publisher ?? null,
+        publicationYear: dto.publicationYear ?? null,
+        url: dto.url ?? null,
+        createdBy: userId,
+      });
+      const saved = await manager.save(source);
+      const response = SourceMapper.toResponse(saved);
+      await this.audit.record(manager, {
+        action: AuditAction.CREATE,
+        entityType: 'Source',
+        entityId: String(saved.id),
+        userId,
+        newValue: { ...response },
+        requestId,
+      });
+      return response;
+    });
+  }
 
   async findAll(query: ListSourcesQueryDto): Promise<PageResponse<SourceResponseDto>> {
     const { page, size, sourceType, sort = 'id,asc' } = query;
