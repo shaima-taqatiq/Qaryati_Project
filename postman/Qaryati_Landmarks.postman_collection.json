@@ -1,0 +1,1607 @@
+{
+  "info": {
+    "name": "Qaryati - Landmark Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run all folders in order, once per disposable database. test/live/landmark-postman.cjs provisions four temporary users, one village, one source and one VERIFIED landmark, executes Newman, then removes the database. For a manual run supply these isolated fixtures and credentials privately and dispose of the database after use. The three isolation settings must match your loopback backend. Runtime JWTs are held in local variables."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.variables.get('base_url');",
+          "const safe = /^http:\\/\\/(127\\.0\\.0\\.1|localhost):[0-9]+\\/api\\/v1$/.test(base) &&",
+          "  pm.variables.get('allow_test_writes') === 'true' && pm.variables.get('test_environment') === 'isolated-disposable' &&",
+          "  pm.variables.get('isolated_test_base_url') === base;",
+          "if (!safe) {",
+          "  pm.test('Require disposable local environment', () => pm.expect(safe).to.be.true);",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login as admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Login as admin\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('ADMIN');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('admin_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as editor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{editor_email}}\",\n  \"password\": \"{{editor_password}}\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Login as editor\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('EDITOR');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('editor_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as viewer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{viewer_email}}\",\n  \"password\": \"{{viewer_password}}\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Login as viewer\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VIEWER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('viewer_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as verifier",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{verifier_email}}\",\n  \"password\": \"{{verifier_password}}\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Login as verifier\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VERIFIER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('verifier_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Create and retrieve",
+      "item": [
+        {
+          "name": "Create pending landmark",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Postman test spring\",\n  \"landmarkType\": \"SPRING\",\n  \"sourceId\": {{fixture_source_id}},\n  \"description\": \"Disposable fixture\",\n  \"latitude\": 0,\n  \"longitude\": 35.123456\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test(\"Create pending landmark\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.satisfy(Number.isSafeInteger);",
+                  "  pm.expect(b).to.include({name:'Postman test spring', dataStatus:'PENDING', latitude:0, longitude:35.123456, sourceId:Number(pm.variables.get('fixture_source_id'))});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/villages/'+b.villageId+'/landmarks/'+b.id);",
+                  "  pm.variables.set('created_id', b.id);",
+                  "  pm.variables.set('version', b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verifier reads pending landmark",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Verifier reads pending landmark\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.equal(Number(pm.variables.get('created_id')));",
+                  "  pm.expect(b.dataStatus).to.equal('PENDING');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer cannot read pending landmark",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Viewer cannot read pending landmark\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('RESOURCE_NOT_FOUND');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer reads reviewed landmark",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{verified_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Viewer reads reviewed landmark\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.equal(Number(pm.variables.get('verified_id')));",
+                  "  pm.expect(b.dataStatus).to.equal('VERIFIED');",
+                  "  pm.variables.set('verified_version', b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "List and filter",
+      "item": [
+        {
+          "name": "Admin paginates the two fixtures",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks?page=2&size=1&sort=id,asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Admin paginates the two fixtures\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({page:2,size:1,totalElements:2,totalPages:2});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.eql([Number(pm.variables.get('created_id'))]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editor filters by type and status",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks?landmarkType=SPRING&dataStatus=PENDING",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Editor filters by type and status\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.totalElements).to.equal(1);",
+                  "  pm.expect(b.content.map(x=>x.id)).to.eql([Number(pm.variables.get('created_id'))]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer sees only the verified fixture",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Viewer sees only the verified fixture\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.totalElements).to.equal(1);",
+                  "  pm.expect(b.content.map(x=>x.id)).to.eql([Number(pm.variables.get('verified_id'))]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer cannot filter into pending records",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks?dataStatus=PENDING",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Viewer cannot filter into pending records\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({totalPages:0,totalElements:0});",
+                  "  pm.expect(b.content).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Replace and review",
+      "item": [
+        {
+          "name": "Admin replaces editable fields",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Revised test spring\",\n  \"landmarkType\": \"OTHER\",\n  \"sourceId\": {{fixture_source_id}},\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Admin replaces editable fields\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({name:'Revised test spring',landmarkType:'OTHER',description:null,latitude:null,longitude:null});",
+                  "  pm.expect(b.version).to.equal(Number(pm.variables.get('version'))+1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replay stale version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Revised test spring\",\n  \"landmarkType\": \"OTHER\",\n  \"sourceId\": {{fixture_source_id}},\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"Replay stale version\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('CONFLICT');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read persisted replacement",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Read persisted replacement\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.name).to.equal('Revised test spring');",
+                  "  pm.expect(b.version).to.equal(Number(pm.variables.get('version'))+1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editor replaces verified landmark",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{verified_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Revised test spring\",\n  \"landmarkType\": \"OTHER\",\n  \"sourceId\": {{fixture_source_id}},\n  \"version\": {{verified_version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Editor replaces verified landmark\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({dataStatus:'PENDING',verifiedBy:null,verifiedAt:null});",
+                  "  pm.expect(b.version).to.equal(Number(pm.variables.get('verified_version'))+1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer loses detail access after replacement",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{verified_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Viewer loses detail access after replacement\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('RESOURCE_NOT_FOUND');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer list after verification reset",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Viewer list after verification reset\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({totalPages:0,totalElements:0});",
+                  "  pm.expect(b.content).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authorization",
+      "item": [
+        {
+          "name": "Anonymous GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test(\"Anonymous GET detail\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('UNAUTHORIZED');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test(\"Anonymous GET collection\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('UNAUTHORIZED');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Postman test spring\",\n  \"landmarkType\": \"SPRING\",\n  \"sourceId\": {{fixture_source_id}},\n  \"description\": \"Disposable fixture\",\n  \"latitude\": 0,\n  \"longitude\": 35.123456\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test(\"Anonymous POST collection\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('UNAUTHORIZED');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Revised test spring\",\n  \"landmarkType\": \"OTHER\",\n  \"sourceId\": {{fixture_source_id}},\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test(\"Anonymous PUT detail\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('UNAUTHORIZED');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer denied POST",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Postman test spring\",\n  \"landmarkType\": \"SPRING\",\n  \"sourceId\": {{fixture_source_id}},\n  \"description\": \"Disposable fixture\",\n  \"latitude\": 0,\n  \"longitude\": 35.123456\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"viewer denied POST\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('FORBIDDEN');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer denied PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Revised test spring\",\n  \"landmarkType\": \"OTHER\",\n  \"sourceId\": {{fixture_source_id}},\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"viewer denied PUT\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('FORBIDDEN');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier denied POST",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Postman test spring\",\n  \"landmarkType\": \"SPRING\",\n  \"sourceId\": {{fixture_source_id}},\n  \"description\": \"Disposable fixture\",\n  \"latitude\": 0,\n  \"longitude\": 35.123456\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"verifier denied POST\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('FORBIDDEN');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier denied PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Revised test spring\",\n  \"landmarkType\": \"OTHER\",\n  \"sourceId\": {{fixture_source_id}},\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"verifier denied PUT\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('FORBIDDEN');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation and missing resources",
+      "item": [
+        {
+          "name": "Unsafe ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/9007199254740992",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"Unsafe ID\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('VALIDATION_ERROR');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid page size",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks?size=101",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"Invalid page size\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('VALIDATION_ERROR');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid status filter",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks?dataStatus=BAD",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"Invalid status filter\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('VALIDATION_ERROR');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Incomplete coordinates",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Postman test spring\",\n  \"landmarkType\": \"SPRING\",\n  \"sourceId\": {{fixture_source_id}},\n  \"description\": \"Disposable fixture\",\n  \"latitude\": 0\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"Incomplete coordinates\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('VALIDATION_ERROR');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client-supplied status",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Postman test spring\",\n  \"landmarkType\": \"SPRING\",\n  \"sourceId\": {{fixture_source_id}},\n  \"description\": \"Disposable fixture\",\n  \"latitude\": 0,\n  \"longitude\": 35.123456,\n  \"dataStatus\": \"VERIFIED\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"Client-supplied status\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('VALIDATION_ERROR');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Revised test spring\",\n  \"landmarkType\": \"OTHER\",\n  \"sourceId\": {{fixture_source_id}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"Missing version\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('VALIDATION_ERROR');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown source",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Postman test spring\",\n  \"landmarkType\": \"SPRING\",\n  \"sourceId\": {{missing_id}},\n  \"description\": \"Disposable fixture\",\n  \"latitude\": 0,\n  \"longitude\": 35.123456\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Unknown source\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('BUSINESS_RULE_VIOLATION');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{missing_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Missing detail\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('RESOURCE_NOT_FOUND');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing update target",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{fixture_village_id}}/landmarks/{{missing_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Revised test spring\",\n  \"landmarkType\": \"OTHER\",\n  \"sourceId\": {{fixture_source_id}},\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Missing update target\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('RESOURCE_NOT_FOUND');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{missing_id}}/landmarks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Missing village\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.code).to.equal('RESOURCE_NOT_FOUND');",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
