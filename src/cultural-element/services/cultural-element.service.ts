@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../../audit/audit.service';
@@ -7,6 +7,7 @@ import { requestContext } from '../../common/context/request-context';
 import { BusinessRuleViolationException } from '../../common/errors/exceptions/business-rule-violation.exception';
 import { SourceFacade } from '../../source/facades/source.facade';
 import { CreateCulturalElementDto } from '../dto/create-cultural-element.dto';
+import { UpdateCulturalElementDto } from '../dto/update-cultural-element.dto';
 import { Role } from '../../common/auth/role.enum';
 import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 import { DataStatus } from '../../common/verification/data-status.enum';
@@ -26,11 +27,16 @@ export class CulturalElementService {
     private readonly audit: AuditService,
   ) {}
 
-  async create(villageId: number, dto: CreateCulturalElementDto, userId: string): Promise<CulturalElementResponseDto> {
+  private auditRequestId() {
     const requestId = requestContext.getStore()?.requestId;
     if (requestId && requestId.length > 64) {
       throw new BadRequestException('X-Request-Id must be at most 64 characters');
     }
+    return requestId;
+  }
+
+  async create(villageId: number, dto: CreateCulturalElementDto, userId: string): Promise<CulturalElementResponseDto> {
+    const requestId = this.auditRequestId();
     const createdBy = Number(userId);
     if (!Number.isSafeInteger(createdBy) || createdBy < 1) {
       throw new RangeError('Authenticated user ID exceeds the supported range');
@@ -56,6 +62,43 @@ export class CulturalElementService {
         userId, requestId, oldValue: null, newValue: { ...result },
       });
       return result;
+    });
+  }
+
+  async update(villageId: number, id: number, dto: UpdateCulturalElementDto, userId: string): Promise<CulturalElementResponseDto> {
+    const requestId = this.auditRequestId();
+    await this.villages.assertExists(villageId);
+    const sourceExists = await this.sources.exists(dto.sourceId);
+
+    return this.repository.manager.transaction(async manager => {
+      const repo = manager.getRepository(CulturalElement);
+      const scope = { villageId, id };
+      const current = await repo.findOneBy(scope);
+      if (!current) throw new ResourceNotFoundException('Cultural element not found');
+      if (current.version !== dto.version) throw new ConflictException('Cultural element was modified; reload and retry');
+      if (current.version === Number.MAX_SAFE_INTEGER) throw new ConflictException('Version cannot be incremented safely');
+      if (!sourceExists) throw new BusinessRuleViolationException('Source does not exist');
+
+      const before = CulturalElementMapper.toResponse(current);
+      const write = await repo.update({ ...scope, version: dto.version }, {
+        name: dto.name, category: dto.category, sourceId: dto.sourceId, description: dto.description ?? null,
+        ...(current.dataStatus === DataStatus.VERIFIED && {
+          dataStatus: DataStatus.PENDING, verifiedBy: null, verifiedAt: null,
+        }),
+        version: dto.version + 1,
+        updatedAt: () => 'CURRENT_TIMESTAMP',
+      });
+      if (write.affected !== 1) {
+        if (!(await repo.existsBy(scope))) throw new ResourceNotFoundException('Cultural element not found');
+        throw new ConflictException('Cultural element was modified; reload and retry');
+      }
+
+      const after = CulturalElementMapper.toResponse(await repo.findOneByOrFail(scope));
+      await this.audit.record(manager, {
+        action: AuditAction.UPDATE, entityType: 'CulturalElement', entityId: String(id),
+        userId, requestId, oldValue: { ...before }, newValue: { ...after },
+      });
+      return after;
     });
   }
 

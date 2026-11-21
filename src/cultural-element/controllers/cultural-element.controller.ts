@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { CreateCulturalElementDto } from '../dto/create-cultural-element.dto';
+import { UpdateCulturalElementDto } from '../dto/update-cultural-element.dto';
 import { Role } from '../../common/auth/role.enum';
 import { Roles } from '../../common/auth/roles.decorator';
 import { ListCulturalElementsQueryDto } from '../dto/list-cultural-elements-query.dto';
@@ -29,6 +30,17 @@ export class CulturalElementController {
     const element = await this.service.create(parseId(villageId, 'villageId'), dto, request.user.id);
     response.setHeader('Location', `/api/v1/villages/${element.villageId}/cultural-elements/${element.id}`);
     return element;
+  }
+
+  @Put(':elementId')
+  @Roles(Role.ADMIN, Role.EDITOR)
+  update(
+    @Param('villageId') villageId: string,
+    @Param('elementId') elementId: string,
+    @Body() dto: UpdateCulturalElementDto,
+    @Req() request: { user: { id: string } },
+  ) {
+    return this.service.update(parseId(villageId, 'villageId'), parseId(elementId, 'elementId'), dto, request.user.id);
   }
 
   @Get()
