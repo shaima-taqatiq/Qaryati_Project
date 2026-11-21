@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditService } from '../../audit/audit.service';
@@ -7,6 +7,7 @@ import { requestContext } from '../../common/context/request-context';
 import { BusinessRuleViolationException } from '../../common/errors/exceptions/business-rule-violation.exception';
 import { SourceFacade } from '../../source/facades/source.facade';
 import { CreateLandmarkDto } from '../dto/create-landmark.dto';
+import { UpdateLandmarkDto } from '../dto/update-landmark.dto';
 import { Role } from '../../common/auth/role.enum';
 import { ResourceNotFoundException } from '../../common/errors/exceptions/resource-not-found.exception';
 import { DataStatus } from '../../common/verification/data-status.enum';
@@ -26,7 +27,7 @@ export class LandmarkService {
     private readonly audit: AuditService,
   ) {}
 
-  async create(villageId: number, dto: CreateLandmarkDto, userId: string): Promise<LandmarkResponseDto> {
+  private replacementFields(dto: CreateLandmarkDto) {
     const { latitude, longitude } = dto;
     if ((latitude == null) !== (longitude == null)) {
       throw new BadRequestException('Latitude and longitude must be supplied together');
@@ -34,10 +35,27 @@ export class LandmarkService {
     if ([latitude, longitude].some(value => value != null && Number(value.toFixed(6)) !== value)) {
       throw new BadRequestException('Coordinates must have at most six decimal places');
     }
+    return {
+      name: dto.name,
+      landmarkType: dto.landmarkType,
+      sourceId: dto.sourceId,
+      description: dto.description ?? null,
+      latitude: latitude?.toFixed(6) ?? null,
+      longitude: longitude?.toFixed(6) ?? null,
+    };
+  }
+
+  private auditRequestId() {
     const requestId = requestContext.getStore()?.requestId;
     if (requestId && requestId.length > 64) {
       throw new BadRequestException('X-Request-Id must be at most 64 characters');
     }
+    return requestId;
+  }
+
+  async create(villageId: number, dto: CreateLandmarkDto, userId: string): Promise<LandmarkResponseDto> {
+    const metadata = this.replacementFields(dto);
+    const requestId = this.auditRequestId();
     const createdBy = Number(userId);
     if (!Number.isSafeInteger(createdBy) || createdBy < 1) {
       throw new RangeError('Authenticated user ID exceeds the supported range');
@@ -50,10 +68,7 @@ export class LandmarkService {
 
     return this.repository.manager.transaction(async manager => {
       const entity = manager.create(Landmark, {
-        villageId, name: dto.name, landmarkType: dto.landmarkType, sourceId: dto.sourceId,
-        description: dto.description ?? null,
-        latitude: latitude?.toFixed(6) ?? null,
-        longitude: longitude?.toFixed(6) ?? null,
+        villageId, ...metadata,
         dataStatus: DataStatus.PENDING, createdBy, verifiedBy: null, verifiedAt: null,
       });
       const landmark = LandmarkMapper.toResponse(await manager.save(entity));
@@ -62,6 +77,50 @@ export class LandmarkService {
         userId, requestId, newValue: { ...landmark },
       });
       return landmark;
+    });
+  }
+
+  async update(villageId: number, id: number, dto: UpdateLandmarkDto, userId: string): Promise<LandmarkResponseDto> {
+    const metadata = this.replacementFields(dto);
+    const requestId = this.auditRequestId();
+    await this.villages.assertExists(villageId);
+    const sourceExists = await this.sources.exists(dto.sourceId);
+
+    return this.repository.manager.transaction(async manager => {
+      const repo = manager.getRepository(Landmark);
+      const scope = { villageId, id };
+      const current = await repo.findOneBy(scope);
+      if (!current) throw new ResourceNotFoundException('Landmark not found');
+      if (current.version !== dto.version) {
+        throw new ConflictException('Landmark was modified; reload and retry');
+      }
+      if (current.version === Number.MAX_SAFE_INTEGER) {
+        throw new ConflictException('Landmark version cannot be incremented safely');
+      }
+      if (!sourceExists) throw new BusinessRuleViolationException('Source does not exist');
+
+      const before = LandmarkMapper.toResponse(current);
+      const result = await repo.update({ ...scope, version: dto.version }, {
+        ...metadata,
+        ...(current.dataStatus === DataStatus.VERIFIED && {
+          dataStatus: DataStatus.PENDING,
+          verifiedBy: null,
+          verifiedAt: null,
+        }),
+        version: dto.version + 1,
+        updatedAt: () => 'CURRENT_TIMESTAMP',
+      });
+      if (result.affected !== 1) {
+        if (!(await repo.existsBy(scope))) throw new ResourceNotFoundException('Landmark not found');
+        throw new ConflictException('Landmark was modified; reload and retry');
+      }
+
+      const updated = LandmarkMapper.toResponse(await repo.findOneByOrFail(scope));
+      await this.audit.record(manager, {
+        action: AuditAction.UPDATE, entityType: 'Landmark', entityId: String(id),
+        userId, requestId, oldValue: { ...before }, newValue: { ...updated },
+      });
+      return updated;
     });
   }
 

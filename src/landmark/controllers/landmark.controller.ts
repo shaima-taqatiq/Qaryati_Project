@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { CreateLandmarkDto } from '../dto/create-landmark.dto';
+import { UpdateLandmarkDto } from '../dto/update-landmark.dto';
 import { Role } from '../../common/auth/role.enum';
 import { Roles } from '../../common/auth/roles.decorator';
 import { ListLandmarksQueryDto } from '../dto/list-landmarks-query.dto';
@@ -29,6 +30,19 @@ export class LandmarkController {
     const landmark = await this.service.create(parseId(villageId, 'villageId'), dto, request.user.id);
     response.setHeader('Location', `/api/v1/villages/${landmark.villageId}/landmarks/${landmark.id}`);
     return landmark;
+  }
+
+  @Put(':landmarkId')
+  @Roles(Role.ADMIN, Role.EDITOR)
+  update(
+    @Param('villageId') villageId: string,
+    @Param('landmarkId') landmarkId: string,
+    @Body() dto: UpdateLandmarkDto,
+    @Req() request: { user: { id: string } },
+  ) {
+    return this.service.update(
+      parseId(villageId, 'villageId'), parseId(landmarkId, 'landmarkId'), dto, request.user.id,
+    );
   }
 
   @Get()
