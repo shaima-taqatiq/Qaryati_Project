@@ -1,4 +1,6 @@
-import { BadRequestException, Controller, Get, Param, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { CreateLandmarkDto } from '../dto/create-landmark.dto';
 import { Role } from '../../common/auth/role.enum';
 import { Roles } from '../../common/auth/roles.decorator';
 import { ListLandmarksQueryDto } from '../dto/list-landmarks-query.dto';
@@ -15,6 +17,19 @@ function parseId(value: string, field: string): number {
 @Controller('api/v1/villages/:villageId/landmarks')
 export class LandmarkController {
   constructor(private readonly service: LandmarkService) {}
+
+  @Post()
+  @Roles(Role.ADMIN, Role.EDITOR)
+  async create(
+    @Param('villageId') villageId: string,
+    @Body() dto: CreateLandmarkDto,
+    @Req() request: { user: { id: string } },
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const landmark = await this.service.create(parseId(villageId, 'villageId'), dto, request.user.id);
+    response.setHeader('Location', `/api/v1/villages/${landmark.villageId}/landmarks/${landmark.id}`);
+    return landmark;
+  }
 
   @Get()
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)

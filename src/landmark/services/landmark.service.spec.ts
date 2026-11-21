@@ -2,22 +2,56 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Role } from '../../common/auth/role.enum';
 import { DataStatus } from '../../common/verification/data-status.enum';
+import { AuditService } from '../../audit/audit.service';
+import { SourceFacade } from '../../source/facades/source.facade';
 import { VillageFacade } from '../../village/facades/village.facade';
 import { LandmarkType } from '../entities/landmark-type.enum';
 import { Landmark } from '../entities/landmark.entity';
 import { LandmarkService } from './landmark.service';
 
 describe('LandmarkService', () => {
-  const repository = { findOneBy: jest.fn(), findAndCount: jest.fn() };
+  const manager = { create: jest.fn((_target, fields) => fields), save: jest.fn() };
+  const sources = { exists: jest.fn() };
+  const audit = { record: jest.fn() };
+  const repository = { manager: { transaction: jest.fn(work => work(manager)) }, findOneBy: jest.fn(), findAndCount: jest.fn() };
   const villages = { assertExists: jest.fn() };
   let service: LandmarkService;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     const module = await Test.createTestingModule({
-      providers: [LandmarkService, { provide: VillageFacade, useValue: villages }, { provide: getRepositoryToken(Landmark), useValue: repository }],
+      providers: [LandmarkService, { provide: SourceFacade, useValue: sources }, { provide: AuditService, useValue: audit }, { provide: VillageFacade, useValue: villages }, { provide: getRepositoryToken(Landmark), useValue: repository }],
     }).compile();
     service = module.get(LandmarkService);
+  });
+
+  const dto = { name: 'Spring', landmarkType: LandmarkType.SPRING, sourceId: 4 };
+
+  it('saves a pending landmark and audits the mapped result using the same manager', async () => {
+    sources.exists.mockResolvedValue(true);
+    manager.save.mockImplementation(async fields => ({ ...fields, id: '7', version: 1 }));
+    const result = await service.create(2, { ...dto, latitude: 0, longitude: 0.000001 }, '3');
+    expect(villages.assertExists).toHaveBeenCalledWith(2);
+    expect(sources.exists).toHaveBeenCalledWith(4);
+    expect(result).toMatchObject({ ...dto, villageId: 2, id: 7, version: 1, latitude: 0,
+      longitude: 0.000001, createdBy: 3, dataStatus: DataStatus.PENDING, description: null,
+      verifiedAt: null, verifiedBy: null });
+    expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({
+      action: 'CREATE', entityType: 'Landmark', entityId: '7', userId: '3', newValue: result,
+    }));
+  });
+
+  it('refuses a missing source before the transaction', async () => {
+    sources.exists.mockResolvedValue(false);
+    await expect(service.create(2, dto, '3')).rejects.toMatchObject({ status: 422 });
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it('propagates audit failure out of the transaction', async () => {
+    sources.exists.mockResolvedValue(true);
+    manager.save.mockImplementation(async fields => ({ ...fields, id: '7', version: 1 }));
+    audit.record.mockRejectedValueOnce(new Error('audit failure'));
+    await expect(service.create(2, dto, '3')).rejects.toThrow('audit failure');
   });
 
   it.each(Object.values(Role))('scopes the lookup for %s', async (role) => {

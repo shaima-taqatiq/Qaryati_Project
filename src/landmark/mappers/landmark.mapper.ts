@@ -9,7 +9,7 @@ function safeInteger(value: number): number {
 export class LandmarkMapper {
   static toResponse(row: Landmark): LandmarkResponseDto {
     return {
-      id: safeInteger(row.id),
+      id: safeInteger(Number(row.id)),
       villageId: safeInteger(row.villageId),
       name: row.name,
       landmarkType: row.landmarkType,

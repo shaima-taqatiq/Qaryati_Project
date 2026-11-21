@@ -11,11 +11,14 @@ import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter
 import { DataStatus } from '../src/common/verification/data-status.enum';
 import { UsersService } from '../src/users/users.service';
 import { LandmarkController } from '../src/landmark/controllers/landmark.controller';
+import { RequestIdMiddleware } from '../src/common/middleware/request-id.middleware';
+import { AuditService } from '../src/audit/audit.service';
+import { SourceFacade } from '../src/source/facades/source.facade';
 import { VillageFacade } from '../src/village/facades/village.facade';
 import { LandmarkService } from '../src/landmark/services/landmark.service';
 import { Landmark } from '../src/landmark/entities/landmark.entity';
 
-describe('GET village landmark', () => {
+describe('Village landmark endpoints', () => {
   let app: INestApplication;
   let jwt: JwtService;
   const users = { findById: jest.fn() };
@@ -27,6 +30,12 @@ describe('GET village landmark', () => {
   const findOneBy = jest.fn(async (where: Partial<typeof row>) =>
     Object.entries(where).every(([key, value]) => row[key as keyof typeof row] === value) ? row : null);
 
+  const audit = { record: jest.fn() };
+  const manager = {
+    create: jest.fn((_target, fields) => fields),
+    save: jest.fn(async fields => ({ ...fields, id: '8', version: 1, createdAt: new Date(0), updatedAt: new Date(0) })),
+  };
+  const transaction = jest.fn(work => work(manager));
   const findAndCount = jest.fn();
   const villages = { assertExists: async (id: number) => {
     if (id !== 3) throw new NotFoundException('Village not found');
@@ -37,7 +46,9 @@ describe('GET village landmark', () => {
       imports: [JwtModule.register({ secret: 'landmark-test-only' })],
       controllers: [LandmarkController],
       providers: [
-        LandmarkService, { provide: getRepositoryToken(Landmark), useValue: { findOneBy, findAndCount } },
+        LandmarkService, { provide: getRepositoryToken(Landmark), useValue: { findOneBy, findAndCount, manager: { transaction } } },
+        { provide: SourceFacade, useValue: { exists: async (id: number) => id === 2 } },
+        { provide: AuditService, useValue: audit },
         { provide: VillageFacade, useValue: villages },
         { provide: UsersService, useValue: users }, { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: APP_GUARD, useClass: RolesGuard },
@@ -45,12 +56,59 @@ describe('GET village landmark', () => {
     }).compile();
     jwt = module.get(JwtService);
     app = module.createNestApplication();
+    app.use(new RequestIdMiddleware().use);
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
   });
   beforeEach(() => { jest.clearAllMocks(); row.dataStatus = DataStatus.VERIFIED; });
   afterAll(() => app.close());
+
+  const payload = { name: '  Spring  ', landmarkType: 'SPRING', sourceId: 2 };
+  function create(role: Role, village = '3') {
+    users.findById.mockResolvedValue({ id: '1', role, enabled: true });
+    return request(app.getHttpServer()).post('/api/v1/villages/' + village + '/landmarks')
+      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+  }
+
+  it.each([Role.EDITOR, Role.ADMIN])('accepts %s and returns Location and pending metadata', async role => {
+    const { body } = await create(role).set('X-Request-Id', 'landmark-create')
+      .send({ ...payload, latitude: -90, longitude: 180, description: 'Sample' })
+      .expect(201).expect('Location', '/api/v1/villages/3/landmarks/8');
+    expect(body).toMatchObject({ name: 'Spring', id: 8, latitude: -90, longitude: 180,
+      dataStatus: 'PENDING', sourceId: 2, villageId: 3, createdBy: 1, description: 'Sample' });
+    expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({ requestId: 'landmark-create' }));
+  });
+
+  it('accepts absent coordinates', async () => {
+    const { body } = await create(Role.EDITOR).send(payload).expect(201);
+    expect(body).toMatchObject({ latitude: null, longitude: null, description: null });
+  });
+  it.each([Role.VIEWER, Role.VERIFIER])('denies creation by %s', async role => {
+    await create(role).send(payload).expect(403);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+  it('requires a valid token, village and source', async () => {
+    await request(app.getHttpServer()).post('/api/v1/villages/3/landmarks').send(payload).expect(401);
+    await create(Role.EDITOR, '9007199254740992').send(payload).expect(400);
+    await create(Role.EDITOR, '4').send(payload).expect(404);
+    await create(Role.EDITOR).send({ ...payload, sourceId: 5 }).expect(422);
+    await create(Role.EDITOR).set('X-Request-Id', 'a'.repeat(65)).send(payload).expect(400);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, { ...payload, name: ' ' }, { ...payload, name: 'x'.repeat(201) },
+    { ...payload, landmarkType: 'UNKNOWN' }, { ...payload, sourceId: 0 },
+    { ...payload, sourceId: 2 ** 53 }, { ...payload, description: 1 },
+    { ...payload, latitude: 0 }, { ...payload, latitude: null, longitude: 0 },
+    { ...payload, latitude: 91, longitude: 0 }, { ...payload, latitude: 0, longitude: -181 },
+    { ...payload, latitude: '1', longitude: 0 }, { ...payload, latitude: 1e-7, longitude: 0 },
+    ...['id', 'villageId', 'dataStatus', 'createdBy', 'verifiedBy', 'reviewer', 'version',
+      'createdAt', 'verifiedAt', 'updatedAt'].map(field => ({ ...payload, [field]: 1 })),
+  ])('rejects invalid create payload %# before writes', async body => {
+    await create(Role.EDITOR).send(body).expect(400);
+    expect(transaction).not.toHaveBeenCalled();
+  });
 
   function read(role: Role, village = '3', landmark = '8') {
     users.findById.mockResolvedValue({ id: '1', role, enabled: true });
