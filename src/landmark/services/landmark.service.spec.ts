@@ -10,7 +10,10 @@ import { Landmark } from '../entities/landmark.entity';
 import { LandmarkService } from './landmark.service';
 
 describe('LandmarkService', () => {
-  const manager = { create: jest.fn((_target, fields) => fields), save: jest.fn() };
+  const updates = {
+    findOneBy: jest.fn(), update: jest.fn(), existsBy: jest.fn(), findOneByOrFail: jest.fn(),
+  };
+  const manager = { getRepository: () => updates, create: jest.fn((_target, fields) => fields), save: jest.fn() };
   const sources = { exists: jest.fn() };
   const audit = { record: jest.fn() };
   const repository = { manager: { transaction: jest.fn(work => work(manager)) }, findOneBy: jest.fn(), findAndCount: jest.fn() };
@@ -52,6 +55,62 @@ describe('LandmarkService', () => {
     manager.save.mockImplementation(async fields => ({ ...fields, id: '7', version: 1 }));
     audit.record.mockRejectedValueOnce(new Error('audit failure'));
     await expect(service.create(2, dto, '3')).rejects.toThrow('audit failure');
+  });
+
+  const current = {
+    ...dto, villageId: 2, id: 7, version: 0, dataStatus: DataStatus.VERIFIED,
+    createdBy: 3, createdAt: new Date(0), updatedAt: new Date(0),
+    verifiedBy: 4, verifiedAt: new Date(0), description: null, latitude: null, longitude: null,
+  };
+
+  it.each([DataStatus.VERIFIED, DataStatus.DISPUTED, DataStatus.REJECTED])(
+    'versions and audits an identical replacement of a %s landmark', async dataStatus => {
+      const before = { ...current, dataStatus };
+      const review = dataStatus === DataStatus.VERIFIED
+        ? { dataStatus: DataStatus.PENDING, verifiedBy: null, verifiedAt: null } : {};
+      const after = { ...before, ...review, version: 1, updatedAt: new Date(1) };
+      sources.exists.mockResolvedValue(true);
+      updates.findOneBy.mockResolvedValue(before);
+      updates.update.mockResolvedValue({ affected: 1 });
+      updates.findOneByOrFail.mockResolvedValue(after);
+
+      expect(await service.update(2, 7, { ...dto, version: 0 }, '5')).toEqual(after);
+      expect(updates.update).toHaveBeenCalledWith({ villageId: 2, id: 7, version: 0 }, {
+        ...dto, ...review, description: null, latitude: null, longitude: null,
+        version: 1, updatedAt: expect.any(Function),
+      });
+      expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({
+        action: 'UPDATE', entityType: 'Landmark', entityId: '7', userId: '5',
+        oldValue: before, newValue: after,
+      }));
+    },
+  );
+
+  it('returns 409 without auditing when another writer wins the version check', async () => {
+    sources.exists.mockResolvedValue(true);
+    updates.findOneBy.mockResolvedValue(current);
+    updates.update.mockResolvedValue({ affected: 0 });
+    updates.existsBy.mockResolvedValue(true);
+    await expect(service.update(2, 7, { ...dto, version: 0 }, '5')).rejects.toMatchObject({ status: 409 });
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('refuses a version increment outside the safe integer range', async () => {
+    updates.findOneBy.mockResolvedValueOnce({ ...current, version: Number.MAX_SAFE_INTEGER });
+    await expect(service.update(2, 7, { ...dto, version: Number.MAX_SAFE_INTEGER }, '5'))
+      .rejects.toMatchObject({ status: 409 });
+    expect(updates.update).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('reports a landmark removed between the read and write', async () => {
+    sources.exists.mockResolvedValueOnce(true);
+    updates.findOneBy.mockResolvedValueOnce(current);
+    updates.update.mockResolvedValueOnce({ affected: 0 });
+    updates.existsBy.mockResolvedValueOnce(false);
+    await expect(service.update(2, 7, { ...dto, version: 0 }, '5')).rejects.toMatchObject({ status: 404 });
+    expect(updates.existsBy).toHaveBeenCalledWith({ villageId: 2, id: 7 });
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it.each(Object.values(Role))('scopes the lookup for %s', async (role) => {

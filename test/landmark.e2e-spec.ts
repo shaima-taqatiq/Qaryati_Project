@@ -31,14 +31,16 @@ describe('Village landmark endpoints', () => {
     Object.entries(where).every(([key, value]) => row[key as keyof typeof row] === value) ? row : null);
 
   const audit = { record: jest.fn() };
+  const updates = { findOneBy, update: jest.fn(), findOneByOrFail: jest.fn() };
   const manager = {
+    getRepository: () => updates,
     create: jest.fn((_target, fields) => fields),
     save: jest.fn(async fields => ({ ...fields, id: '8', version: 1, createdAt: new Date(0), updatedAt: new Date(0) })),
   };
   const transaction = jest.fn(work => work(manager));
   const findAndCount = jest.fn();
   const villages = { assertExists: async (id: number) => {
-    if (id !== 3) throw new NotFoundException('Village not found');
+    if (![3, 4].includes(id)) throw new NotFoundException('Village not found');
   } };
 
   beforeAll(async () => {
@@ -91,7 +93,7 @@ describe('Village landmark endpoints', () => {
   it('requires a valid token, village and source', async () => {
     await request(app.getHttpServer()).post('/api/v1/villages/3/landmarks').send(payload).expect(401);
     await create(Role.EDITOR, '9007199254740992').send(payload).expect(400);
-    await create(Role.EDITOR, '4').send(payload).expect(404);
+    await create(Role.EDITOR, '99').send(payload).expect(404);
     await create(Role.EDITOR).send({ ...payload, sourceId: 5 }).expect(422);
     await create(Role.EDITOR).set('X-Request-Id', 'a'.repeat(65)).send(payload).expect(400);
     expect(transaction).not.toHaveBeenCalled();
@@ -108,6 +110,75 @@ describe('Village landmark endpoints', () => {
   ])('rejects invalid create payload %# before writes', async body => {
     await create(Role.EDITOR).send(body).expect(400);
     expect(transaction).not.toHaveBeenCalled();
+  });
+
+  describe('PUT', () => {
+    const replacement = { ...payload, version: 0 };
+
+    function put(role: Role, village = '3', landmark = '8') {
+      users.findById.mockResolvedValue({ id: '1', role, enabled: true });
+      return request(app.getHttpServer()).put('/api/v1/villages/' + village + '/landmarks/' + landmark)
+        .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+    }
+
+    it.each([Role.ADMIN, Role.EDITOR])('replaces fields and audits the edit by %s', async role => {
+      const after = { ...row, name: 'Spring', latitude: null, longitude: null, version: 1,
+        dataStatus: DataStatus.PENDING, updatedAt: new Date(1000) };
+      updates.update.mockResolvedValueOnce({ affected: 1 });
+      updates.findOneByOrFail.mockResolvedValueOnce(after);
+      const { body } = await put(role).set('X-Request-Id', 'put-test').send(replacement).expect(200);
+      expect(body).toEqual({ ...after, createdAt: row.createdAt.toISOString(), updatedAt: after.updatedAt.toISOString() });
+      expect(updates.update).toHaveBeenCalledWith({ villageId: 3, id: 8, version: 0 }, {
+        name: 'Spring', landmarkType: 'SPRING', sourceId: 2, description: null, latitude: null, longitude: null,
+        version: 1, dataStatus: DataStatus.PENDING, verifiedBy: null, verifiedAt: null, updatedAt: expect.any(Function),
+      });
+      expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({
+        entityId: '8', userId: '1', requestId: 'put-test', action: 'UPDATE',
+        oldValue: { ...row, latitude: 31.123456, longitude: 35.000001 }, newValue: after,
+      }));
+    });
+
+    it('rejects missing and invalid tokens', async () => {
+      const url = '/api/v1/villages/3/landmarks/8';
+      await request(app.getHttpServer()).put(url).send(replacement).expect(401);
+      await request(app.getHttpServer()).put(url).set('Authorization', 'Bearer invalid').send(replacement).expect(401);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([Role.VIEWER, Role.VERIFIER])('denies %s', async role => {
+      await put(role).send(replacement).expect(403);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      payload, { version: 0 }, { ...replacement, name: ' ' }, { ...replacement, landmarkType: 'INVALID' },
+      { ...replacement, sourceId: 0 }, { ...replacement, version: -1 }, { ...replacement, version: null },
+      { ...replacement, version: 1.5 }, { ...replacement, version: '0' }, { ...replacement, version: 2 ** 53 },
+      { ...replacement, latitude: 0 }, { ...replacement, latitude: null, longitude: 0 },
+      { ...replacement, latitude: 91, longitude: 0 }, { ...replacement, latitude: 0, longitude: 0.0000001 },
+      ...['id', 'villageId', 'dataStatus', 'createdBy', 'createdAt', 'updatedAt', 'verifiedAt', 'verifiedBy']
+        .map(key => ({ ...replacement, [key]: 1 })),
+    ])('rejects invalid replacement %# before writing', async body => {
+      await put(Role.EDITOR).send(body).expect(400);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it('validates both IDs and the request ID', async () => {
+      await put(Role.EDITOR, '0').send(replacement).expect(400);
+      await put(Role.EDITOR, '3', '9007199254740992').send(replacement).expect(400);
+      await put(Role.EDITOR).set('X-Request-Id', 'x'.repeat(65)).send(replacement).expect(400);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it('distinguishes missing resources, invalid citations, and version conflicts', async () => {
+      await put(Role.EDITOR, '99').send(replacement).expect(404);
+      await put(Role.EDITOR, '4').send(replacement).expect(404);
+      await put(Role.EDITOR, '3', '99').send(replacement).expect(404);
+      await put(Role.EDITOR).send({ ...replacement, sourceId: 99 }).expect(422);
+      await put(Role.EDITOR).send({ ...replacement, version: 1 }).expect(409);
+      expect(updates.update).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
   });
 
   function read(role: Role, village = '3', landmark = '8') {
@@ -143,7 +214,7 @@ describe('Village landmark endpoints', () => {
   it('returns an empty page for hidden filters and 404 for an absent village', async () => {
     const { body } = await list(Role.VIEWER, '?dataStatus=PENDING').expect(200);
     expect(body).toEqual({ content: [], page: 1, size: 20, totalElements: 0, totalPages: 0 });
-    await list(Role.VIEWER, '?dataStatus=PENDING', '4').expect(404);
+    await list(Role.VIEWER, '?dataStatus=PENDING', '99').expect(404);
     expect(findAndCount).not.toHaveBeenCalled();
   });
 
