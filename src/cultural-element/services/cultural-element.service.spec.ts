@@ -1,3 +1,5 @@
+import { NotFoundException } from '@nestjs/common';
+import { VillageFacade } from '../../village/facades/village.facade';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
 import { DataStatus } from '../../common/verification/data-status.enum';
@@ -14,19 +16,63 @@ describe('Cultural element detail', () => {
     createdAt: new Date(0), updatedAt: new Date(0), createdBy: null, verifiedBy: null, verifiedAt: null,
   };
   const findOneBy = jest.fn();
+  const findAndCount = jest.fn();
+  const villages = { assertExists: jest.fn() };
   let service: CulturalElementService;
   let controller: CulturalElementController;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [CulturalElementController],
-      providers: [CulturalElementService, { provide: getRepositoryToken(CulturalElement), useValue: { findOneBy } }],
+      providers: [CulturalElementService, { provide: VillageFacade, useValue: villages }, { provide: getRepositoryToken(CulturalElement), useValue: { findOneBy, findAndCount } }],
     }).compile();
     service = module.get(CulturalElementService);
     controller = module.get(CulturalElementController);
   });
 
   beforeEach(() => findOneBy.mockReset());
+
+  describe('list', () => {
+    beforeEach(() => { findAndCount.mockReset(); villages.assertExists.mockReset(); });
+
+    it.each(Object.values(Role))('scopes rows and counts for %s', async role => {
+      findAndCount.mockResolvedValue([[{ ...row, dataStatus: DataStatus.VERIFIED }], 5]);
+      const page = await service.findAll(2, { page: 2, size: 2 }, role);
+      expect(findAndCount).toHaveBeenCalledWith({
+        where: { villageId: 2, ...(role === Role.VIEWER && { dataStatus: DataStatus.VERIFIED }) },
+        skip: 2, take: 2, order: { id: 'ASC' },
+      });
+      expect(page).toEqual({ content: [{ ...row, dataStatus: DataStatus.VERIFIED }], page: 2, size: 2, totalElements: 5, totalPages: 3 });
+    });
+
+    it.each(['name', 'createdAt'])('combines exact filters and stable %s ordering', async field => {
+      findAndCount.mockResolvedValue([[], 0]);
+      const query = { page: 1, size: 20, category: row.category, dataStatus: row.dataStatus, sort: field + ',desc' };
+      expect(await service.findAll(2, query, Role.ADMIN)).toEqual({ content: [], page: 1, size: 20, totalElements: 0, totalPages: 0 });
+      expect(findAndCount).toHaveBeenCalledWith({
+        where: { villageId: 2, category: row.category, dataStatus: row.dataStatus },
+        order: { [field]: 'DESC', id: 'ASC' }, skip: 0, take: 20,
+      });
+    });
+
+    it.each([DataStatus.PENDING, DataStatus.DISPUTED, DataStatus.REJECTED])('hides %s totals', async dataStatus => {
+      expect(await service.findAll(2, { page: 3, size: 5, dataStatus }, Role.VIEWER))
+        .toEqual({ content: [], page: 3, size: 5, totalElements: 0, totalPages: 0 });
+      expect(villages.assertExists).toHaveBeenCalledWith(2);
+      expect(findAndCount).not.toHaveBeenCalled();
+    });
+
+    it('reports a missing village even for a hidden filter', async () => {
+      villages.assertExists.mockRejectedValueOnce(new NotFoundException());
+      await expect(service.findAll(8, { page: 1, size: 1, dataStatus: DataStatus.REJECTED }, Role.VIEWER)).rejects.toMatchObject({ status: 404 });
+      expect(findAndCount).not.toHaveBeenCalled();
+    });
+
+    it.each(['villageId', 'id,up', 'name,desc,asc', 'createdAt,'])('rejects sort %s', async sort => {
+      await expect(service.findAll(2, { page: 1, size: 1, sort }, Role.ADMIN)).rejects.toMatchObject({ status: 400 });
+      expect(findAndCount).not.toHaveBeenCalled();
+    });
+  });
 
   describe.each(Object.values(Role))('%s lookup', role => {
     it.each(Object.values(DataStatus))('applies visibility to %s', async dataStatus => {

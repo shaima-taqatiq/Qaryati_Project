@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Module, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -12,7 +12,18 @@ import { UsersService } from '../src/users/users.service';
 import { CulturalElementModule } from '../src/cultural-element/cultural-element.module';
 import { CulturalElement } from '../src/cultural-element/entities/cultural-element.entity';
 
-describe('GET cultural element detail', () => {
+import { VillageModule } from '../src/village/village.module';
+import { VillageFacade } from '../src/village/facades/village.facade';
+
+@Module({
+  providers: [{ provide: VillageFacade, useValue: { assertExists: async (id: number) => {
+    if (id !== 2) throw new NotFoundException('Village not found');
+  } } }],
+  exports: [VillageFacade],
+})
+class TestVillageModule {}
+
+describe('GET cultural elements', () => {
   let app: INestApplication;
   let jwt: JwtService;
   const users = { findById: jest.fn() };
@@ -24,6 +35,8 @@ describe('GET cultural element detail', () => {
   const findOneBy = jest.fn(async (where: Partial<typeof row>) =>
     Object.entries(where).every(([k, v]) => row[k as keyof typeof row] === v) ? row : null);
 
+  const findAndCount = jest.fn();
+
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [CulturalElementModule, JwtModule.register({ secret: 'cultural-element-test-only' })],
@@ -32,10 +45,12 @@ describe('GET cultural element detail', () => {
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: APP_GUARD, useClass: RolesGuard },
       ],
-    }).overrideProvider(getRepositoryToken(CulturalElement)).useValue({ findOneBy }).compile();
+    }).overrideModule(VillageModule).useModule(TestVillageModule)
+      .overrideProvider(getRepositoryToken(CulturalElement)).useValue({ findOneBy, findAndCount }).compile();
     jwt = module.get(JwtService);
     app = module.createNestApplication();
     app.useGlobalFilters(new HttpExceptionFilter());
+    app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     await app.init();
   });
   afterAll(() => app.close());
@@ -47,6 +62,47 @@ describe('GET cultural element detail', () => {
     users.findById.mockResolvedValue({ id: '1', enabled: true, role });
     return get(village, id).set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
   }
+
+  describe('list', () => {
+    const list = (query = '', village = '2') =>
+      request(app.getHttpServer()).get('/api/v1/villages/' + village + '/cultural-elements' + query);
+    function authorized(query = '', village = '2', role = Role.ADMIN) {
+      users.findById.mockResolvedValue({ id: '1', enabled: true, role });
+      return list(query, village).set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+    }
+
+    it.each(Object.values(Role))('returns the default page for %s', async role => {
+      findAndCount.mockResolvedValueOnce([[row], 1]);
+      const { body } = await authorized('', '2', role).expect(200);
+      expect(body).toEqual({ content: [{ ...row, createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(), verifiedAt: row.verifiedAt.toISOString() }],
+        page: 1, size: 20, totalElements: 1, totalPages: 1 });
+    });
+
+    it.each(['page=0', 'size=0', 'page=1.0', 'size=101', 'size=1e1', 'page=1&page=2',
+      'size=', 'page=9007199254740992', 'page=9007199254740991&size=2', 'category=craft',
+      'dataStatus=bad', 'sort=sourceId', 'sort=name,', 'sort=id,asc,', 'extra=1'])(
+      'rejects malformed query %s', async query => {
+        await authorized('?' + query).expect(400);
+        expect(findAndCount).not.toHaveBeenCalled();
+      });
+
+    it('checks authentication, village ID and village existence', async () => {
+      await list().expect(401);
+      await list().set('Authorization', 'Bearer invalid').expect(401);
+      await authorized('', '0').expect(400);
+      await authorized('?dataStatus=PENDING', '9', Role.VIEWER).expect(404);
+      expect(findAndCount).not.toHaveBeenCalled();
+    });
+
+    it('returns empty pages for hidden or unmatched filters', async () => {
+      const empty = { content: [], page: 1, size: 20, totalElements: 0, totalPages: 0 };
+      await authorized('?dataStatus=DISPUTED', '2', Role.VIEWER).expect(200, empty);
+      expect(findAndCount).not.toHaveBeenCalled();
+      findAndCount.mockResolvedValueOnce([[], 0]);
+      await authorized('?category=OTHER&dataStatus=REJECTED').expect(200, empty);
+    });
+  });
 
   it.each(Object.values(Role))('returns mapped detail for %s', async role => {
     const { body } = await auth(role).expect(200);
