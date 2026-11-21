@@ -12,6 +12,11 @@ import { UsersService } from '../src/users/users.service';
 import { CulturalElementModule } from '../src/cultural-element/cultural-element.module';
 import { CulturalElement } from '../src/cultural-element/entities/cultural-element.entity';
 
+import { AuditModule } from '../src/audit/audit.module';
+import { AuditService } from '../src/audit/audit.service';
+import { SourceModule } from '../src/source/source.module';
+import { SourceFacade } from '../src/source/facades/source.facade';
+import { RequestIdMiddleware } from '../src/common/middleware/request-id.middleware';
 import { VillageModule } from '../src/village/village.module';
 import { VillageFacade } from '../src/village/facades/village.facade';
 
@@ -23,7 +28,19 @@ import { VillageFacade } from '../src/village/facades/village.facade';
 })
 class TestVillageModule {}
 
-describe('GET cultural elements', () => {
+@Module({
+  providers: [{ provide: SourceFacade, useValue: { exists: async (id: number) => id === 4 } }],
+  exports: [SourceFacade],
+})
+class TestSourceModule {}
+
+@Module({
+  providers: [{ provide: AuditService, useValue: { record: jest.fn() } }],
+  exports: [AuditService],
+})
+class TestAuditModule {}
+
+describe('Cultural elements', () => {
   let app: INestApplication;
   let jwt: JwtService;
   const users = { findById: jest.fn() };
@@ -35,6 +52,11 @@ describe('GET cultural elements', () => {
   const findOneBy = jest.fn(async (where: Partial<typeof row>) =>
     Object.entries(where).every(([k, v]) => row[k as keyof typeof row] === v) ? row : null);
 
+  const manager = {
+    create: jest.fn((_target, fields) => fields),
+    save: jest.fn(async fields => ({ ...row, ...fields, id: '3' })),
+  };
+  const transaction = jest.fn(work => work(manager));
   const findAndCount = jest.fn();
 
   beforeAll(async () => {
@@ -46,9 +68,12 @@ describe('GET cultural elements', () => {
         { provide: APP_GUARD, useClass: RolesGuard },
       ],
     }).overrideModule(VillageModule).useModule(TestVillageModule)
-      .overrideProvider(getRepositoryToken(CulturalElement)).useValue({ findOneBy, findAndCount }).compile();
+      .overrideModule(SourceModule).useModule(TestSourceModule)
+      .overrideModule(AuditModule).useModule(TestAuditModule)
+      .overrideProvider(getRepositoryToken(CulturalElement)).useValue({ findOneBy, findAndCount, manager: { transaction } }).compile();
     jwt = module.get(JwtService);
     app = module.createNestApplication();
+    app.use(new RequestIdMiddleware().use);
     app.useGlobalFilters(new HttpExceptionFilter());
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     await app.init();
@@ -62,6 +87,46 @@ describe('GET cultural elements', () => {
     users.findById.mockResolvedValue({ id: '1', enabled: true, role });
     return get(village, id).set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
   }
+
+  describe('POST', () => {
+    const dto = { category: 'FOOD', name: '  Bread  ', sourceId: 4 };
+    function post(role: Role | null, village = '2') {
+      const req = request(app.getHttpServer()).post('/api/v1/villages/' + village + '/cultural-elements');
+      if (role === null) return req;
+      users.findById.mockResolvedValue({ id: '1', enabled: true, role });
+      return req.set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+    }
+
+    it.each([Role.ADMIN, Role.EDITOR])('returns the pending element and Location for %s', async role => {
+      const { body } = await post(role).send({ ...dto, description: null }).expect(201)
+        .expect('Location', '/api/v1/villages/2/cultural-elements/3');
+      expect(body).toMatchObject({ ...dto, name: 'Bread', id: 3, createdBy: 1, description: null,
+        dataStatus: 'PENDING', verifiedBy: null, verifiedAt: null });
+    });
+
+    it.each([[null, 401], [Role.VIEWER, 403], [Role.VERIFIER, 403]] as const)(
+      'denies role %s with %i', async (role, status) => {
+        await post(role).send(dto).expect(status);
+        expect(transaction).not.toHaveBeenCalled();
+      });
+
+    it.each([{}, { ...dto, category: 'OTHER_TYPE' }, { ...dto, name: '  ' }, { ...dto, sourceId: '4' },
+      { ...dto, sourceId: 0 }, { ...dto, sourceId: 2 ** 53 }, { ...dto, description: 'bad\0text' },
+      ...['id', 'villageId', 'status', 'dataStatus', 'createdBy', 'verifiedBy', 'verifiedAt', 'createdAt',
+        'updatedAt', 'version', 'unknown'].map(field => ({ ...dto, [field]: 1 })),
+    ])('rejects invalid payload %# before writing', async payload => {
+      await post(Role.ADMIN).send(payload).expect(400);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects invalid path IDs, oversized trace IDs and missing references', async () => {
+      await post(Role.ADMIN, '9007199254740992').send(dto).expect(400);
+      await post(Role.ADMIN).set('X-Request-Id', 'x'.repeat(65)).send(dto).expect(400);
+      await post(Role.ADMIN, '9').send(dto).expect(404);
+      await post(Role.ADMIN).send({ ...dto, sourceId: 99 }).expect(422);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+  });
 
   describe('list', () => {
     const list = (query = '', village = '2') =>
