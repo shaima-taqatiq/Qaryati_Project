@@ -107,6 +107,11 @@ REST endpoints use the following versioning convention:
 /api/v1/...
 ```
 
+## Landmark API documentation
+
+- [Landmark API reference](docs/landmarks-api.md)
+- [Landmark OpenAPI 3.0.3 specification](docs/landmarks.openapi.json)
+
 ## Authentication, Users and Verification API documentation
 
 - [Authentication, Users and Verification API reference](docs/authentication-users-verification-api.md): implemented endpoints, roles, request/response schemas, examples, errors and limitations.
