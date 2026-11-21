@@ -52,7 +52,9 @@ describe('Cultural elements', () => {
   const findOneBy = jest.fn(async (where: Partial<typeof row>) =>
     Object.entries(where).every(([k, v]) => row[k as keyof typeof row] === v) ? row : null);
 
+  const updates = { findOneBy, update: jest.fn(), findOneByOrFail: jest.fn() };
   const manager = {
+    getRepository: () => updates,
     create: jest.fn((_target, fields) => fields),
     save: jest.fn(async fields => ({ ...row, ...fields, id: '3' })),
   };
@@ -125,6 +127,55 @@ describe('Cultural elements', () => {
       await post(Role.ADMIN, '9').send(dto).expect(404);
       await post(Role.ADMIN).send({ ...dto, sourceId: 99 }).expect(422);
       expect(transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('PUT', () => {
+    const payload = { name: '  Weaving  ', category: 'CRAFT', sourceId: 4, version: 2 };
+    function put(role: Role | null, village = '2', id = '3') {
+      const req = request(app.getHttpServer()).put('/api/v1/villages/' + village + '/cultural-elements/' + id);
+      if (!role) return req;
+      users.findById.mockResolvedValue({ id: '1', enabled: true, role });
+      return req.set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+    }
+
+    it.each([Role.ADMIN, Role.EDITOR])('allows replacement by %s', async role => {
+      const after = { ...row, ...payload, name: 'Weaving', version: 3, description: null,
+        dataStatus: 'PENDING', verifiedBy: null, verifiedAt: null };
+      updates.update.mockResolvedValueOnce({ affected: 1 });
+      updates.findOneByOrFail.mockResolvedValueOnce(after);
+      const { body } = await put(role).send({ ...payload, description: null }).expect(200);
+      expect(body).toEqual(JSON.parse(JSON.stringify(after)));
+      expect(updates.update).toHaveBeenCalledWith({ id: 3, villageId: 2, version: 2 }, expect.objectContaining({
+        name: 'Weaving', category: 'CRAFT', description: null, version: 3,
+      }));
+    });
+
+    it.each([[null, 401], [Role.VERIFIER, 403], [Role.VIEWER, 403]] as const)(
+      'denies %s with %i', async (role, status) => {
+        await put(role).send(payload).expect(status);
+        expect(transaction).not.toHaveBeenCalled();
+      });
+
+    it.each([{}, { version: 0 }, { ...payload, version: -1 }, { ...payload, version: 2 ** 53 },
+      { ...payload, name: '  ' }, { ...payload, name: 'a'.repeat(201) }, { ...payload, category: 'UNKNOWN' },
+      { ...payload, name: 'bad\0text' }, { ...payload, description: 'bad\0text' }, { ...payload, sourceId: '4' },
+      ...['id','villageId','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','dataStatus','unknown']
+        .map(field => ({ ...payload, [field]: 1 })),
+    ])('rejects invalid or managed fields %#', async input => {
+      await put(Role.ADMIN).send(input).expect(400);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it('checks path IDs, trace ID, scope, source and version', async () => {
+      await put(Role.EDITOR, '9007199254740992').send(payload).expect(400);
+      await put(Role.EDITOR, '2', '0').send(payload).expect(400);
+      await put(Role.EDITOR).set('X-Request-Id', 'x'.repeat(65)).send(payload).expect(400);
+      await put(Role.EDITOR, '8').send(payload).expect(404);
+      await put(Role.EDITOR, '2', '99').send(payload).expect(404);
+      await put(Role.EDITOR).send({ ...payload, sourceId: 99 }).expect(422);
+      await put(Role.EDITOR).send({ ...payload, version: 1 }).expect(409);
+      expect(updates.update).not.toHaveBeenCalled();
     });
   });
 

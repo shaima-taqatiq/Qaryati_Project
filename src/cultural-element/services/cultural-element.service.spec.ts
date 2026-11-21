@@ -6,6 +6,7 @@ import { SourceFacade } from '../../source/facades/source.facade';
 import { requestContext } from '../../common/context/request-context';
 import { ROLES_KEY } from '../../common/auth/roles.decorator';
 import { CreateCulturalElementDto } from '../dto/create-cultural-element.dto';
+import { UpdateCulturalElementDto } from '../dto/update-cultural-element.dto';
 import { VillageFacade } from '../../village/facades/village.facade';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
@@ -27,7 +28,8 @@ describe('Cultural element detail', () => {
   const villages = { assertExists: jest.fn() };
   const sources = { exists: jest.fn() };
   const audit = { record: jest.fn() };
-  const manager = { create: jest.fn((_entity, fields) => fields), save: jest.fn() };
+  const updates = { findOneBy: jest.fn(), update: jest.fn(), existsBy: jest.fn(), findOneByOrFail: jest.fn() };
+  const manager = { getRepository: () => updates, create: jest.fn((_entity, fields) => fields), save: jest.fn() };
   const transaction = jest.fn(work => work(manager));
   let service: CulturalElementService;
   let controller: CulturalElementController;
@@ -92,6 +94,58 @@ describe('Cultural element detail', () => {
     it('propagates audit failure from the transaction', async () => {
       audit.record.mockRejectedValueOnce(new Error('audit unavailable'));
       await expect(service.create(2, input, '7')).rejects.toThrow('audit unavailable');
+    });
+  });
+
+  describe('update', () => {
+    const dto = { category: row.category, name: row.name, sourceId: row.sourceId, version: 0 };
+    beforeEach(() => { jest.clearAllMocks(); sources.exists.mockResolvedValue(true); });
+
+    it.each(Object.values(DataStatus))('replaces editable fields of a %s element', async dataStatus => {
+      const reviewed = dataStatus !== DataStatus.PENDING;
+      const before = { ...row, description: 'Old', createdBy: 8, dataStatus,
+        verifiedBy: reviewed ? 9 : null, verifiedAt: reviewed ? new Date(100) : null };
+      const reset = dataStatus === DataStatus.VERIFIED ? { dataStatus: DataStatus.PENDING, verifiedAt: null, verifiedBy: null } : {};
+      const after = { ...before, ...reset, description: null, version: 1, updatedAt: new Date(200) };
+      updates.findOneBy.mockResolvedValueOnce(before);
+      updates.update.mockResolvedValueOnce({ affected: 1 });
+      updates.findOneByOrFail.mockResolvedValueOnce(after);
+      const result = await requestContext.run({ requestId: 'edit' }, () => service.update(2, 3, dto, '7'));
+      expect(result).toEqual(after);
+      expect(updates.update).toHaveBeenCalledWith({ villageId: 2, id: 3, version: 0 }, {
+        ...dto, ...reset, description: null, version: 1, updatedAt: expect.any(Function),
+      });
+      expect(audit.record).toHaveBeenCalledWith(manager, { entityType: 'CulturalElement', entityId: '3',
+        action: 'UPDATE', userId: '7', requestId: 'edit', oldValue: before, newValue: after });
+    });
+
+    it.each([null, -1, 1.5, '0', 2 ** 53, undefined])('rejects invalid expected version %p', async version => {
+      const errors = await validate(plainToInstance(UpdateCulturalElementDto, { ...dto, version }));
+      expect(errors.map(e => e.property)).toContain('version');
+    });
+
+    it.each([[null, 404], [row, 422], [{ ...row, version: 1 }, 409]] as const)(
+      'handles absent element, citation or stale version (%#)', async (current, status) => {
+        sources.exists.mockResolvedValueOnce(false);
+        updates.findOneBy.mockResolvedValueOnce(current);
+        await expect(service.update(2, 3, dto, '7')).rejects.toMatchObject({ status });
+        expect(updates.update).not.toHaveBeenCalled();
+        expect(audit.record).not.toHaveBeenCalled();
+      });
+
+    it.each([[true, 409], [false, 404]] as const)('handles a lost conditional update (%s)', async (exists, status) => {
+      updates.findOneBy.mockResolvedValueOnce(row);
+      updates.update.mockResolvedValueOnce({ affected: 0 });
+      updates.existsBy.mockResolvedValueOnce(exists);
+      await expect(service.update(2, 3, dto, '7')).rejects.toMatchObject({ status });
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('refuses version overflow', async () => {
+      const version = Number.MAX_SAFE_INTEGER;
+      updates.findOneBy.mockResolvedValueOnce({ ...row, version });
+      await expect(service.update(2, 3, { ...dto, version }, '7')).rejects.toMatchObject({ status: 409 });
+      expect(updates.update).not.toHaveBeenCalled();
     });
   });
 
