@@ -7,6 +7,9 @@ import { VillageModule } from './village/village.module';
 import { SourceModule } from './source/source.module';
 import { AuthModule } from './auth/auth.module';
 import { VerificationModule } from './verification/verification.module';
+import { PopulationModule } from './population/population.module';
+import { GeographyModule } from './geography/geography.module';
+import { HistoryModule } from './history/history.module';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -16,6 +19,10 @@ import './common/config/postgres-types';
 
 import { CreateTables1700000000000 } from './database/migrations/1700000000000-CreateTables';
 import { SeedGovernorates1700000000001 } from './database/migrations/1700000000001-SeedGovernorates';
+import { AddPopulationReviewColumns1700000000002 } from './database/migrations/1700000000002-AddPopulationReviewColumns';
+import { AddGeographyIndexesAndVersion1700000000003 } from './database/migrations/1700000000003-AddGeographyIndexesAndVersion';
+import { AddHistoryUpdatedBy1700000000004 } from './database/migrations/1700000000004-AddHistoryUpdatedBy';
+import { AddHistoricalEventTimelineIndex1700000000005 } from './database/migrations/1700000000005-AddHistoricalEventTimelineIndex';
 
 @Module({
   imports: [
@@ -36,6 +43,10 @@ import { SeedGovernorates1700000000001 } from './database/migrations/17000000000
       migrations: [
         CreateTables1700000000000,
         SeedGovernorates1700000000001,
+        AddPopulationReviewColumns1700000000002,
+        AddGeographyIndexesAndVersion1700000000003,
+        AddHistoryUpdatedBy1700000000004,
+        AddHistoricalEventTimelineIndex1700000000005,
       ],
     }),
 
@@ -43,6 +54,9 @@ import { SeedGovernorates1700000000001 } from './database/migrations/17000000000
     SourceModule,
     AuthModule,
     VerificationModule,
+    PopulationModule,
+    GeographyModule,
+    HistoryModule,
   ],
   controllers: [AppController],
   providers: [AppService],
