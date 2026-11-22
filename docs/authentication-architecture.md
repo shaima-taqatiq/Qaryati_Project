@@ -74,21 +74,22 @@ Global Guard registration order in AuthModule is **SensitiveResponseCacheGuard â
 
 ```mermaid
 sequenceDiagram
-  participant Client as Browser client
-  participant API as Auth controllers and global guards
-  participant DB as Existing UsersService/PostgreSQL
-  Client->>API: GET browser/csrf?purpose=login
-  API-->>Client: HttpOnly CSRF cookie + JSON csrfToken (max 300s)
-  Client->>API: POST browser/login, Origin, JSON credentials, CSRF cookie + header
-  API->>API: Shared rate budget, Origin and signed login-purpose CSRF
-  API->>DB: Existing credential lookup and enabled check
-  API-->>Client: HttpOnly JWT + new session CSRF cookies; safe JSON without JWT
-  Client->>API: Protected write, automatic cookies, Origin, X-CSRF-Token
-  API->>DB: Reload current account/role
-  API->>API: Verify session-bound CSRF then required roles
-  API-->>Client: Existing response contract and X-Request-Id
-  Client->>API: POST browser/logout with session CSRF and Origin
-  API-->>Client: 204; revoke registered session and expire both cookies
+    participant Client as Browser client
+    participant API as Auth controllers and global guards
+    participant DB as Existing UsersService and PostgreSQL
+
+    Client->>API: GET browser/csrf with purpose login
+    API-->>Client: HttpOnly CSRF cookie and JSON csrfToken
+    Client->>API: POST browser/login with Origin and CSRF
+    API->>API: Check rate limit, Origin and login CSRF
+    API->>DB: Verify credentials and enabled account
+    API-->>Client: HttpOnly JWT and session CSRF cookies
+    Client->>API: Protected write with cookies and CSRF
+    API->>DB: Reload current account and role
+    API->>API: Verify session CSRF and required roles
+    API-->>Client: Existing response and X-Request-Id
+    Client->>API: POST browser/logout with session CSRF
+    API-->>Client: Revoke session and clear cookies
 ```
 
 `GET /api/v1/auth/browser/csrf` is one HTTP operation with required purpose=login or purpose=session; these are not two paths. Login-purpose bootstrap is pre-authenticated; session-purpose retrieval requires a current active cookie-authenticated account. Unknown bootstrap query fields are rejected. CSRF values are returned in JSON and kept in runtime memory; they are not JWTs. The cookie and header must match, have valid HMAC/purpose/expiry, and session values must validate against the current JWT jti. CSRF is not single-use. Bootstrap/session retrieval rotates the cookie; clients should coordinate concurrent retrievals and use the most recent matching value.
