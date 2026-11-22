@@ -34,13 +34,14 @@ The backend separates responsibilities into modules, controllers, services, DTOs
 The project defines ADMIN, EDITOR, VERIFIER, and VIEWER roles. A roles decorator and guard enforce access requirements.
 
 For Village CRUD:
+
 - All authenticated roles can read villages.
 - ADMIN and EDITOR can create and update villages.
 - Only ADMIN can delete villages.
 
-A temporary header-based authentication mechanism is controlled by the `TEMP_AUTH_ENABLED` configuration flag.
+The current implementation uses global JwtAuthGuard and RolesGuard providers. Protected requests require a signed, unexpired Bearer JWT and an enabled database account. Role checks use the current database role. The login route is explicitly public. TEMP_AUTH_ENABLED is not read by these guards and does not provide a header-based authentication bypass.
 
-**Why:** Centralized authorization keeps access-control rules consistent. The temporary authentication mechanism supports development and testing, but it is not a replacement for production authentication.
+**Why:** Centralized authorization keeps access-control rules consistent, and reloading current account state makes role changes and deactivation effective on subsequent protected requests.
 
 ## 5. Village Reference Integrity
 
@@ -108,42 +109,3 @@ Optional governorate and local-authority filters are combined with search condit
 
 **Why:** These choices provide flexible search, predictable literal matching, and consistent pagination without duplicate results.
 
-## 14. Population Claims, Status Transitions and Conflicts
-
-A population record is one source's claim for one village and reference year. `PENDING` and `DISPUTED` are derived: an active (non-`REJECTED`) claim is `DISPUTED` while another active claim for the same village and year comes from a different source with a different value, otherwise `PENDING`. Only a reviewer (ADMIN or VERIFIER) sets `VERIFIED` or `REJECTED`, and never on a record they created or last edited. One claim per village and year can be `VERIFIED`; `VERIFIED` records are frozen until reopened, `REJECTED` records are final. `sourceId` and `referenceYear` cannot change after creation. All mutations of one village and year are serialized and fully audited (ADR 005).
-
-**Why:** Conflicting sources are recorded rather than overwritten, and every decision is attributable and reviewable by someone other than its author.
-
-## 15. History Review Workflow
-
-History has its own review endpoints inside the History module, following the population pattern: `PATCH .../history/overview/status` and `PATCH .../history/events/{id}/status` (ADMIN, VERIFIER) set `VERIFIED` or `REJECTED` with the current `version`, a reason for `REJECTED`, a reviewer other than the creator and the latest editor (`updated_by`, migration V5), and an audit row in the same transaction. Editing a `VERIFIED` record resets it to `PENDING`; a `REJECTED` event cannot be edited (`422`), while a rewritten `REJECTED` overview goes back to `PENDING`. History is never `DISPUTED` automatically (ADR 007).
-
-**Why:** History records carry `data_status`, `verified_by` and `verified_at` but could not be reviewed. The shared Verification module covers names only, so History follows the population review rules instead of waiting for it.
-
-## 16. Historical Dates and Provenance
-
-Historical events use whole years (`year_from`, `year_to`, PostgreSQL `INTEGER`) with no month or day. Negative years represent BCE; an event may be undated or have only one bound; `year_to` cannot be earlier than `year_from` (also a database `CHECK`), and years cannot lie in the future. The timeline orders dated events by `year_from`, then `year_to`, with nulls last and `id` as a tie-breaker.
-
-Every overview and event cites exactly one existing source (`source_id NOT NULL`, validated through `SourceFacade`). An event's source is fixed at creation; an overview's source may be replaced, and the previous source stays in the audit log (decision 18). A cited source cannot be deleted while it is referenced (foreign key without `ON DELETE`).
-
-**Limitations:** one source per record; no approximate-date marker (for example "circa"); no convention for a year 0.
-
-**No duplicate rule:** the approved schema and requirements define no uniqueness for historical events (two events may share a title and years), so none is enforced.
-
-## 17. Raw SQL and Index Decisions for P3 Reads
-
-The historical timeline is read with one parameterized raw SQL statement that returns the page and the exact total (ADR 004); every other P3 operation uses TypeORM. A dedicated timeline index was first deferred (ADR 006) and then added in migration V6 after a before/after benchmark (ADR 008).
-
-**Why:** Raw SQL is used where it removes a measured round trip on a hot read; indexes are added only when measurements show a benefit that outweighs their write and storage cost.
-
-## 18. Fixed Sources for Claims and Events; Replaceable Source for the Overview
-
-A population record's `sourceId` and a historical event's `sourceId` cannot change after creation: sending `sourceId` on PUT returns `400` (the field is not part of the update body). A record or event attributed to the wrong source is rejected (population) or deleted (event) and created again with the right one.
-
-The historical overview may change its source on PUT.
-
-**Why:** A population record or an event is a single claim made by a source; the source is part of what the record says, so changing it would silently turn one source's claim into another's. The overview is a narrative summary of a village's history that is rewritten as a whole, so a full replacement with a new source is a new version of the text rather than a re-attributed claim. Every replacement is in the audit log with the old and new source.
-
-## 19. Population DELETE Requires the Expected Version
-
-`DELETE /api/v1/villages/{villageId}/population/{id}?version=n` returns `409` when `version` is stale, like every other population mutation and like Geography and History (ADR 003). Without it, a DELETE queued behind an edit removed a record the deleter had never seen (ADR 005).

@@ -136,7 +136,10 @@ export class VerificationService {
     id: string,
     status: DataStatus,
   ): void {
-    if (!/^[1-9]\d*$/.test(id)) {
+    if (
+      !/^[1-9]\d{0,18}$/.test(id) ||
+      BigInt(id) > 9223372036854775807n
+    ) {
       throw new BadRequestException('Invalid record ID');
     }
 
