@@ -1,4 +1,6 @@
-
+import { AddAuditRequestIdIndex1700000000003 } from './database/migrations/1700000000003-AddAuditRequestIdIndex';
+import { AccessSession } from './auth/sessions/entities/access-session.entity';
+import { CreateAccessSessions1700000000002 } from './database/migrations/1700000000002-CreateAccessSessions';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -14,6 +16,7 @@ import { HistoryModule } from './history/history.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import { CommonLoggingModule } from './common/logging/common-logging.module';
 
 import './common/config/postgres-types';
 
@@ -26,6 +29,7 @@ import { AddHistoricalEventTimelineIndex1700000000005 } from './database/migrati
 
 @Module({
   imports: [
+    CommonLoggingModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),
@@ -39,6 +43,7 @@ import { AddHistoricalEventTimelineIndex1700000000005 } from './database/migrati
       password: process.env.DB_PASSWORD,
       database: process.env.DB_DATABASE,
       autoLoadEntities: true,
+      entities: [AccessSession],
       synchronize: false,
       migrations: [
         CreateTables1700000000000,
@@ -47,6 +52,8 @@ import { AddHistoricalEventTimelineIndex1700000000005 } from './database/migrati
         AddGeographyIndexesAndVersion1700000000003,
         AddHistoryUpdatedBy1700000000004,
         AddHistoricalEventTimelineIndex1700000000005,
+        CreateAccessSessions1700000000002,
+        AddAuditRequestIdIndex1700000000003,
       ],
     }),
 

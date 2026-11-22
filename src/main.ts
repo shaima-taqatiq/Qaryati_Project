@@ -1,19 +1,40 @@
-﻿
-import {
-  BadRequestException,
-  ValidationPipe,
-} from '@nestjs/common';
+import { BrowserAuthConfig } from './auth/browser-auth.config';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import './common/config/postgres-types';
 import { AppModule } from './app.module';
+import { setupSwaggerUi } from './documentation/swagger-ui';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ErrorCode } from './common/errors/error-code';
+import { OperationalLoggerService } from './common/logging/operational-logger.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  app.useGlobalFilters(new HttpExceptionFilter());
+  const browser = app.get(BrowserAuthConfig);
+  if (browser.enabled) {
+    if (browser.trustedProxies.length)
+      app
+        .getHttpAdapter()
+        .getInstance()
+        .set('trust proxy', browser.trustedProxies);
+    app.enableCors({
+      origin: browser.origins,
+      credentials: true,
+      methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-CSRF-Token',
+        'X-Request-Id',
+      ],
+      exposedHeaders: ['X-Request-Id', 'Retry-After'],
+    });
+  }
+  app.useGlobalFilters(
+    new HttpExceptionFilter(app.get(OperationalLoggerService)),
+  );
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -35,6 +56,8 @@ async function bootstrap() {
       },
     }),
   );
+
+  setupSwaggerUi(app);
 
   await app.listen(process.env.PORT ?? 3000);
 }

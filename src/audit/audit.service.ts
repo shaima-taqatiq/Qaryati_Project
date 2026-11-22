@@ -1,11 +1,11 @@
-
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
-
 import {
-  AuditAction,
-  AuditLog,
-} from './entities/audit-log.entity';
+  requestContext,
+  validatedRequestId,
+} from '../common/context/request-context';
+
+import { AuditAction, AuditLog } from './entities/audit-log.entity';
 
 export interface CreateAuditLogInput {
   userId: string | null;
@@ -32,7 +32,11 @@ export class AuditService {
       action: input.action,
       oldValue: input.oldValue ?? null,
       newValue: input.newValue ?? null,
-      requestId: input.requestId ?? null,
+      // The active HTTP context is authoritative: caller input cannot break correlation.
+      // Background/service callers may supply an explicit safe ID when no context exists.
+      requestId:
+        validatedRequestId(requestContext.getStore()?.requestId) ??
+        validatedRequestId(input.requestId),
     });
 
     return repository.save(log);

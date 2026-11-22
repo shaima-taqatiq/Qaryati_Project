@@ -1,4 +1,3 @@
-
 import {
   Column,
   CreateDateColumn,
@@ -19,6 +18,7 @@ export enum AuditAction {
 @Entity('audit_log')
 @Index('idx_audit_entity', ['entityType', 'entityId'])
 @Index('idx_audit_created', ['createdAt'])
+@Index('idx_audit_request_id', ['requestId'])
 export class AuditLog {
   @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
