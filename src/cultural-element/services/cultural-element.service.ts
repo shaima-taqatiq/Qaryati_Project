@@ -102,6 +102,30 @@ export class CulturalElementService {
     });
   }
 
+  async delete(villageId: number, id: number, version: number, userId: string): Promise<void> {
+    const requestId = this.auditRequestId();
+    await this.villages.assertExists(villageId);
+
+    await this.repository.manager.transaction(async manager => {
+      const repo = manager.getRepository(CulturalElement);
+      const scope = { villageId, id };
+      const current = await repo.findOneBy(scope);
+      if (!current) throw new ResourceNotFoundException('Cultural element not found');
+      if (current.version !== version) throw new ConflictException('Cultural element was modified; reload and retry');
+
+      const before = CulturalElementMapper.toResponse(current);
+      const result = await repo.delete({ ...scope, version });
+      if (result.affected !== 1) {
+        if (!(await repo.existsBy(scope))) throw new ResourceNotFoundException('Cultural element not found');
+        throw new ConflictException('Cultural element was modified; reload and retry');
+      }
+      await this.audit.record(manager, {
+        action: AuditAction.DELETE, entityType: 'CulturalElement', entityId: String(id),
+        userId, requestId, oldValue: { ...before }, newValue: null,
+      });
+    });
+  }
+
   async findAll(villageId: number, query: ListCulturalElementsQueryDto, role: Role): Promise<PageResponse<CulturalElementResponseDto>> {
     const { page, size, category, dataStatus, sort = 'id,asc' } = query;
     const [field, direction = 'asc', extra] = sort.split(',');

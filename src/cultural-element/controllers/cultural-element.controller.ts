@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { CreateCulturalElementDto } from '../dto/create-cultural-element.dto';
+import { DeleteCulturalElementQueryDto } from '../dto/delete-cultural-element-query.dto';
 import { UpdateCulturalElementDto } from '../dto/update-cultural-element.dto';
 import { Role } from '../../common/auth/role.enum';
 import { Roles } from '../../common/auth/roles.decorator';
@@ -41,6 +42,18 @@ export class CulturalElementController {
     @Req() request: { user: { id: string } },
   ) {
     return this.service.update(parseId(villageId, 'villageId'), parseId(elementId, 'elementId'), dto, request.user.id);
+  }
+
+  @Delete(':elementId')
+  @Roles(Role.ADMIN)
+  @HttpCode(204)
+  delete(
+    @Param('villageId') villageId: string,
+    @Param('elementId') elementId: string,
+    @Query() query: DeleteCulturalElementQueryDto,
+    @Req() request: { user: { id: string } },
+  ): Promise<void> {
+    return this.service.delete(parseId(villageId, 'villageId'), parseId(elementId, 'elementId'), query.version, request.user.id);
   }
 
   @Get()

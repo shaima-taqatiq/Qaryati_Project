@@ -52,7 +52,7 @@ describe('Cultural elements', () => {
   const findOneBy = jest.fn(async (where: Partial<typeof row>) =>
     Object.entries(where).every(([k, v]) => row[k as keyof typeof row] === v) ? row : null);
 
-  const updates = { findOneBy, update: jest.fn(), findOneByOrFail: jest.fn() };
+  const updates = { findOneBy, delete: jest.fn(), update: jest.fn(), findOneByOrFail: jest.fn() };
   const manager = {
     getRepository: () => updates,
     create: jest.fn((_target, fields) => fields),
@@ -176,6 +176,51 @@ describe('Cultural elements', () => {
       await put(Role.EDITOR).send({ ...payload, sourceId: 99 }).expect(422);
       await put(Role.EDITOR).send({ ...payload, version: 1 }).expect(409);
       expect(updates.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('DELETE', () => {
+    function remove(role: Role | null = Role.ADMIN, query = '?version=2', village = '2', id = '3') {
+      const req = request(app.getHttpServer()).delete('/api/v1/villages/' + village + '/cultural-elements/' + id + query);
+      if (role === null) return req;
+      users.findById.mockResolvedValue({ id: '1', enabled: true, role });
+      return req.set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+    }
+
+    it('returns an empty 204 then 404 on repeat', async () => {
+      updates.delete.mockImplementationOnce(() => {
+        findOneBy.mockResolvedValueOnce(null);
+        return { affected: 1 };
+      });
+      await remove().expect(204).expect('');
+      await remove().expect(404);
+      expect(updates.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([[null, 401], [Role.EDITOR, 403], [Role.VIEWER, 403], [Role.VERIFIER, 403]] as const)(
+      'denies %s with %i', async (role, status) => {
+        await remove(role).expect(status);
+        expect(transaction).not.toHaveBeenCalled();
+      });
+
+    it.each(['','?version=', '?version=-1', '?version=1.5', '?version=1e2', '?version=9007199254740992',
+      '?version=2&version=1', '?version=2&extra=1'])('rejects invalid query %j', async query => {
+      await remove(Role.ADMIN, query).expect(400);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it('validates IDs and tracing before starting the transaction', async () => {
+      await remove(Role.ADMIN, '?version=2', '0').expect(400);
+      await remove(Role.ADMIN, '?version=2', '2', '9007199254740992').expect(400);
+      await remove().set('X-Request-Id', 'x'.repeat(65)).expect(400);
+      expect(transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects missing villages, absent elements and stale versions', async () => {
+      await remove(Role.ADMIN, '?version=2', '99').expect(404);
+      await remove(Role.ADMIN, '?version=2', '2', '99').expect(404);
+      await remove(Role.ADMIN, '?version=0').expect(409);
+      expect(updates.delete).not.toHaveBeenCalled();
     });
   });
 

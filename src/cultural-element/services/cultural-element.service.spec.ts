@@ -28,7 +28,7 @@ describe('Cultural element detail', () => {
   const villages = { assertExists: jest.fn() };
   const sources = { exists: jest.fn() };
   const audit = { record: jest.fn() };
-  const updates = { findOneBy: jest.fn(), update: jest.fn(), existsBy: jest.fn(), findOneByOrFail: jest.fn() };
+  const updates = { delete: jest.fn(), findOneBy: jest.fn(), update: jest.fn(), existsBy: jest.fn(), findOneByOrFail: jest.fn() };
   const manager = { getRepository: () => updates, create: jest.fn((_entity, fields) => fields), save: jest.fn() };
   const transaction = jest.fn(work => work(manager));
   let service: CulturalElementService;
@@ -146,6 +146,38 @@ describe('Cultural element detail', () => {
       updates.findOneBy.mockResolvedValueOnce({ ...row, version });
       await expect(service.update(2, 3, { ...dto, version }, '7')).rejects.toMatchObject({ status: 409 });
       expect(updates.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('delete', () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    it.each(Object.values(DataStatus))('removes a %s record and audits its snapshot', async dataStatus => {
+      const before = { ...row, dataStatus };
+      updates.findOneBy.mockResolvedValueOnce(before);
+      updates.delete.mockResolvedValueOnce({ affected: 1 });
+      await requestContext.run({ requestId: 'delete-test' }, () => service.delete(2, 3, 0, '8'));
+      expect(villages.assertExists).toHaveBeenCalledWith(2);
+      expect(updates.findOneBy).toHaveBeenCalledWith({ villageId: 2, id: 3 });
+      expect(updates.delete).toHaveBeenCalledWith({ villageId: 2, id: 3, version: 0 });
+      expect(audit.record).toHaveBeenCalledWith(manager, { action: 'DELETE', entityType: 'CulturalElement',
+        entityId: '3', userId: '8', requestId: 'delete-test', oldValue: before, newValue: null });
+    });
+
+    it.each([[true, 409], [false, 404]] as const)('handles a lost delete race (exists: %s)', async (exists, status) => {
+      updates.findOneBy.mockResolvedValueOnce(row);
+      updates.delete.mockResolvedValueOnce({ affected: 0 });
+      updates.existsBy.mockResolvedValueOnce(exists);
+      await expect(service.delete(2, 3, 0, '8')).rejects.toMatchObject({ status });
+      expect(updates.existsBy).toHaveBeenCalledWith({ villageId: 2, id: 3 });
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('propagates audit failure from the delete transaction', async () => {
+      updates.findOneBy.mockResolvedValueOnce(row);
+      updates.delete.mockResolvedValueOnce({ affected: 1 });
+      audit.record.mockRejectedValueOnce(new Error('audit unavailable'));
+      await expect(service.delete(2, 3, 0, '8')).rejects.toThrow('audit unavailable');
     });
   });
 
