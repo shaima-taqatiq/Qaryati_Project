@@ -14,6 +14,7 @@ import { SourceModule } from './source/source.module';
 import { AuthModule } from './auth/auth.module';
 import { VerificationModule } from './verification/verification.module';
 import { PopulationModule } from './population/population.module';
+import { GeocodingModule } from './geocoding/geocoding.module';
 import { EconomicActivityModule } from './economic-activity/economic-activity.module';
 import { GeographyModule } from './geography/geography.module';
 import { HistoryModule } from './history/history.module';
@@ -72,6 +73,7 @@ import { AddHistoricalEventTimelineIndex1700000000005 } from './database/migrati
     PopulationModule,
     EconomicActivityModule,
     GeographyModule,
+    GeocodingModule,
     HistoryModule,
   ],
   controllers: [AppController],
