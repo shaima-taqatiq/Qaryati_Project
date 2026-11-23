@@ -1,4 +1,4 @@
-﻿import {
+import {
   ArgumentsHost,
   Catch,
   ExceptionFilter,
@@ -7,12 +7,19 @@
 } from '@nestjs/common';
 import { ApiError, FieldError } from '../errors/api-error';
 import { ErrorCode } from '../errors/error-code';
+import { applySensitiveResponseCache } from '../http/sensitive-response-cache';
+import { OperationalLoggerService } from '../logging/operational-logger.service';
+import { person2Operation } from '../logging/person2-operation';
+import { observePerson2Completion } from '../logging/request-completion';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
+  constructor(private readonly operationalLogger?: OperationalLoggerService) {}
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse();
     const request = host.switchToHttp().getRequest();
+    observePerson2Completion(request, response, this.operationalLogger);
+    applySensitiveResponseCache(request, response);
 
     let status =
       exception instanceof HttpException
@@ -36,8 +43,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
           fieldErrors?: FieldError[];
         };
 
-        code =
-          errorResponse.code ?? this.getDefaultErrorCode(status);
+        code = errorResponse.code ?? this.getDefaultErrorCode(status);
 
         if (Array.isArray(errorResponse.message)) {
           message = 'Validation failed';
@@ -47,8 +53,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
             message: error,
           }));
         } else {
-          message =
-            errorResponse.message ?? 'Request failed';
+          message = errorResponse.message ?? 'Request failed';
         }
 
         fieldErrors = errorResponse.fieldErrors ?? fieldErrors;
@@ -85,9 +90,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
       requestId: request.id ?? 'unknown',
       ...(fieldErrors && { fieldErrors }),
       timestamp: new Date().toISOString(),
-      path: request.url,
+      path: request.authErrorPath ?? request.url,
     };
 
+    try {
+      const operation = person2Operation(request);
+      if (status === 500 && operation)
+        this.operationalLogger?.serverError(operation, request.id);
+    } catch {}
     response.status(status).json(apiError);
   }
 
@@ -111,8 +121,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
       case HttpStatus.FORBIDDEN:
         return ErrorCode.FORBIDDEN;
 
+      case HttpStatus.TOO_MANY_REQUESTS:
+        return ErrorCode.TOO_MANY_REQUESTS;
+
       case HttpStatus.UNAUTHORIZED:
         return ErrorCode.UNAUTHORIZED;
+
+      case HttpStatus.UNSUPPORTED_MEDIA_TYPE:
+        return ErrorCode.UNSUPPORTED_MEDIA_TYPE;
 
       default:
         return ErrorCode.INTERNAL_SERVER_ERROR;
