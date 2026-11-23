@@ -1,532 +1,508 @@
-\# Entity Relationship Diagram (ERD)
+# Entity Relationship Diagram (ERD)
 
-
-
-\## Overview
-
-
+## Overview
 
 The Qaryati database is designed to store structured information about Palestinian villages, including administrative identity, alternative names, name origins, geographic information, population records, historical events, cultural heritage, economic activities, and community facilities.
 
-
-
 The schema also supports data provenance, user roles, verification workflows, and audit logging.
 
+## Diagram
 
-
-\## Diagram
-
-
-
-The following Mermaid ER diagram represents the team's approved database design.
-
-
+The following Mermaid ER diagram preserves the original team logical design. This formatting repair changes no entity, attribute, relationship or cardinality. The later local auth_session extension and its approval boundaries are documented separately in [Access Session Management](access-session-management.md); it is not added to this original diagram.
 
 ```mermaid
 
 erDiagram
 
-&#x20;   GOVERNORATE ||--o{ LOCAL\_AUTHORITY : "has"
+    GOVERNORATE ||--o{ LOCAL_AUTHORITY : "has"
 
-&#x20;   GOVERNORATE ||--o{ VILLAGE : "contains"
+    GOVERNORATE ||--o{ VILLAGE : "contains"
 
-&#x20;   LOCAL\_AUTHORITY |o--o{ VILLAGE : "administers"
+    LOCAL_AUTHORITY |o--o{ VILLAGE : "administers"
 
+    VILLAGE ||--o{ VILLAGE_NAME : "has"
 
+    VILLAGE ||--o{ NAME_ORIGIN : "has"
 
-&#x20;   VILLAGE ||--o{ VILLAGE\_NAME : "has"
+    VILLAGE ||--o| VILLAGE_LOCATION : "located at"
 
-&#x20;   VILLAGE ||--o{ NAME\_ORIGIN : "has"
+    VILLAGE ||--o{ NEARBY_PLACE : "has nearby"
 
-&#x20;   VILLAGE ||--o| VILLAGE\_LOCATION : "located at"
+    VILLAGE |o--o{ NEARBY_PLACE : "referred to by"
 
-&#x20;   VILLAGE ||--o{ NEARBY\_PLACE : "has nearby"
+    VILLAGE ||--o{ POPULATION_RECORD : "has"
 
-&#x20;   VILLAGE |o--o{ NEARBY\_PLACE : "referred to by"
+    VILLAGE ||--o| HISTORICAL_OVERVIEW : "has"
 
-&#x20;   VILLAGE ||--o{ POPULATION\_RECORD : "has"
+    VILLAGE ||--o{ HISTORICAL_EVENT : "has"
 
-&#x20;   VILLAGE ||--o| HISTORICAL\_OVERVIEW : "has"
+    VILLAGE ||--o{ LANDMARK : "has"
 
-&#x20;   VILLAGE ||--o{ HISTORICAL\_EVENT : "has"
+    VILLAGE ||--o{ CULTURAL_ELEMENT : "has"
 
-&#x20;   VILLAGE ||--o{ LANDMARK : "has"
+    VILLAGE ||--o{ ECONOMIC_ACTIVITY : "has"
 
-&#x20;   VILLAGE ||--o{ CULTURAL\_ELEMENT : "has"
+    VILLAGE ||--o{ FACILITY : "has"
 
-&#x20;   VILLAGE ||--o{ ECONOMIC\_ACTIVITY : "has"
+    SOURCE ||--o{ VILLAGE_NAME : "cited by"
 
-&#x20;   VILLAGE ||--o{ FACILITY : "has"
+    SOURCE ||--o{ NAME_ORIGIN : "cited by"
 
+    SOURCE ||--o{ POPULATION_RECORD : "cited by"
 
+    SOURCE ||--o{ HISTORICAL_OVERVIEW : "cited by"
 
-&#x20;   SOURCE ||--o{ VILLAGE\_NAME : "cited by"
+    SOURCE ||--o{ HISTORICAL_EVENT : "cited by"
 
-&#x20;   SOURCE ||--o{ NAME\_ORIGIN : "cited by"
+    SOURCE ||--o{ LANDMARK : "cited by"
 
-&#x20;   SOURCE ||--o{ POPULATION\_RECORD : "cited by"
+    SOURCE ||--o{ CULTURAL_ELEMENT : "cited by"
 
-&#x20;   SOURCE ||--o{ HISTORICAL\_OVERVIEW : "cited by"
+    APP_USER |o--o{ AUDIT_LOG : "performs"
 
-&#x20;   SOURCE ||--o{ HISTORICAL\_EVENT : "cited by"
+    GOVERNORATE {
 
-&#x20;   SOURCE ||--o{ LANDMARK : "cited by"
+        bigint id PK
 
-&#x20;   SOURCE ||--o{ CULTURAL\_ELEMENT : "cited by"
+        string name_ar UK
 
+        string name_en UK
 
+    }
 
-&#x20;   APP\_USER |o--o{ AUDIT\_LOG : "performs"
+    LOCAL_AUTHORITY {
 
+        bigint id PK
 
+        bigint governorate_id FK
 
-&#x20;   GOVERNORATE {
+        string name_ar
 
-&#x20;       bigint id PK
+        string name_en
 
-&#x20;       string name\_ar UK
+        string authority_type "MUNICIPALITY, VILLAGE_COUNCIL, JOINT_COUNCIL, OTHER"
 
-&#x20;       string name\_en UK
+    }
 
-&#x20;   }
+    APP_USER {
 
-&#x20;   LOCAL\_AUTHORITY {
+        bigint id PK
 
-&#x20;       bigint id PK
+        string username UK
 
-&#x20;       bigint governorate\_id FK
+        string email UK
 
-&#x20;       string name\_ar
+        string password_hash
 
-&#x20;       string name\_en
+        string role "ADMIN, EDITOR, VERIFIER, VIEWER"
 
-&#x20;       string authority\_type "MUNICIPALITY, VILLAGE\_COUNCIL, JOINT\_COUNCIL, OTHER"
+        boolean enabled
 
-&#x20;   }
+        timestamp created_at
 
-&#x20;   APP\_USER {
+    }
 
-&#x20;       bigint id PK
+    SOURCE {
 
-&#x20;       string username UK
+        bigint id PK
 
-&#x20;       string email UK
+        string title
 
-&#x20;       string password\_hash
+        string source_type "BOOK, CENSUS, ARTICLE, WEBSITE, ORAL, OTHER"
 
-&#x20;       string role "ADMIN, EDITOR, VERIFIER, VIEWER"
+        string author
 
-&#x20;       boolean enabled
+        string publisher
 
-&#x20;       timestamp created\_at
+        int publication_year
 
-&#x20;   }
+        string url
 
-&#x20;   SOURCE {
+        bigint created_by FK
 
-&#x20;       bigint id PK
+        timestamp created_at
 
-&#x20;       string title
+        timestamp updated_at
 
-&#x20;       string source\_type "BOOK, CENSUS, ARTICLE, WEBSITE, ORAL, OTHER"
+        bigint version
 
-&#x20;       string author
+    }
 
-&#x20;       string publisher
+    VILLAGE {
 
-&#x20;       int publication\_year
+        bigint id PK
 
-&#x20;       string url
+        string slug UK
 
-&#x20;       bigint created\_by FK
+        string name_ar
 
-&#x20;       timestamp created\_at
+        string name_en
 
-&#x20;       timestamp updated\_at
+        bigint governorate_id FK
 
-&#x20;       bigint version
+        bigint local_authority_id FK
 
-&#x20;   }
+        bigint created_by FK
 
-&#x20;   VILLAGE {
+        timestamp created_at
 
-&#x20;       bigint id PK
+        timestamp updated_at
 
-&#x20;       string slug UK
+        bigint version
 
-&#x20;       string name\_ar
+    }
 
-&#x20;       string name\_en
+    VILLAGE_NAME {
 
-&#x20;       bigint governorate\_id FK
+        bigint id PK
 
-&#x20;       bigint local\_authority\_id FK
+        bigint village_id FK
 
-&#x20;       bigint created\_by FK
+        string name
 
-&#x20;       timestamp created\_at
+        string language
 
-&#x20;       timestamp updated\_at
+        string name_type "SPELLING, TRANSLITERATION, FORMER, HISTORICAL"
 
-&#x20;       bigint version
+        int period_from
 
-&#x20;   }
+        int period_to
 
-&#x20;   VILLAGE\_NAME {
+        bigint source_id FK
 
-&#x20;       bigint id PK
+        string data_status "PENDING, VERIFIED, DISPUTED, REJECTED"
 
-&#x20;       bigint village\_id FK
+        bigint created_by FK
 
-&#x20;       string name
+        timestamp created_at
 
-&#x20;       string language
+        timestamp updated_at
 
-&#x20;       string name\_type "SPELLING, TRANSLITERATION, FORMER, HISTORICAL"
+        bigint verified_by FK
 
-&#x20;       int period\_from
+        timestamp verified_at
 
-&#x20;       int period\_to
+        bigint version
 
-&#x20;       bigint source\_id FK
+    }
 
-&#x20;       string data\_status "PENDING, VERIFIED, DISPUTED, REJECTED"
+    NAME_ORIGIN {
 
-&#x20;       bigint created\_by FK
+        bigint id PK
 
-&#x20;       timestamp created\_at
+        bigint village_id FK
 
-&#x20;       timestamp updated\_at
+        text meaning
 
-&#x20;       bigint verified\_by FK
+        text explanation
 
-&#x20;       timestamp verified\_at
+        bigint source_id FK
 
-&#x20;       bigint version
+        string data_status
 
-&#x20;   }
+        bigint created_by FK
 
-&#x20;   NAME\_ORIGIN {
+        timestamp created_at
 
-&#x20;       bigint id PK
+        timestamp updated_at
 
-&#x20;       bigint village\_id FK
+        bigint verified_by FK
 
-&#x20;       text meaning
+        timestamp verified_at
 
-&#x20;       text explanation
+        bigint version
 
-&#x20;       bigint source\_id FK
+    }
 
-&#x20;       string data\_status
+    VILLAGE_LOCATION {
 
-&#x20;       bigint created\_by FK
+        bigint village_id "PK, FK"
 
-&#x20;       timestamp created\_at
+        decimal latitude
 
-&#x20;       timestamp updated\_at
+        decimal longitude
 
-&#x20;       bigint verified\_by FK
+        text description
 
-&#x20;       timestamp verified\_at
+        decimal elevation_m
 
-&#x20;       bigint version
+        decimal area_km2
 
-&#x20;   }
+        string geocode_provider
 
-&#x20;   VILLAGE\_LOCATION {
+        timestamp geocoded_at
 
-&#x20;       bigint village\_id "PK, FK"
+        bigint updated_by FK
 
-&#x20;       decimal latitude
+        timestamp updated_at
 
-&#x20;       decimal longitude
+        bigint version
 
-&#x20;       text description
+    }
 
-&#x20;       decimal elevation\_m
+    NEARBY_PLACE {
 
-&#x20;       decimal area\_km2
+        bigint id PK
 
-&#x20;       string geocode\_provider
+        bigint village_id FK
 
-&#x20;       timestamp geocoded\_at
+        bigint nearby_village_id FK
 
-&#x20;       bigint updated\_by FK
+        string name
 
-&#x20;       timestamp updated\_at
+        string place_type "VILLAGE, CITY"
 
-&#x20;       bigint version
+        decimal distance_km
 
-&#x20;   }
+        string direction
 
-&#x20;   NEARBY\_PLACE {
+        timestamp created_at
 
-&#x20;       bigint id PK
+        timestamp updated_at
 
-&#x20;       bigint village\_id FK
+        bigint version
 
-&#x20;       bigint nearby\_village\_id FK
+    }
 
-&#x20;       string name
+    POPULATION_RECORD {
 
-&#x20;       string place\_type "VILLAGE, CITY"
+        bigint id PK
 
-&#x20;       decimal distance\_km
+        bigint village_id FK
 
-&#x20;       string direction
+        int population_value "zero or more"
 
-&#x20;       timestamp created\_at
+        int reference_year
 
-&#x20;       timestamp updated\_at
+        date reference_date
 
-&#x20;       bigint version
+        bigint source_id FK
 
-&#x20;   }
+        text note
 
-&#x20;   POPULATION\_RECORD {
+        string data_status "PENDING, VERIFIED, DISPUTED, REJECTED"
 
-&#x20;       bigint id PK
+        bigint created_by FK
 
-&#x20;       bigint village\_id FK
+        timestamp created_at
 
-&#x20;       int population\_value "zero or more"
+        timestamp updated_at
 
-&#x20;       int reference\_year
+        bigint verified_by FK
 
-&#x20;       date reference\_date
+        timestamp verified_at
 
-&#x20;       bigint source\_id FK
+        bigint updated_by FK
 
-&#x20;       text note
+        bigint reviewed_by FK
 
-&#x20;       string data\_status "PENDING, VERIFIED, DISPUTED, REJECTED"
+        timestamp reviewed_at
 
-&#x20;       bigint created\_by FK
+        text review_reason
 
-&#x20;       timestamp created\_at
+        bigint version
 
-&#x20;       timestamp updated\_at
+    }
 
-&#x20;       bigint verified\_by FK
+    HISTORICAL_OVERVIEW {
 
-&#x20;       timestamp verified\_at
+        bigint village_id "PK, FK"
 
-&#x20;       bigint updated\_by FK
+        text overview
 
-&#x20;       bigint reviewed\_by FK
+        bigint source_id FK
 
-&#x20;       timestamp reviewed\_at
+        string data_status
 
-&#x20;       text review\_reason
+        bigint created_by FK
 
-&#x20;       bigint version
+        timestamp created_at
 
-&#x20;   }
+        timestamp updated_at
 
-&#x20;   HISTORICAL\_OVERVIEW {
+        bigint verified_by FK
 
-&#x20;       bigint village\_id "PK, FK"
+        timestamp verified_at
 
-&#x20;       text overview
+        bigint version
 
-&#x20;       bigint source\_id FK
+    }
 
-&#x20;       string data\_status
+    HISTORICAL_EVENT {
 
-&#x20;       bigint created\_by FK
+        bigint id PK
 
-&#x20;       timestamp created\_at
+        bigint village_id FK
 
-&#x20;       timestamp updated\_at
+        int year_from
 
-&#x20;       bigint verified\_by FK
+        int year_to
 
-&#x20;       timestamp verified\_at
+        string title
 
-&#x20;       bigint version
+        text description
 
-&#x20;   }
+        bigint source_id FK
 
-&#x20;   HISTORICAL\_EVENT {
+        string data_status
 
-&#x20;       bigint id PK
+        bigint created_by FK
 
-&#x20;       bigint village\_id FK
+        timestamp created_at
 
-&#x20;       int year\_from
+        timestamp updated_at
 
-&#x20;       int year\_to
+        bigint verified_by FK
 
-&#x20;       string title
+        timestamp verified_at
 
-&#x20;       text description
+        bigint version
 
-&#x20;       bigint source\_id FK
+    }
 
-&#x20;       string data\_status
+    LANDMARK {
 
-&#x20;       bigint created\_by FK
+        bigint id PK
 
-&#x20;       timestamp created\_at
+        bigint village_id FK
 
-&#x20;       timestamp updated\_at
+        string name
 
-&#x20;       bigint verified\_by FK
+        string landmark_type "HERITAGE, ARCHAEOLOGICAL, SPRING, RELIGIOUS, VIEWPOINT, TRADITIONAL_BUILDING, OTHER"
 
-&#x20;       timestamp verified\_at
+        text description
 
-&#x20;       bigint version
+        decimal latitude
 
-&#x20;   }
+        decimal longitude
 
-&#x20;   LANDMARK {
+        bigint source_id FK
 
-&#x20;       bigint id PK
+        string data_status
 
-&#x20;       bigint village\_id FK
+        bigint created_by FK
 
-&#x20;       string name
+        timestamp created_at
 
-&#x20;       string landmark\_type "HERITAGE, ARCHAEOLOGICAL, SPRING, RELIGIOUS, VIEWPOINT, TRADITIONAL\_BUILDING, OTHER"
+        timestamp updated_at
 
-&#x20;       text description
+        bigint verified_by FK
 
-&#x20;       decimal latitude
+        timestamp verified_at
 
-&#x20;       decimal longitude
+        bigint version
 
-&#x20;       bigint source\_id FK
+    }
 
-&#x20;       string data\_status
+    CULTURAL_ELEMENT {
 
-&#x20;       bigint created\_by FK
+        bigint id PK
 
-&#x20;       timestamp created\_at
+        bigint village_id FK
 
-&#x20;       timestamp updated\_at
+        string category "CRAFT, FOOD, AGRICULTURAL_PRACTICE, OTHER"
 
-&#x20;       bigint verified\_by FK
+        string name
 
-&#x20;       timestamp verified\_at
+        text description
 
-&#x20;       bigint version
+        bigint source_id FK
 
-&#x20;   }
+        string data_status
 
-&#x20;   CULTURAL\_ELEMENT {
+        bigint created_by FK
 
-&#x20;       bigint id PK
+        timestamp created_at
 
-&#x20;       bigint village\_id FK
+        timestamp updated_at
 
-&#x20;       string category "CRAFT, FOOD, AGRICULTURAL\_PRACTICE, OTHER"
+        bigint verified_by FK
 
-&#x20;       string name
+        timestamp verified_at
 
-&#x20;       text description
+        bigint version
 
-&#x20;       bigint source\_id FK
+    }
 
-&#x20;       string data\_status
+    ECONOMIC_ACTIVITY {
 
-&#x20;       bigint created\_by FK
+        bigint id PK
 
-&#x20;       timestamp created\_at
+        bigint village_id FK
 
-&#x20;       timestamp updated\_at
+        string category "CROP, CRAFT, INDUSTRY, OTHER"
 
-&#x20;       bigint verified\_by FK
+        string name
 
-&#x20;       timestamp verified\_at
+        text description
 
-&#x20;       bigint version
+        bigint created_by FK
 
-&#x20;   }
+        timestamp created_at
 
-&#x20;   ECONOMIC\_ACTIVITY {
+        timestamp updated_at
 
-&#x20;       bigint id PK
+        bigint version
 
-&#x20;       bigint village\_id FK
+    }
 
-&#x20;       string category "CROP, CRAFT, INDUSTRY, OTHER"
+    FACILITY {
 
-&#x20;       string name
+        bigint id PK
 
-&#x20;       text description
+        bigint village_id FK
 
-&#x20;       bigint created\_by FK
+        string facility_type "SCHOOL, CLINIC, LIBRARY, COMMUNITY_CENTER, PARK, SPORTS, OTHER"
 
-&#x20;       timestamp created\_at
+        string name
 
-&#x20;       timestamp updated\_at
+        text description
 
-&#x20;       bigint version
+        bigint created_by FK
 
-&#x20;   }
+        timestamp created_at
 
-&#x20;   FACILITY {
+        timestamp updated_at
 
-&#x20;       bigint id PK
+        bigint version
 
-&#x20;       bigint village\_id FK
+    }
 
-&#x20;       string facility\_type "SCHOOL, CLINIC, LIBRARY, COMMUNITY\_CENTER, PARK, SPORTS, OTHER"
+    AUDIT_LOG {
 
-&#x20;       string name
+        bigint id PK
 
-&#x20;       text description
+        bigint user_id FK
 
-&#x20;       bigint created\_by FK
+        string entity_type
 
-&#x20;       timestamp created\_at
+        bigint entity_id
 
-&#x20;       timestamp updated\_at
+        string action "CREATE, UPDATE, VERIFY, REJECT, DELETE, LOGIN_FAILED"
 
-&#x20;       bigint version
+        jsonb old_value
 
-&#x20;   }
+        jsonb new_value
 
-&#x20;   AUDIT\_LOG {
+        string request_id
 
-&#x20;       bigint id PK
+        timestamp created_at
 
-&#x20;       bigint user\_id FK
-
-&#x20;       string entity\_type
-
-&#x20;       bigint entity\_id
-
-&#x20;       string action "CREATE, UPDATE, VERIFY, REJECT, DELETE, LOGIN\_FAILED"
-
-&#x20;       jsonb old\_value
-
-&#x20;       jsonb new\_value
-
-&#x20;       string request\_id
-
-&#x20;       timestamp created\_at
-
-&#x20;   }
+    }
 
 ```
 
+## Notes
 
+- This diagram is the team's approved logical schema design.
 
-\## Notes
+- Primary keys, foreign keys, uniqueness rules, checks, indexes, and defaults are implemented or documented separately in the SQL migrations.
 
+- The SQL migration files are the source of truth for the database constraints actually enforced by PostgreSQL.
 
+- Changes to the approved schema should be coordinated with the team and reflected in both the ERD and the relevant migration files.
 
-\- This diagram is the team's approved logical schema design.
-
-\- Primary keys, foreign keys, uniqueness rules, checks, indexes, and defaults are implemented or documented separately in the SQL migrations.
-
-\- The SQL migration files are the source of truth for the database constraints actually enforced by PostgreSQL.
-
-\- Changes to the approved schema should be coordinated with the team and reflected in both the ERD and the relevant migration files.
-
-\- `nearby_place` carries `version` and `updated_at` for optimistic concurrency (ADR 003). Two unique indexes prevent duplicates: `ux_nearby_place_village_nearby` (`village_id`, `nearby_village_id`, only where `nearby_village_id` is set) and `ux_nearby_place_village_name_type` (`village_id`, `lower(name)`, `place_type`). They are created by migration V4.
+- `nearby_place` carries `version` and `updated_at` for optimistic concurrency (ADR 003). Two unique indexes prevent duplicates: `ux_nearby_place_village_nearby` (`village_id`, `nearby_village_id`, only where `nearby_village_id` is set) and `ux_nearby_place_village_name_type` (`village_id`, `lower(name)`, `place_type`). They are created by migration V4.
 
 - `population_record` gained `updated_by` (last substantive editor), `reviewed_by`, `reviewed_at` and `review_reason` (last completed review) in migration V3; `verified_by`/`verified_at` describe the currently active approval only. Partial unique indexes: `ux_population_village_year_source` (`village_id`, `reference_year`, `source_id` where `data_status <> 'REJECTED'`) and `ux_population_one_verified_per_year` (`village_id`, `reference_year` where `data_status = 'VERIFIED'`). See ADR 005.
 

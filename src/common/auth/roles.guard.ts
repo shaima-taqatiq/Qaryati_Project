@@ -20,7 +20,7 @@ export class RolesGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
-    // المسارات التي لا تحدد أدوارًا معينة
+    
     // يسمح لها بالمرور بعد فحص JWT بواسطة JwtAuthGuard
     if (!requiredRoles || requiredRoles.length === 0) {
       return true;

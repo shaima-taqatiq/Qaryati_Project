@@ -10,6 +10,8 @@
 
 ---
 
+This contribution narrative retains earlier implementation-stage results and original contributor/branch information. For current dated results, use the [validation evidence index](backend-validation-index.md); do not interpret its older counts as the latest execution.
+
 For the complete endpoint schemas, request/response examples and current evidence, see [Authentication, Users and Verification API reference](authentication-users-verification-api.md) and [OpenAPI 3.0.3](authentication-users-verification.openapi.json).
 
 ## 1. Contribution Overview
@@ -109,18 +111,20 @@ Authentication ensures that only users with valid credentials can access protect
 The authentication process performs the following operations:
 
 1. Receives the user's email address and password.
-2. Removes unnecessary spaces and converts the email to lowercase.
+2. Trims and lowercases the email; the password is preserved unchanged.
 3. Searches for the user in PostgreSQL.
-4. Checks whether the account exists and is enabled.
-5. Verifies the submitted password against the stored Argon2id password hash.
-6. Generates a JWT access token after successful authentication.
-7. Returns the token and selected user information without exposing the password hash.
+4. Performs exactly one Argon2 verification: the stored hash for an existing account (including a disabled account), or a valid precomputed dummy Argon2id hash when no account exists. No dummy password is hashed during the request and no dummy database user is created.
+5. Rejects a missing account, a disabled account or a failed password verification with the same `401 Invalid credentials` response. A dummy verification can never authenticate a missing account. Unexpected lookup/verifier errors remain operational failures handled by the safe exception filter.
+6. Issues a JWT only for an existing, enabled account with a correct password.
+7. The existing Bearer login returns the token and allowlisted user information. The Browser login uses the same credential path, sets an HttpOnly cookie and never returns its JWT in JSON.
 
 Invalid credentials and disabled accounts result in HTTP `401 Unauthorized`.
 
+The shared rate-limit guard and relevant Browser Origin/CSRF checks reject requests before credential verification where applicable. The mitigation equalizes expensive verification work; it does not promise constant HTTP response time. See [the credential-work policy and limitations](login-timing-mitigation.md).
+
 ### 3.3 JWT Authentication
 
-Protected API requests require a Bearer token in the authorization header:
+Existing Bearer API clients authenticate with the following header (the optional default-off browser Cookie flow is documented separately):
 
 ```http
 Authorization: Bearer <jwt-token>
@@ -210,7 +214,7 @@ The service:
 - Normalizes the username and email.
 - Checks for existing usernames and email addresses.
 - Hashes passwords using Argon2id.
-- Creates the user record in PostgreSQL.
+- Creates the user record and a CREATE audit entry in one PostgreSQL transaction. The acting ADMIN ID comes from the authenticated request; audit metadata is restricted to role and enabled status.
 - Returns the created user without exposing the password hash.
 
 Successful creation returns HTTP `201 Created`.
@@ -391,6 +395,7 @@ These values describe the supported action types in the audit model. Not all act
 
 The current implementation records:
 
+- ADMIN-created users (`CREATE`), with role and enabled metadata only.
 - Village name verification decisions.
 - Name origin verification decisions.
 - User role changes.
@@ -497,13 +502,13 @@ Authentication, Users and Verification coverage is located in:
 | Build                                 | Passed                                            | 2026-11-14        |
 | Updated Postman collection via Newman | 76 requests, 248 assertions passed; zero failures | 2026-11-12        |
 
-These are different test layers: 154 is the complete project Jest count, not an individual contribution count. The 27-service-test and 65-project-test totals from the initial implementation are historical. The later 71-request/234-assertion report and the 63-request Desktop report are also historical. Current sanitized API evidence is in [postman-isolated-remediation-results.json](postman-isolated-remediation-results.json), with collection fingerprint and database safety checks.
+These are different test layers: 154 is the complete project Jest count, not an individual contribution count. The 27-service-test and 65-project-test totals from the initial implementation are historical. The later 71-request/234-assertion report and the 63-request Desktop report are also historical. The sanitized API evidence for that earlier stage is in [postman-isolated-remediation-results.json](postman-isolated-remediation-results.json), with collection fingerprint and database safety checks. Use the [validation evidence index](backend-validation-index.md) for later executions.
 
 ### 9.3 Commands and limitations
 
 `npm.cmd run build` builds the project. `npm.cmd test -- --runInBand` runs the complete Jest suite. A single spec path can be appended to run a focused suite.
 
-Service tests use mocked dependencies; the Postman safety suite is offline. The separate Newman run exercised an independent temporary PostgreSQL cluster, including writes and audit checks, and cleaned up that cluster afterward. It did not use the shared project database. No actual rollback-injection test or independent Guards spec has been added. Full team integration and load testing are not proven by these checks.
+Service tests use mocked dependencies; the Postman safety suite is offline. The separate Newman run exercised an independent temporary PostgreSQL cluster, including writes and audit checks, and cleaned up that cluster afterward. It did not use the shared project database. Subsequent security work added production JWT/RBAC guard tests over HTTP and an independent PostgreSQL rollback suite; see the security validation guide for current evidence. Full team integration and load testing are not proven by these checks.
 
 See [the safety and cleanup instructions](postman-test-safety.md) before any write-enabled API run. Never export runtime credentials or tokens.
 
@@ -544,9 +549,9 @@ The current verification workflow supports:
 
 Other record types require additional integration when needed. The global BIGINT-to-Number parser remains unchanged; its large-ID precision limitation is documented in the API reference.
 
-Audit logging currently covers verification decisions and user role/status updates. It does not yet cover every possible application action.
+Audit logging currently covers ADMIN-created users, verification decisions and user role/status updates. It does not yet cover every possible application action.
 
-The audit model includes an optional `request_id` field, but the implemented operations do not currently populate it.
+The existing request context automatically supplies the validated `request_id` for these audited HTTP operations. Background calls require an explicit safe ID for correlation; otherwise the field remains null.
 
 The implementation provides backend security and verification functionality. It does not represent the complete Qaryati platform or the contributions of other team members.
 
@@ -558,7 +563,7 @@ My individual contribution to Qaryati focuses on building secure and maintainabl
 
 The implementation provides JWT authentication, role-based authorization, user administration, controlled verification workflows, and transactional audit logging.
 
-The current local verification passed **154 tests across 18 project Jest suites** and the build. The updated Postman collection passed **76 requests and 248 assertions** against an independent temporary PostgreSQL cluster; see the dated evidence and limitations above.
+The earlier implementation-stage verification recorded **154 tests across 18 project Jest suites** and the build, plus **76 Postman requests and 248 assertions** against an independent temporary PostgreSQL cluster. These historical results remain unchanged; see the [validation evidence index](backend-validation-index.md) for the later, separately executed regressions.
 
 The work is maintained on a dedicated GitHub feature branch, allowing the development history, implementation, and testing evidence to be reviewed independently.
 
@@ -567,3 +572,11 @@ The work is maintained on a dedicated GitHub feature branch, allowing the develo
 **Prepared by:** Diala Samer Mohammad Bakeer  
 **Contribution Area:** Backend Development — Authentication, Authorization, User Management, Verification & Audit Logging  
 **Project:** Qaryati — Palestinian Villages Knowledge Platform
+
+## Backend security follow-up
+
+The dated initial totals above remain historical. Current security checks, dedicated PostgreSQL isolation requirements and login throttling are described in [backend-security-validation.md](backend-security-validation.md).
+
+## TASK 6 authentication transport extension
+
+Existing Bearer Login, role checks, user/verification transactions and audit behavior are retained. Browser Cookie authentication is implemented but disabled by default, with HTTPS, exact trusted Origins and session-bound signed CSRF. See [architecture](authentication-architecture.md), [HTTP contract](authentication-users-verification-api.md), [ADRs 004-006](adr/004-dual-authentication-transports.md) and [actual Phase D evidence](browser-auth-security-evidence.md). The Phase D/E results describe the earlier cookie-authentication stage. The current local implementation additionally uses [registered access sessions](access-session-management.md): logout revokes the current session, logout-all revokes all sessions, and deactivation revokes them atomically with status and Audit. Requests already authorized may finish. There are no refresh tokens; frontend/deployment certification remains unclaimed.

@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-23",
+  "scope": "Approved R32 procedural closure only",
+  "preservedSubmissionCommit": "faff1f17097502f77a07e29449a7979843d793a6",
+  "workbook": "docs/delivery/Qaryati_Traceability.updated-20261123.xlsx",
+  "previousSha256": "2f26a77a7ec93181c595247f06bb1a76c6e659ee12dee56b9e0a67aa00da482e",
+  "updatedSha256": "0c0e0bf62c1497f3f180c0d7eadd3c6182238fcc1ab8cfb37e0690d05ea2c679",
+  "previousVersionPreservedAt": "faff1f1:docs/delivery/Qaryati_Traceability.updated-20261123.xlsx",
+  "changes": [
+    {
+      "sheet": "Traceability",
+      "cell": "H33",
+      "before": ".gitignore; .env.example; docs/local-runtime.md; docs/final-integration-evidence.md — أسرار البيئة والنسخ خارج المستودع؛ مراجعة قائمة التسليم النهائية مطلوبة قبل Git.",
+      "after": ".gitignore; .env.example; docs/delivery/current-file-inventory.md; docs/k6-authenticated-validation.md; docs/k6-authenticated-validation.json — اكتملت مراجعة ملفات التسليم الـ95 عند faff1f1؛ استُبعدت الأسرار والبيانات المحلية والملفات المؤقتة، ونُقّحت أدلة k6 دون تغيير المقاييس. التصديرات الخام المستقبلية لا تُنشر قبل التنقيح."
+    },
+    {
+      "sheet": "Traceability",
+      "cell": "I33",
+      "before": "قيد العمل",
+      "after": "منجز"
+    }
+  ],
+  "validation": {
+    "onlyTwoApprovedCellValuesChanged": true,
+    "cellsCompared": 730,
+    "otherPackagePartsByteIdentical": 17,
+    "formulasAndStylesPreserved": true,
+    "ownershipAndOtherTeamRowsPreserved": true,
+    "sheetNamesAndValidationRulesPreserved": true,
+    "previousChangeRecordUnmodified": true,
+    "applicationCodeChanged": false,
+    "databaseAccessed": false,
+    "testsRerun": false,
+    "gitCommitOrPushPerformed": false
+  }
+}

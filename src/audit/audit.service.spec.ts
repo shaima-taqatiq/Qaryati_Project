@@ -1,12 +1,9 @@
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { EntityManager } from 'typeorm';
 
 import { AuditService } from './audit.service';
-import {
-  AuditAction,
-  AuditLog,
-} from './entities/audit-log.entity';
+import { requestContext } from '../common/context/request-context';
+import { AuditAction, AuditLog } from './entities/audit-log.entity';
 
 describe('AuditService', () => {
   let service: AuditService;
@@ -90,12 +87,66 @@ describe('AuditService', () => {
     });
   });
 
+  it.each([
+    [undefined, 'http-correlation'],
+    ['different-explicit-id', 'http-correlation'],
+    [null, 'http-correlation'],
+  ])(
+    'uses the active request ID even when a caller supplies %s',
+    async (explicit, expected) => {
+      const repository = {
+        create: jest.fn((data) => data),
+        save: jest.fn(async (data) => data),
+      };
+      const manager = {
+        getRepository: jest.fn(() => repository),
+      } as unknown as EntityManager;
+      const result = await requestContext.run(
+        { requestId: 'http-correlation' },
+        () =>
+          service.record(manager, {
+            userId: '1',
+            entityType: 'AppUser',
+            entityId: '2',
+            action: AuditAction.UPDATE,
+            requestId: explicit,
+          }),
+      );
+      expect(result.requestId).toBe(expected);
+      expect(manager.getRepository).toHaveBeenCalledWith(AuditLog);
+      expect(repository.save).toHaveBeenCalledWith(result);
+    },
+  );
+
+  it.each([
+    ['background-job', 'background-job'],
+    ['a'.repeat(65), null],
+    ['unsafe,value', null],
+  ])(
+    'validates explicit non-HTTP request IDs (%#)',
+    async (explicit, expected) => {
+      const repository = {
+        create: (data: unknown) => data,
+        save: async (data: unknown) => data,
+      };
+      const manager = {
+        getRepository: () => repository,
+      } as unknown as EntityManager;
+      const result = await service.record(manager, {
+        userId: '1',
+        entityType: 'AppUser',
+        entityId: '2',
+        action: AuditAction.UPDATE,
+        requestId: explicit,
+      });
+      expect(result.requestId).toBe(expected);
+    },
+  );
+
   it('propagates database errors to the caller', async () => {
     const repository = {
       create: jest.fn().mockReturnValue({}),
-      save: jest.fn().mockRejectedValue(
-        new Error('Database write failed'),
-      ),
+      save: jest.fn().mockRejectedValue(new Error('Database write failed')),
     };
 
     const manager = {
