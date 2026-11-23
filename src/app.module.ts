@@ -6,6 +6,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { CulturalElementModule } from './cultural-element/cultural-element.module';
 import { FacilityModule } from './facility/facility.module';
 import { LandmarkModule } from './landmark/landmark.module';
 import { VillageModule } from './village/village.module';
@@ -61,6 +62,7 @@ import { AddHistoricalEventTimelineIndex1700000000005 } from './database/migrati
       ],
     }),
 
+    CulturalElementModule,
     FacilityModule,
     LandmarkModule,
     VillageModule,

@@ -1,0 +1,1524 @@
+{
+  "startedAt": "2026-11-23T14:03:30.372Z",
+  "database": "cultural_postman_5716c28a94550ed1",
+  "isolation": "fresh private loopback cluster",
+  "collectionSha256": "8a31b0c3af899447ee49b4ea723cea04901aaee239275c32e6e70e8bcbd5cb49",
+  "newmanVersion": "6.2.1",
+  "planned": 99,
+  "requests": [
+    {
+      "name": "Login admin",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Login editor",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Login verifier",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Login viewer",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Read verified fixture",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Read disputed fixture",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Read rejected fixture",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Create as editor",
+      "method": "POST",
+      "status": 201,
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Create as admin",
+      "method": "POST",
+      "status": 201,
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "List as admin",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "List as editor",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "List as verifier",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "List as viewer",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Pending detail as admin",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Pending detail as editor",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Pending detail as verifier",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Hidden detail disputed",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Hidden detail rejected",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Hidden detail created_id",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Filter CRAFT",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Filter FOOD",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Filter AGRICULTURAL_PRACTICE",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Filter OTHER",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Status PENDING",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Viewer status PENDING",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Status VERIFIED",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Viewer status VERIFIED",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Status DISPUTED",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Viewer status DISPUTED",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Status REJECTED",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Viewer status REJECTED",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Combined filters",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Name ascending with tied names",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Name descending",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "ID descending second page",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Creation time ascending",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Past final page",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Anonymous GET collection",
+      "method": "GET",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "invalid GET collection",
+      "method": "GET",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Anonymous GET detail",
+      "method": "GET",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "invalid GET detail",
+      "method": "GET",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Anonymous POST collection",
+      "method": "POST",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "invalid POST collection",
+      "method": "POST",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "verifier POST collection",
+      "method": "POST",
+      "status": 403,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Structured FORBIDDEN",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "viewer POST collection",
+      "method": "POST",
+      "status": 403,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Structured FORBIDDEN",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Anonymous PUT detail",
+      "method": "PUT",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "invalid PUT detail",
+      "method": "PUT",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "verifier PUT detail",
+      "method": "PUT",
+      "status": 403,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Structured FORBIDDEN",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "viewer PUT detail",
+      "method": "PUT",
+      "status": 403,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Structured FORBIDDEN",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Anonymous DELETE detail",
+      "method": "DELETE",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "invalid DELETE detail",
+      "method": "DELETE",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "editor DELETE detail",
+      "method": "DELETE",
+      "status": 403,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Structured FORBIDDEN",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "verifier DELETE detail",
+      "method": "DELETE",
+      "status": 403,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Structured FORBIDDEN",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "viewer DELETE detail",
+      "method": "DELETE",
+      "status": 403,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true
+        },
+        {
+          "name": "Structured FORBIDDEN",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Wrong village GET",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Wrong village PUT",
+      "method": "PUT",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Wrong village DELETE",
+      "method": "DELETE",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Missing GET element",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Missing GET village",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Missing POST village",
+      "method": "POST",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Missing PUT element",
+      "method": "PUT",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Missing DELETE element",
+      "method": "DELETE",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject POST missing category",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject POST missing name",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject POST missing source",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject POST invalid category",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject POST blank name",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject POST long name",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject POST NUL",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject POST status field",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject POST unsafe source",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject PUT missing version",
+      "method": "PUT",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject PUT negative version",
+      "method": "PUT",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Reject PUT server field",
+      "method": "PUT",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid list category=BAD",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid list dataStatus=BAD",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid list page=0",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid list size=101",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid list sort=description,asc",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid list extra=x",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid GET /villages/{{village}}/cultural-elements/9007199254740992",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid POST /villages/0/cultural-elements",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid PUT /villages/{{village}}/cultural-elements/abc",
+      "method": "PUT",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid DELETE /villages/{{village}}/cultural-elements/{{created_id}}",
+      "method": "DELETE",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Invalid DELETE /villages/{{village}}/cultural-elements/{{created_id}}?version=-1",
+      "method": "DELETE",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Missing Source POST",
+      "method": "POST",
+      "status": 422,
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Structured BUSINESS_RULE_VIOLATION",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Missing Source PUT",
+      "method": "PUT",
+      "status": 422,
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Structured BUSINESS_RULE_VIOLATION",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Update created element",
+      "method": "PUT",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Update verified fixture",
+      "method": "PUT",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Update disputed fixture",
+      "method": "PUT",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Update rejected fixture",
+      "method": "PUT",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Viewer loses detail after reset",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Viewer loses list visibility after reset",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Stale replacement",
+      "method": "PUT",
+      "status": 409,
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true
+        },
+        {
+          "name": "Structured CONFLICT",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Stale deletion",
+      "method": "DELETE",
+      "status": 409,
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true
+        },
+        {
+          "name": "Structured CONFLICT",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Read intact updated element",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Delete current version",
+      "method": "DELETE",
+      "status": 204,
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Read deleted element",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Repeat deletion",
+      "method": "DELETE",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "failures": [],
+  "cleanup": {
+    "applicationStopped": true,
+    "databaseRemoved": true,
+    "clusterRemoved": true
+  },
+  "passed": true,
+  "dryRunRequests": 0,
+  "postgresVersion": "16.16",
+  "migrations": [
+    "CreateTables1700000000000",
+    "SeedGovernorates1700000000001"
+  ],
+  "requestCount": 99,
+  "passedAssertions": 198,
+  "failedAssertions": 0,
+  "databaseChecks": {
+    "persistedElements": 5,
+    "deletedElementAbsent": true,
+    "foreignFixtureUnchanged": true,
+    "auditRows": 7,
+    "actions": {
+      "CREATE": 2,
+      "UPDATE": 4,
+      "DELETE": 1
+    },
+    "actorsRequestIdsAndSnapshotsMatched": true
+  },
+  "finishedAt": "2026-11-23T14:03:42.633Z"
+}

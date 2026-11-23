@@ -1,0 +1,4349 @@
+{
+  "info": {
+    "name": "Qaryati - Cultural Elements",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run in order with test/live/cultural-element-postman.cjs --isolated. Runner provisions and removes a dedicated cluster. The example environment skips all traffic. Credentials and runtime tokens must remain private."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.variables.get('base_url');",
+          "if (!/^http:\\/\\/127\\.0\\.0\\.1:\\d+\\/api\\/v1$/.test(base) || base !== pm.variables.get('isolated_test_base_url') || pm.variables.get('allow_test_writes') !== 'true' || pm.variables.get('test_environment') !== 'isolated-disposable') {",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authenticate disposable users",
+      "item": [
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('ADMIN');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('admin_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login editor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{editor_email}}\",\n  \"password\": \"{{editor_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('EDITOR');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('editor_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login verifier",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{verifier_email}}\",\n  \"password\": \"{{verifier_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VERIFIER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('verifier_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login viewer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{viewer_email}}\",\n  \"password\": \"{{viewer_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VIEWER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('viewer_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Visibility and creation",
+      "item": [
+        {
+          "name": "Read verified fixture",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{verified}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','sourceId','dataStatus','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','version');",
+                  "  for (const k of ['id','villageId','sourceId','createdBy']) pm.expect(Number.isSafeInteger(b[k]) && b[k]>0,k).to.be.true; pm.expect(Number.isSafeInteger(b.version) && b.version>=0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({id:Number(pm.variables.get('verified')),dataStatus:'VERIFIED',verifiedBy:Number(pm.variables.get('verifier_id'))});",
+                  "  pm.expect(new Date(b.verifiedAt).toISOString()).to.equal(b.verifiedAt);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read disputed fixture",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{disputed}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','sourceId','dataStatus','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','version');",
+                  "  for (const k of ['id','villageId','sourceId','createdBy']) pm.expect(Number.isSafeInteger(b[k]) && b[k]>0,k).to.be.true; pm.expect(Number.isSafeInteger(b.version) && b.version>=0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({id:Number(pm.variables.get('disputed')),dataStatus:'DISPUTED',verifiedBy:Number(pm.variables.get('verifier_id'))});",
+                  "  pm.expect(new Date(b.verifiedAt).toISOString()).to.equal(b.verifiedAt);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read rejected fixture",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{rejected}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','sourceId','dataStatus','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','version');",
+                  "  for (const k of ['id','villageId','sourceId','createdBy']) pm.expect(Number.isSafeInteger(b[k]) && b[k]>0,k).to.be.true; pm.expect(Number.isSafeInteger(b.version) && b.version>=0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({id:Number(pm.variables.get('rejected')),dataStatus:'REJECTED',verifiedBy:Number(pm.variables.get('verifier_id'))});",
+                  "  pm.expect(new Date(b.verifiedAt).toISOString()).to.equal(b.verifiedAt);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create as editor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-editor"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','sourceId','dataStatus','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','version');",
+                  "  for (const k of ['id','villageId','sourceId','createdBy']) pm.expect(Number.isSafeInteger(b[k]) && b[k]>0,k).to.be.true; pm.expect(Number.isSafeInteger(b.version) && b.version>=0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),sourceId:Number(pm.variables.get('source')),createdBy:Number(pm.variables.get('editor_id')),verifiedAt:null,verifiedBy:null,version:1,dataStatus:'PENDING',name:'Alpha',category:'AGRICULTURAL_PRACTICE',description:\"Terrace farming\"});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/villages/'+b.villageId+'/cultural-elements/'+b.id);",
+                  "  pm.variables.set('created_id',b.id);",
+                  "  pm.variables.set('version',b.version);",
+                  "  pm.variables.set('current',JSON.stringify(b));",
+                  "  pm.variables.set('initial_version',b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create as admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-admin"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Zen\",\n  \"sourceId\": {{source}},\n  \"description\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','sourceId','dataStatus','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','version');",
+                  "  for (const k of ['id','villageId','sourceId','createdBy']) pm.expect(Number.isSafeInteger(b[k]) && b[k]>0,k).to.be.true; pm.expect(Number.isSafeInteger(b.version) && b.version>=0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),sourceId:Number(pm.variables.get('source')),createdBy:Number(pm.variables.get('admin_id')),verifiedAt:null,verifiedBy:null,version:1,dataStatus:'PENDING',name:'Zen',category:'OTHER',description:null});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/villages/'+b.villageId+'/cultural-elements/'+b.id);",
+                  "  pm.variables.set('second_id',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":5,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"verified\",\"disputed\",\"rejected\",\"created_id\",\"second_id\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List as editor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":5,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"verified\",\"disputed\",\"rejected\",\"created_id\",\"second_id\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List as verifier",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":5,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"verified\",\"disputed\",\"rejected\",\"created_id\",\"second_id\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List as viewer",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"verified\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pending detail as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pending detail as editor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pending detail as verifier",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hidden detail disputed",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{disputed}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hidden detail rejected",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{rejected}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hidden detail created_id",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Filters and pagination",
+      "item": [
+        {
+          "name": "Filter CRAFT",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?category=CRAFT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"verified\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter FOOD",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?category=FOOD",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"disputed\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter AGRICULTURAL_PRACTICE",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?category=AGRICULTURAL_PRACTICE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"created_id\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter OTHER",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?category=OTHER",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":2,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"rejected\",\"second_id\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Status PENDING",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?dataStatus=PENDING",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":2,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"created_id\",\"second_id\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer status PENDING",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?dataStatus=PENDING",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":0,\"totalPages\":0});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Status VERIFIED",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?dataStatus=VERIFIED",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"verified\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer status VERIFIED",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?dataStatus=VERIFIED",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"verified\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Status DISPUTED",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?dataStatus=DISPUTED",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"disputed\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer status DISPUTED",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?dataStatus=DISPUTED",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":0,\"totalPages\":0});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Status REJECTED",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?dataStatus=REJECTED",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"rejected\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer status REJECTED",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?dataStatus=REJECTED",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":0,\"totalPages\":0});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Combined filters",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?category=OTHER&dataStatus=REJECTED",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"rejected\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Name ascending with tied names",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?sort=name,asc&size=2&page=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":2,\"totalElements\":5,\"totalPages\":3});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"verified\",\"created_id\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Name descending",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?sort=name,desc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":5,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"second_id\",\"rejected\",\"disputed\",\"verified\",\"created_id\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID descending second page",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?sort=id,desc&size=2&page=2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":2,\"size\":2,\"totalElements\":5,\"totalPages\":3});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"rejected\",\"disputed\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Creation time ascending",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?sort=createdAt,asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":5,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"verified\",\"disputed\",\"rejected\",\"created_id\",\"second_id\"].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Past final page",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?page=2&size=100",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":2,\"size\":100,\"totalElements\":5,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication and ownership",
+      "item": [
+        {
+          "name": "Anonymous GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}?version={{version}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "editor DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong village GET",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{other_village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong village PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{other_village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong village DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{other_village}}/cultural-elements/{{created_id}}?version=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing GET element",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/9007199254740991",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing GET village",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/9007199254740991/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing POST village",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/9007199254740991/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing PUT element",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/9007199254740991",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing DELETE element",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/9007199254740991?version=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation",
+      "item": [
+        {
+          "name": "Reject POST missing category",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"a\",\n  \"sourceId\": {{source}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST missing name",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"FOOD\",\n  \"sourceId\": {{source}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST missing source",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"FOOD\",\n  \"name\": \"a\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST invalid category",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"BAD\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST blank name",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"   \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST long name",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST NUL",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"a\\u0000b\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST status field",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\",\n  \"dataStatus\": \"VERIFIED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST unsafe source",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": 9007199254740992,\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT missing version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT negative version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT server field",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{version}},\n  \"createdBy\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid list category=BAD",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?category=BAD",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid list dataStatus=BAD",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?dataStatus=BAD",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid list page=0",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?page=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid list size=101",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?size=101",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid list sort=description,asc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?sort=description,asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid list extra=x",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements?extra=x",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid GET /villages/{{village}}/cultural-elements/9007199254740992",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/9007199254740992",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid POST /villages/0/cultural-elements",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/0/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": {{source}},\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid PUT /villages/{{village}}/cultural-elements/abc",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/abc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid DELETE /villages/{{village}}/cultural-elements/{{created_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid DELETE /villages/{{village}}/cultural-elements/{{created_id}}?version=-1",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}?version=-1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing Source POST",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"AGRICULTURAL_PRACTICE\",\n  \"name\": \"  Alpha  \",\n  \"sourceId\": 9007199254740991,\n  \"description\": \"Terrace farming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Structured BUSINESS_RULE_VIOLATION', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:422,code:'BUSINESS_RULE_VIOLATION'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing Source PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": 9007199254740991,\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Structured BUSINESS_RULE_VIOLATION', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:422,code:'BUSINESS_RULE_VIOLATION'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Replace and delete",
+      "item": [
+        {
+          "name": "Update created element",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "replace"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','sourceId','dataStatus','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','version');",
+                  "  for (const k of ['id','villageId','sourceId','createdBy']) pm.expect(Number.isSafeInteger(b[k]) && b[k]>0,k).to.be.true; pm.expect(Number.isSafeInteger(b.version) && b.version>=0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  const old=JSON.parse(pm.variables.get('current'));",
+                  "  pm.expect(b).to.deep.equal({...old,category:'OTHER',name:'Updated',sourceId:Number(pm.variables.get('second_source')),version:old.version+1,description:null,updatedAt:b.updatedAt});",
+                  "  pm.variables.set('version',b.version); pm.variables.set('current',JSON.stringify(b));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update verified fixture",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{verified}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "replace-verified"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','sourceId','dataStatus','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','version');",
+                  "  for (const k of ['id','villageId','sourceId','createdBy']) pm.expect(Number.isSafeInteger(b[k]) && b[k]>0,k).to.be.true; pm.expect(Number.isSafeInteger(b.version) && b.version>=0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({id:Number(pm.variables.get('verified')),version:1,dataStatus:'PENDING',verifiedBy:null,description:null});",
+                  "  pm.expect(b.verifiedAt).to.equal(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update disputed fixture",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{disputed}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "replace-disputed"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','sourceId','dataStatus','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','version');",
+                  "  for (const k of ['id','villageId','sourceId','createdBy']) pm.expect(Number.isSafeInteger(b[k]) && b[k]>0,k).to.be.true; pm.expect(Number.isSafeInteger(b.version) && b.version>=0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({id:Number(pm.variables.get('disputed')),version:1,dataStatus:'DISPUTED',verifiedBy:Number(pm.variables.get('verifier_id')),description:null});",
+                  "  pm.expect(new Date(b.verifiedAt).toISOString()).to.equal(b.verifiedAt);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update rejected fixture",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{rejected}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "replace-rejected"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','sourceId','dataStatus','createdBy','createdAt','updatedAt','verifiedBy','verifiedAt','version');",
+                  "  for (const k of ['id','villageId','sourceId','createdBy']) pm.expect(Number.isSafeInteger(b[k]) && b[k]>0,k).to.be.true; pm.expect(Number.isSafeInteger(b.version) && b.version>=0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({id:Number(pm.variables.get('rejected')),version:1,dataStatus:'REJECTED',verifiedBy:Number(pm.variables.get('verifier_id')),description:null});",
+                  "  pm.expect(new Date(b.verifiedAt).toISOString()).to.equal(b.verifiedAt);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer loses detail after reset",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{verified}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Viewer loses list visibility after reset",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalPages','totalElements');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":0,\"totalPages\":0});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get(k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale replacement",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Updated\",\n  \"sourceId\": {{second_source}},\n  \"version\": {{initial_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Structured CONFLICT', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409,code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale deletion",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}?version={{initial_version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Structured CONFLICT', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409,code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read intact updated element",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete current version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "delete"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "pm.test('Response contract', () => {",
+                  "  pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read deleted element",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repeat deletion",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/cultural-elements/{{created_id}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
