@@ -1,0 +1,3684 @@
+{
+  "info": {
+    "name": "Qaryati - Source Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run in order using test/live/source-postman.cjs. Requires an empty, verified disposable database. The example environment skips all requests. Runtime tokens and source snapshots are local to the run."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.variables.get('base_url');",
+          "if (!/^http:\\/\\/127\\.0\\.0\\.1:\\d+\\/api\\/v1$/.test(base) || base !== pm.variables.get('isolated_test_base_url') || pm.variables.get('allow_test_writes') !== 'true' || pm.variables.get('test_environment') !== 'isolated-disposable') {",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authenticate disposable users",
+      "item": [
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('ADMIN');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('admin_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login editor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{editor_email}}\",\n  \"password\": \"{{editor_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('EDITOR');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('editor_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login verifier",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{verifier_email}}\",\n  \"password\": \"{{verifier_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VERIFIER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('verifier_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login viewer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{viewer_email}}\",\n  \"password\": \"{{viewer_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VIEWER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('viewer_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Create and persist",
+      "item": [
+        {
+          "name": "Empty database page",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal({page:1,size:20,totalElements:0,totalPages:0,content:[]});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create BOOK",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"  Archive  \",\n  \"sourceType\": \"BOOK\",\n  \"author\": \"Archivist\",\n  \"publisher\": \"Village Press\",\n  \"publicationYear\": 1000,\n  \"url\": \"https://example.test/book\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','title','sourceType','author','publisher','publicationYear','url','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id > 0).to.be.true;",
+                  "  pm.expect(Number.isSafeInteger(b.version) && b.version >= 0).to.be.true;",
+                  "  for (const key of ['createdAt','updatedAt']) pm.expect(new Date(b[key]).toISOString()).to.equal(b[key]);",
+                  "  pm.expect(b).to.include({\"title\":\"Archive\",\"sourceType\":\"BOOK\",\"author\":\"Archivist\",\"publisher\":\"Village Press\",\"publicationYear\":1000,\"url\":\"https://example.test/book\"});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/sources/'+b.id);",
+                  "  pm.variables.set('id_BOOK',b.id);",
+                  "  pm.variables.set('source_id',b.id);",
+                  "  pm.variables.set('current', JSON.stringify(b));",
+                  "  pm.variables.set('current_version', b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create CENSUS",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"  Archive  \",\n  \"sourceType\": \"CENSUS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','title','sourceType','author','publisher','publicationYear','url','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id > 0).to.be.true;",
+                  "  pm.expect(Number.isSafeInteger(b.version) && b.version >= 0).to.be.true;",
+                  "  for (const key of ['createdAt','updatedAt']) pm.expect(new Date(b[key]).toISOString()).to.equal(b[key]);",
+                  "  pm.expect(b).to.include({\"title\":\"Archive\",\"sourceType\":\"CENSUS\",\"author\":null,\"publisher\":null,\"publicationYear\":null,\"url\":null});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/sources/'+b.id);",
+                  "  pm.variables.set('id_CENSUS',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create ARTICLE",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"  Title 2  \",\n  \"sourceType\": \"ARTICLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','title','sourceType','author','publisher','publicationYear','url','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id > 0).to.be.true;",
+                  "  pm.expect(Number.isSafeInteger(b.version) && b.version >= 0).to.be.true;",
+                  "  for (const key of ['createdAt','updatedAt']) pm.expect(new Date(b[key]).toISOString()).to.equal(b[key]);",
+                  "  pm.expect(b).to.include({\"title\":\"Title 2\",\"sourceType\":\"ARTICLE\",\"author\":null,\"publisher\":null,\"publicationYear\":null,\"url\":null});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/sources/'+b.id);",
+                  "  pm.variables.set('id_ARTICLE',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create WEBSITE",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"  Title 3  \",\n  \"sourceType\": \"WEBSITE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','title','sourceType','author','publisher','publicationYear','url','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id > 0).to.be.true;",
+                  "  pm.expect(Number.isSafeInteger(b.version) && b.version >= 0).to.be.true;",
+                  "  for (const key of ['createdAt','updatedAt']) pm.expect(new Date(b[key]).toISOString()).to.equal(b[key]);",
+                  "  pm.expect(b).to.include({\"title\":\"Title 3\",\"sourceType\":\"WEBSITE\",\"author\":null,\"publisher\":null,\"publicationYear\":null,\"url\":null});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/sources/'+b.id);",
+                  "  pm.variables.set('id_WEBSITE',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create ORAL",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"  Title 4  \",\n  \"sourceType\": \"ORAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','title','sourceType','author','publisher','publicationYear','url','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id > 0).to.be.true;",
+                  "  pm.expect(Number.isSafeInteger(b.version) && b.version >= 0).to.be.true;",
+                  "  for (const key of ['createdAt','updatedAt']) pm.expect(new Date(b[key]).toISOString()).to.equal(b[key]);",
+                  "  pm.expect(b).to.include({\"title\":\"Title 4\",\"sourceType\":\"ORAL\",\"author\":null,\"publisher\":null,\"publicationYear\":null,\"url\":null});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/sources/'+b.id);",
+                  "  pm.variables.set('id_ORAL',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create OTHER",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"  Title 5  \",\n  \"sourceType\": \"OTHER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','title','sourceType','author','publisher','publicationYear','url','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id > 0).to.be.true;",
+                  "  pm.expect(Number.isSafeInteger(b.version) && b.version >= 0).to.be.true;",
+                  "  for (const key of ['createdAt','updatedAt']) pm.expect(new Date(b[key]).toISOString()).to.equal(b[key]);",
+                  "  pm.expect(b).to.include({\"title\":\"Title 5\",\"sourceType\":\"OTHER\",\"author\":null,\"publisher\":null,\"publicationYear\":null,\"url\":null});",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/sources/'+b.id);",
+                  "  pm.variables.set('id_OTHER',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Read and paginate",
+      "item": [
+        {
+          "name": "Detail as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Default list as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({page:1,size:20,totalElements:6,totalPages:1});",
+                  "  pm.expect(b.content.map(s=>s.id)).to.deep.equal([\"BOOK\",\"CENSUS\",\"ARTICLE\",\"WEBSITE\",\"ORAL\",\"OTHER\"].map(t=>Number(pm.variables.get('id_'+t))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as editor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Default list as editor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({page:1,size:20,totalElements:6,totalPages:1});",
+                  "  pm.expect(b.content.map(s=>s.id)).to.deep.equal([\"BOOK\",\"CENSUS\",\"ARTICLE\",\"WEBSITE\",\"ORAL\",\"OTHER\"].map(t=>Number(pm.variables.get('id_'+t))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as verifier",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Default list as verifier",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({page:1,size:20,totalElements:6,totalPages:1});",
+                  "  pm.expect(b.content.map(s=>s.id)).to.deep.equal([\"BOOK\",\"CENSUS\",\"ARTICLE\",\"WEBSITE\",\"ORAL\",\"OTHER\"].map(t=>Number(pm.variables.get('id_'+t))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as viewer",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Default list as viewer",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({page:1,size:20,totalElements:6,totalPages:1});",
+                  "  pm.expect(b.content.map(s=>s.id)).to.deep.equal([\"BOOK\",\"CENSUS\",\"ARTICLE\",\"WEBSITE\",\"ORAL\",\"OTHER\"].map(t=>Number(pm.variables.get('id_'+t))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter BOOK",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sourceType=BOOK",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({totalElements:1,totalPages:1});",
+                  "  pm.expect(b.content).to.have.length(1);",
+                  "  pm.expect(b.content[0]).to.include({sourceType:'BOOK',id:Number(pm.variables.get('id_BOOK'))});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter CENSUS",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sourceType=CENSUS",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({totalElements:1,totalPages:1});",
+                  "  pm.expect(b.content).to.have.length(1);",
+                  "  pm.expect(b.content[0]).to.include({sourceType:'CENSUS',id:Number(pm.variables.get('id_CENSUS'))});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter ARTICLE",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sourceType=ARTICLE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({totalElements:1,totalPages:1});",
+                  "  pm.expect(b.content).to.have.length(1);",
+                  "  pm.expect(b.content[0]).to.include({sourceType:'ARTICLE',id:Number(pm.variables.get('id_ARTICLE'))});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter WEBSITE",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sourceType=WEBSITE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({totalElements:1,totalPages:1});",
+                  "  pm.expect(b.content).to.have.length(1);",
+                  "  pm.expect(b.content[0]).to.include({sourceType:'WEBSITE',id:Number(pm.variables.get('id_WEBSITE'))});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter ORAL",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sourceType=ORAL",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({totalElements:1,totalPages:1});",
+                  "  pm.expect(b.content).to.have.length(1);",
+                  "  pm.expect(b.content[0]).to.include({sourceType:'ORAL',id:Number(pm.variables.get('id_ORAL'))});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter OTHER",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sourceType=OTHER",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({totalElements:1,totalPages:1});",
+                  "  pm.expect(b.content).to.have.length(1);",
+                  "  pm.expect(b.content[0]).to.include({sourceType:'OTHER',id:Number(pm.variables.get('id_OTHER'))});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tied title ascending",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sort=title&page=1&size=2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":2,\"totalElements\":6,\"totalPages\":3});",
+                  "  pm.expect(b.content.map(s=>s.id)).to.deep.equal([\"BOOK\",\"CENSUS\"].map(t=>Number(pm.variables.get('id_'+t))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second descending page",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sort=id,desc&page=2&size=2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({\"page\":2,\"size\":2,\"totalElements\":6,\"totalPages\":3});",
+                  "  pm.expect(b.content.map(s=>s.id)).to.deep.equal([\"WEBSITE\",\"ARTICLE\"].map(t=>Number(pm.variables.get('id_'+t))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publication year descending",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sort=publicationYear,desc&page=3&size=2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({\"page\":3,\"size\":2,\"totalElements\":6,\"totalPages\":3});",
+                  "  pm.expect(b.content.map(s=>s.id)).to.deep.equal([\"OTHER\",\"BOOK\"].map(t=>Number(pm.variables.get('id_'+t))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Past last page",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?size=100&page=2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({\"page\":2,\"size\":100,\"totalElements\":6,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(s=>s.id)).to.deep.equal([].map(t=>Number(pm.variables.get('id_'+t))));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Replace and verify persistence",
+      "item": [
+        {
+          "name": "Replace and clear optional metadata",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated source\",\n  \"sourceType\": \"OTHER\",\n  \"version\": {{current_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','title','sourceType','author','publisher','publicationYear','url','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id > 0).to.be.true;",
+                  "  pm.expect(Number.isSafeInteger(b.version) && b.version >= 0).to.be.true;",
+                  "  for (const key of ['createdAt','updatedAt']) pm.expect(new Date(b[key]).toISOString()).to.equal(b[key]);",
+                  "  const old = JSON.parse(pm.variables.get('current'));",
+                  "  pm.expect(b).to.include({id:old.id,createdAt:old.createdAt,title:'Updated source',sourceType:'OTHER',author:null,publisher:null,url:null,publicationYear:null,version:old.version+1});",
+                  "  pm.variables.set('current', JSON.stringify(b));",
+                  "  pm.variables.set('current_version', b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Identical replacement increments version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated source\",\n  \"sourceType\": \"OTHER\",\n  \"version\": {{current_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','title','sourceType','author','publisher','publicationYear','url','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id > 0).to.be.true;",
+                  "  pm.expect(Number.isSafeInteger(b.version) && b.version >= 0).to.be.true;",
+                  "  for (const key of ['createdAt','updatedAt']) pm.expect(new Date(b[key]).toISOString()).to.equal(b[key]);",
+                  "  const old = JSON.parse(pm.variables.get('current'));",
+                  "  pm.expect(b).to.include({id:old.id,createdAt:old.createdAt,title:'Updated source',sourceType:'OTHER',author:null,publisher:null,url:null,publicationYear:null,version:old.version+1});",
+                  "  pm.variables.set('current', JSON.stringify(b));",
+                  "  pm.variables.set('current_version', b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale replacement",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Must not persist\",\n  \"sourceType\": \"OTHER\",\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Structured CONFLICT', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409, code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read back after stale PUT",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty exact filter",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sourceType=BOOK",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal({page:1,size:20,totalElements:0,totalPages:0,content:[]});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication and role denial",
+      "item": [
+        {
+          "name": "Anonymous GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401, code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401, code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401, code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401, code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401, code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401, code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403, code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403, code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated source\",\n  \"sourceType\": \"OTHER\",\n  \"version\": {{current_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401, code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated source\",\n  \"sourceType\": \"OTHER\",\n  \"version\": {{current_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401, code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated source\",\n  \"sourceType\": \"OTHER\",\n  \"version\": {{current_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403, code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated source\",\n  \"sourceType\": \"OTHER\",\n  \"version\": {{current_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403, code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation and missing resources",
+      "item": [
+        {
+          "name": "Reject page=0",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?page=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject size=101",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?size=101",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject sourceType=BAD",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sourceType=BAD",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject sort=author",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sort=author",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject sort=id,up",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sort=id,up",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject sort=id,asc,extra",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?sort=id,asc,extra",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject unknown=1",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources?unknown=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid ID 0",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid ID -1",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/-1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid ID 1.5",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/1.5",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid ID abc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/abc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid ID 9007199254740992",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/9007199254740992",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST missing fields",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST blank title",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"  \",\n  \"sourceType\": \"BOOK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST long title",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"sourceType\": \"BOOK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST bad type",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"book\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST long author",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"author\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST long publisher",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"publisher\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST early year",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"publicationYear\": 999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST late year",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"publicationYear\": 2101\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST string year",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"publicationYear\": \"2000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST bad URL",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"url\": \"ftp://example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST long URL",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"url\": \"https://example.test/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST server field",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"createdBy\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT missing version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT negative version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"version\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT unsafe version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"version\": 9007199254740992\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT string version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\",\n  \"version\": \"0\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT missing title",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceType\": \"BOOK\",\n  \"version\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT unknown field",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated source\",\n  \"sourceType\": \"OTHER\",\n  \"version\": {{current_version}},\n  \"id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oversized request ID POST",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/sources",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Denied\",\n  \"sourceType\": \"BOOK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oversized request ID PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated source\",\n  \"sourceType\": \"OTHER\",\n  \"version\": {{current_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400, code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing source GET",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/9007199254740991",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404, code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing source PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/sources/9007199254740991",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated source\",\n  \"sourceType\": \"OTHER\",\n  \"version\": {{current_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404, code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Final persisted source",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sources/{{source_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
