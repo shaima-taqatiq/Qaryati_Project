@@ -1,3 +1,4 @@
+import { migrationsOnStartup } from './database/migration-startup';
 import { AddAuditRequestIdIndex1700000000003 } from './database/migrations/1700000000003-AddAuditRequestIdIndex';
 import { AccessSession } from './auth/sessions/entities/access-session.entity';
 import { CreateAccessSessions1700000000002 } from './database/migrations/1700000000002-CreateAccessSessions';
@@ -35,7 +36,7 @@ import { AddHistoricalEventTimelineIndex1700000000005 } from './database/migrati
     }),
 
     TypeOrmModule.forRoot({
-      migrationsRun: true,
+      migrationsRun: migrationsOnStartup(process.env.DB_RUN_MIGRATIONS),
       type: 'postgres',
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT),

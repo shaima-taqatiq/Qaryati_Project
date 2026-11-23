@@ -59,7 +59,11 @@ async function bootstrap() {
 
   setupSwaggerUi(app);
 
-  await app.listen(process.env.PORT ?? 3000);
+  const host = process.env.APP_HOST;
+  if (host !== undefined && !['127.0.0.1', '::1'].includes(host))
+    throw new Error('APP_HOST, when supplied, must be loopback');
+  if (host) await app.listen(process.env.PORT ?? 3000, host);
+  else await app.listen(process.env.PORT ?? 3000);
 }
 
 void bootstrap();

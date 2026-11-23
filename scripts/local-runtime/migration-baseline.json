@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "sourceCommit": "f097ff9d5cf1bc1a765b08f7e382f2590e8a9b23",
+  "canonicalization": "UTF-8 with CRLF normalized to LF; no other normalization",
+  "registration": [
+    "CreateTables1700000000000",
+    "SeedGovernorates1700000000001",
+    "AddPopulationReviewColumns1700000000002",
+    "AddGeographyIndexesAndVersion1700000000003",
+    "AddHistoryUpdatedBy1700000000004",
+    "AddHistoricalEventTimelineIndex1700000000005",
+    "CreateAccessSessions1700000000002",
+    "AddAuditRequestIdIndex1700000000003"
+  ],
+  "entries": [
+    {
+      "file": "src/database/migrations/1700000000000-CreateTables.ts",
+      "sha256": "2882c0e6214d27f6f09a52682297d5a1a182952fcc6bc433e154e9904b290da2"
+    },
+    {
+      "file": "src/database/migrations/1700000000001-SeedGovernorates.ts",
+      "sha256": "60889407f8be206ec79b9d9262744828ff260c9e79f2f03845a8545886a703a5"
+    },
+    {
+      "file": "src/database/migrations/1700000000002-AddPopulationReviewColumns.ts",
+      "sha256": "3763f8181336be011f3f493b2622c9ad0679f98a96186863b57427b11eb272a4"
+    },
+    {
+      "file": "src/database/migrations/1700000000002-CreateAccessSessions.ts",
+      "sha256": "76a701b1c76c690f688c287ec285bc86fc4006af7ff577e9232bf0b980530b98"
+    },
+    {
+      "file": "src/database/migrations/1700000000003-AddAuditRequestIdIndex.ts",
+      "sha256": "1f1e0110b579551e9d04a9a2316b3a112b15538bb69fdc6a78bac71c39d999c2"
+    },
+    {
+      "file": "src/database/migrations/1700000000003-AddGeographyIndexesAndVersion.ts",
+      "sha256": "dad55a3c8afb598aacef3fdbda5f92b13843cd53ddb31ba8608e4eaf84664f84"
+    },
+    {
+      "file": "src/database/migrations/1700000000004-AddHistoryUpdatedBy.ts",
+      "sha256": "03e0798903d70b6d33d6f8a3e3b9fff1053301b138006db0c684d7b84fcac8ab"
+    },
+    {
+      "file": "src/database/migrations/1700000000005-AddHistoricalEventTimelineIndex.ts",
+      "sha256": "0a416511ea76575a33ababc9790b11615001d02b7feca660a4b21cfce4f56220"
+    },
+    {
+      "file": "src/database/migrations/sql/V1__create_tables.sql",
+      "sha256": "1fcd75aee9194ccb7efba7cfd1a3432f67e884bef3287ce100f029d32033e15c"
+    },
+    {
+      "file": "src/database/migrations/sql/V2__seed_governorates.sql",
+      "sha256": "667a8f0e26400fd8f94812cd904cca3ab6c5c23f4ff55d3b7dac5355a2c9fada"
+    },
+    {
+      "file": "src/database/migrations/sql/V3__population_review_columns.sql",
+      "sha256": "c160e7966aa3f876de86819c094ffded47588100aba4fbc3798fa43a080004e2"
+    },
+    {
+      "file": "src/database/migrations/sql/V4__geography_indexes_and_version.sql",
+      "sha256": "1d2e211e55cc456bef6be66a0e364cb4fc8b98688230d8d80b757a5edf39cdea"
+    },
+    {
+      "file": "src/database/migrations/sql/V5__history_updated_by.sql",
+      "sha256": "56961a84ef8efbd041a57b2463f759e3f8a0d9a02ef0a27cb7288ccbf514d6b3"
+    },
+    {
+      "file": "src/database/migrations/sql/V6__historical_event_timeline_index.sql",
+      "sha256": "236ef8a937d7062ddaa464c448a55f5a5b0efac1cc580f692fd772741c0780a8"
+    }
+  ]
+}

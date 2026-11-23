@@ -23,7 +23,17 @@
     "test:postman": "npm run build && node scripts/run-postman-regression.cjs",
     "validate:openapi": "node scripts/validate-openapi.cjs",
     "test:chrome:opt-in": "node scripts/run-chrome-security.cjs",
-    "benchmark:auth:opt-in": "node scripts/run-auth-performance.cjs"
+    "benchmark:auth:opt-in": "node scripts/run-auth-performance.cjs",
+    "local:preflight:source": "node scripts/local-runtime/cli.cjs preflight-source",
+    "local:init": "node scripts/local-runtime/cli.cjs init",
+    "local:preflight": "node scripts/local-runtime/cli.cjs preflight",
+    "local:migrate": "node scripts/local-runtime/cli.cjs migrate",
+    "local:bootstrap-admin": "node scripts/local-runtime/cli.cjs bootstrap-admin",
+    "local:start": "node scripts/local-runtime/cli.cjs start",
+    "local:stop": "node scripts/local-runtime/cli.cjs stop",
+    "local:backup": "node scripts/local-runtime/cli.cjs backup",
+    "test:local-safety": "node --test test/security/local-runtime.test.cjs test/security/local-acl.test.cjs",
+    "test:local-runtime:opt-in": "node scripts/test-local-runtime.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
