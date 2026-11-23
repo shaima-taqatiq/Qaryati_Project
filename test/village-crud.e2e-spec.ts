@@ -3,19 +3,20 @@ import {
   INestApplication,
   ValidationPipe,
 } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
-import { RolesGuard } from '../src/common/auth/roles.guard';
+import { loginVillageTestUsers } from './village-auth.fixture';
+import { assertSafeTestDatabase } from './population/helpers/test-database';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
 import { ErrorCode } from '../src/common/errors/error-code';
 
 describe('Village CRUD API (e2e)', () => {
   let app: INestApplication;
   let dataSource: DataSource;
+  let auth: Awaited<ReturnType<typeof loginVillageTestUsers>>;
 
   const slug = 'e2e-village-create';
 
@@ -36,6 +37,7 @@ describe('Village CRUD API (e2e)', () => {
   }
 
   beforeAll(async () => {
+    assertSafeTestDatabase(process.env.DB_DATABASE ?? '', process.env.DB_HOST ?? '');
     const moduleFixture: TestingModule =
       await Test.createTestingModule({
         imports: [AppModule],
@@ -43,7 +45,6 @@ describe('Village CRUD API (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
 
-    app.useGlobalGuards(new RolesGuard(app.get(Reflector)));
     app.useGlobalFilters(new HttpExceptionFilter());
 
     app.useGlobalPipes(
@@ -69,6 +70,7 @@ describe('Village CRUD API (e2e)', () => {
     await app.init();
 
     dataSource = app.get(DataSource);
+    auth = await loginVillageTestUsers(app);
     await cleanTestVillages();
   });
 
@@ -80,14 +82,18 @@ describe('Village CRUD API (e2e)', () => {
     try {
       await cleanTestVillages();
     } finally {
-      await app.close();
+      try {
+        await auth?.cleanup();
+      } finally {
+        await app?.close();
+      }
     }
   });
 
   it('creates a village for EDITOR and returns 201 with Location', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(validVillage)
       .expect(201);
 
@@ -101,7 +107,7 @@ describe('Village CRUD API (e2e)', () => {
   it('forbids VIEWER from creating a village', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'VIEWER')
+      .set('Authorization', auth.bearer.VIEWER)
       .send(validVillage)
       .expect(403);
   });
@@ -116,7 +122,7 @@ describe('Village CRUD API (e2e)', () => {
   it('rejects an invalid slug with 400 and fieldErrors', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send({ ...validVillage, slug: 'Invalid Slug!' })
       .expect(400);
 
@@ -126,13 +132,13 @@ describe('Village CRUD API (e2e)', () => {
   it('returns 409 when the slug already exists', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(validVillage)
       .expect(201);
 
     await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(validVillage)
       .expect(409);
   });
@@ -140,7 +146,7 @@ describe('Village CRUD API (e2e)', () => {
   it('returns 422 when the governorate does not exist', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send({
         ...validVillage,
         slug: 'e2e-village-missing-governorate',
@@ -152,7 +158,7 @@ describe('Village CRUD API (e2e)', () => {
   it('rejects unknown properties with 400', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send({ ...validVillage, id: 999 })
       .expect(400);
   });
@@ -160,13 +166,13 @@ describe('Village CRUD API (e2e)', () => {
   it('gets a village by ID', async () => {
     const created = await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(validVillage)
       .expect(201);
 
     const response = await request(app.getHttpServer())
       .get(`/api/v1/villages/${created.body.id}`)
-      .set('x-role', 'VIEWER')
+      .set('Authorization', auth.bearer.VIEWER)
       .expect(200);
 
     expect(response.body.slug).toBe(slug);
@@ -175,20 +181,20 @@ describe('Village CRUD API (e2e)', () => {
   it('returns 404 for a village that does not exist', async () => {
     await request(app.getHttpServer())
       .get('/api/v1/villages/999999')
-      .set('x-role', 'VIEWER')
+      .set('Authorization', auth.bearer.VIEWER)
       .expect(404);
   });
 
   it('updates a village and increments version', async () => {
     const created = await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(validVillage)
       .expect(201);
 
     const response = await request(app.getHttpServer())
       .put(`/api/v1/villages/${created.body.id}`)
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send({
         nameAr: 'قرية محدثة',
         nameEn: 'Updated Village',
@@ -204,7 +210,7 @@ describe('Village CRUD API (e2e)', () => {
   it('rejects an update with a stale version', async () => {
     const created = await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(validVillage)
       .expect(201);
 
@@ -216,13 +222,13 @@ describe('Village CRUD API (e2e)', () => {
 
     await request(app.getHttpServer())
       .put(`/api/v1/villages/${created.body.id}`)
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(updateBody)
       .expect(200);
 
     await request(app.getHttpServer())
       .put(`/api/v1/villages/${created.body.id}`)
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(updateBody)
       .expect(409);
   });
@@ -230,13 +236,13 @@ describe('Village CRUD API (e2e)', () => {
   it('rejects an update without version', async () => {
     const created = await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(validVillage)
       .expect(201);
 
     await request(app.getHttpServer())
       .put(`/api/v1/villages/${created.body.id}`)
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send({
         nameAr: 'قرية محدثة',
         governorateId: 4,
@@ -247,31 +253,31 @@ describe('Village CRUD API (e2e)', () => {
   it('forbids EDITOR from deleting a village', async () => {
     const created = await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(validVillage)
       .expect(201);
 
     await request(app.getHttpServer())
       .delete(`/api/v1/villages/${created.body.id}`)
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .expect(403);
   });
 
   it('allows ADMIN to delete a village and then returns 404', async () => {
     const created = await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send(validVillage)
       .expect(201);
 
     await request(app.getHttpServer())
       .delete(`/api/v1/villages/${created.body.id}`)
-      .set('x-role', 'ADMIN')
+      .set('Authorization', auth.bearer.ADMIN)
       .expect(204);
 
     await request(app.getHttpServer())
       .get(`/api/v1/villages/${created.body.id}`)
-      .set('x-role', 'VIEWER')
+      .set('Authorization', auth.bearer.VIEWER)
       .expect(404);
   });
 
@@ -279,7 +285,7 @@ describe('Village CRUD API (e2e)', () => {
     it('searches villages by partial English name', async () => {
       await request(app.getHttpServer())
         .post('/api/v1/villages')
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           ...validVillage,
           slug: 'e2e-village-search-english',
@@ -289,7 +295,7 @@ describe('Village CRUD API (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .get('/api/v1/villages?search=SearchEnglish')
-        .set('x-role', 'VIEWER')
+        .set('Authorization', auth.bearer.VIEWER)
         .expect(200);
 
       expect(response.body.content).toEqual(
@@ -302,7 +308,7 @@ describe('Village CRUD API (e2e)', () => {
     it('searches villages by Arabic name', async () => {
       await request(app.getHttpServer())
         .post('/api/v1/villages')
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           ...validVillage,
           slug: 'e2e-village-search-arabic',
@@ -312,7 +318,7 @@ describe('Village CRUD API (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .get(`/api/v1/villages?search=${encodeURIComponent('بحثمميزة')}`)
-        .set('x-role', 'VIEWER')
+        .set('Authorization', auth.bearer.VIEWER)
         .expect(200);
 
       expect(response.body.content).toEqual(
@@ -325,7 +331,7 @@ describe('Village CRUD API (e2e)', () => {
     it('combines search with governorate filtering', async () => {
       await request(app.getHttpServer())
         .post('/api/v1/villages')
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           ...validVillage,
           slug: 'e2e-village-search-filter',
@@ -335,7 +341,7 @@ describe('Village CRUD API (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .get('/api/v1/villages?search=CombinedSearch&governorateId=4')
-        .set('x-role', 'VIEWER')
+        .set('Authorization', auth.bearer.VIEWER)
         .expect(200);
 
       expect(response.body.content).toEqual(
@@ -348,7 +354,7 @@ describe('Village CRUD API (e2e)', () => {
     it('treats whitespace-only search as no search filter', async () => {
       await request(app.getHttpServer())
         .post('/api/v1/villages')
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           ...validVillage,
           slug: 'e2e-village-search-whitespace',
@@ -357,7 +363,7 @@ describe('Village CRUD API (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .get('/api/v1/villages?search=%20%20%20')
-        .set('x-role', 'VIEWER')
+        .set('Authorization', auth.bearer.VIEWER)
         .expect(200);
 
       expect(response.body.content).toEqual(
@@ -370,7 +376,7 @@ describe('Village CRUD API (e2e)', () => {
   it('returns a paginated villages response', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/v1/villages?page=1&size=10')
-      .set('x-role', 'VIEWER')
+      .set('Authorization', auth.bearer.VIEWER)
       .expect(200);
 
     expect(response.body).toHaveProperty('content');
@@ -383,14 +389,14 @@ describe('Village CRUD API (e2e)', () => {
   it('rejects page size greater than 100', async () => {
     await request(app.getHttpServer())
       .get('/api/v1/villages?page=1&size=101')
-      .set('x-role', 'VIEWER')
+      .set('Authorization', auth.bearer.VIEWER)
       .expect(400);
   });
 
   it('rejects an invalid sort field', async () => {
     await request(app.getHttpServer())
       .get('/api/v1/villages?sort=unknownField,asc')
-      .set('x-role', 'VIEWER')
+      .set('Authorization', auth.bearer.VIEWER)
       .expect(400);
   });
 
@@ -408,7 +414,7 @@ describe('Village CRUD API (e2e)', () => {
     try {
       await request(app.getHttpServer())
         .post('/api/v1/villages')
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           ...validVillage,
           slug: 'e2e-village-wrong-authority',

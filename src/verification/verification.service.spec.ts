@@ -1,4 +1,3 @@
-
 import {
   BadRequestException,
   ConflictException,
@@ -31,9 +30,14 @@ describe('VerificationService', () => {
   };
 
   let queryBuilder: {
+    select: jest.Mock;
+    update: jest.Mock;
+    set: jest.Mock;
+    returning: jest.Mock;
+    execute: jest.Mock;
     setLock: jest.Mock;
     where: jest.Mock;
-    getOne: jest.Mock;
+    getRawOne: jest.Mock;
   };
 
   let manager: {
@@ -42,9 +46,17 @@ describe('VerificationService', () => {
 
   beforeEach(async () => {
     queryBuilder = {
+      select: jest.fn().mockReturnThis(),
+      update: jest.fn().mockReturnThis(),
+      set: jest.fn().mockReturnThis(),
+      returning: jest.fn().mockReturnThis(),
+      execute: jest.fn().mockResolvedValue({
+        raw: [{ version: 1, updatedAt: new Date() }],
+        affected: 1,
+      }),
       setLock: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
-      getOne: jest.fn(),
+      getRawOne: jest.fn(),
     };
 
     repository = {
@@ -100,7 +112,7 @@ describe('VerificationService', () => {
   });
 
   it('returns 404 when the village name does not exist', async () => {
-    queryBuilder.getOne.mockResolvedValue(null);
+    queryBuilder.getRawOne.mockResolvedValue(null);
 
     await expect(
       service.verifyVillageName('999', DataStatus.VERIFIED, '3'),
@@ -112,7 +124,7 @@ describe('VerificationService', () => {
   });
 
   it('prevents reviewing an already verified village name', async () => {
-    queryBuilder.getOne.mockResolvedValue({
+    queryBuilder.getRawOne.mockResolvedValue({
       id: '1',
       dataStatus: DataStatus.VERIFIED,
     });
@@ -126,7 +138,7 @@ describe('VerificationService', () => {
   });
 
   it('verifies a pending village name and records audit', async () => {
-    queryBuilder.getOne.mockResolvedValue({
+    queryBuilder.getRawOne.mockResolvedValue({
       id: '1',
       dataStatus: DataStatus.PENDING,
       verifiedBy: null,
@@ -142,32 +154,38 @@ describe('VerificationService', () => {
     expect(result.dataStatus).toBe(DataStatus.VERIFIED);
     expect(result.verifiedBy).toBe('3');
     expect(result.verifiedAt).toBeInstanceOf(Date);
-
-    expect(queryBuilder.setLock).toHaveBeenCalledWith(
-      'pessimistic_write',
+    expect(queryBuilder.where).toHaveBeenLastCalledWith('id = :id', {
+      id: '1',
+    });
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(queryBuilder.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dataStatus: DataStatus.VERIFIED,
+        verifiedBy: '3',
+        verifiedAt: expect.any(Date),
+      }),
     );
 
-    expect(auditService.record).toHaveBeenCalledWith(
-      manager,
-      {
-        userId: '3',
-        entityType: 'VillageName',
-        entityId: '1',
-        action: AuditAction.VERIFY,
-        oldValue: {
-          dataStatus: DataStatus.PENDING,
-        },
-        newValue: {
-          dataStatus: DataStatus.VERIFIED,
-          verifiedBy: '3',
-          verifiedAt: expect.any(String),
-        },
+    expect(queryBuilder.setLock).toHaveBeenCalledWith('pessimistic_write');
+
+    expect(auditService.record).toHaveBeenCalledWith(manager, {
+      userId: '3',
+      entityType: 'VillageName',
+      entityId: '1',
+      action: AuditAction.VERIFY,
+      oldValue: {
+        dataStatus: DataStatus.PENDING,
       },
-    );
+      newValue: {
+        dataStatus: DataStatus.VERIFIED,
+        verifiedBy: '3',
+        verifiedAt: expect.any(String),
+      },
+    });
   });
 
   it('rejects a pending village name and records REJECT', async () => {
-    queryBuilder.getOne.mockResolvedValue({
+    queryBuilder.getRawOne.mockResolvedValue({
       id: '2',
       dataStatus: DataStatus.PENDING,
       verifiedBy: null,
@@ -193,7 +211,7 @@ describe('VerificationService', () => {
   });
 
   it('verifies a pending name origin and records audit', async () => {
-    queryBuilder.getOne.mockResolvedValue({
+    queryBuilder.getRawOne.mockResolvedValue({
       id: '5',
       dataStatus: DataStatus.PENDING,
       verifiedBy: null,
@@ -225,7 +243,7 @@ describe('VerificationService', () => {
   });
 
   it('allows marking a pending name origin as DISPUTED', async () => {
-    queryBuilder.getOne.mockResolvedValue({
+    queryBuilder.getRawOne.mockResolvedValue({
       id: '6',
       dataStatus: DataStatus.PENDING,
       verifiedBy: null,
@@ -253,7 +271,7 @@ describe('VerificationService', () => {
   });
 
   it('prevents reviewing a rejected name origin again', async () => {
-    queryBuilder.getOne.mockResolvedValue({
+    queryBuilder.getRawOne.mockResolvedValue({
       id: '7',
       dataStatus: DataStatus.REJECTED,
     });
@@ -267,16 +285,14 @@ describe('VerificationService', () => {
   });
 
   it('propagates audit failures from the transaction', async () => {
-    queryBuilder.getOne.mockResolvedValue({
+    queryBuilder.getRawOne.mockResolvedValue({
       id: '8',
       dataStatus: DataStatus.PENDING,
       verifiedBy: null,
       verifiedAt: null,
     });
 
-    auditService.record.mockRejectedValue(
-      new Error('Audit insert failed'),
-    );
+    auditService.record.mockRejectedValue(new Error('Audit insert failed'));
 
     await expect(
       service.verifyNameOrigin('8', DataStatus.VERIFIED, '3'),
@@ -285,6 +301,47 @@ describe('VerificationService', () => {
     expect(dataSource.transaction).toHaveBeenCalledTimes(1);
     expect(auditService.record).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['verifyVillageName', 'verifyNameOrigin'] as const)(
+    '%s projects precise IDs and updates only review fields using the requested string ID',
+    async (method) => {
+      const id = '9007199254740993';
+      queryBuilder.getRawOne.mockResolvedValue({
+        id,
+        dataStatus: DataStatus.PENDING,
+        verifiedBy: null,
+        verifiedAt: null,
+      });
+      const result = await service[method](id, DataStatus.VERIFIED, '3');
+      const alias =
+        method === 'verifyVillageName' ? 'villageName' : 'nameOrigin';
+      expect(queryBuilder.select).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          `CAST(${alias}.id AS text) AS "id"`,
+          `CAST(${alias}.villageId AS text) AS "villageId"`,
+          `CAST(${alias}.sourceId AS text) AS "sourceId"`,
+        ]),
+      );
+      expect(queryBuilder.where).toHaveBeenLastCalledWith('id = :id', { id });
+      const fields = queryBuilder.set.mock.calls[0][0];
+      expect(Object.keys(fields).sort()).toEqual(
+        [
+          'dataStatus',
+          'verifiedAt',
+          'verifiedBy',
+          'updatedAt',
+          'version',
+        ].sort(),
+      );
+      expect(fields.version()).toBe('"version" + 1');
+      expect(repository.save).not.toHaveBeenCalled();
+      expect(result.id).toBe(id);
+      expect(auditService.record).toHaveBeenCalledWith(
+        manager,
+        expect.objectContaining({ entityId: id }),
+      );
+    },
+  );
 
   describe.each(['verifyVillageName', 'verifyNameOrigin'] as const)(
     '%s record ID boundaries',
@@ -312,7 +369,7 @@ describe('VerificationService', () => {
       it.each(['1', '9007199254740993', '9223372036854775807'])(
         'keeps valid ID %s exact and preserves 404 for missing records',
         async (id) => {
-          queryBuilder.getOne.mockResolvedValue(null);
+          queryBuilder.getRawOne.mockResolvedValue(null);
           await expect(
             service[method](id, DataStatus.VERIFIED, '3'),
           ).rejects.toBeInstanceOf(NotFoundException);

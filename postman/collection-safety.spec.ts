@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { runInNewContext } from 'node:vm';
+import { runInNewContext, Script } from 'node:vm';
 
 type EventScript = { listen: string; script: { exec: string[] } };
 type Item = {
@@ -76,6 +76,25 @@ function execute(
     afterResponse?: boolean;
   } = {},
 ) {
+  const requestHeaders = new Map<string, string>();
+  const persistent = new Map(
+    [...values].filter(([key]) =>
+      [
+        'base_url',
+        'allow_test_writes',
+        'test_environment',
+        'isolated_test_base_url',
+        'fixture_village_id',
+        'fixture_source_id',
+        'nonexistent_record_id',
+        'nonexistent_user_id',
+        'admin_email',
+        'admin_password',
+        'expired_token',
+        'invalid_token',
+      ].includes(key),
+    ),
+  );
   let skipped = false;
   let stopped = false;
   const failures: string[] = [];
@@ -102,15 +121,23 @@ function execute(
   });
   const pm = {
     environment: {
-      get: (key: string) => values.get(key),
+      get: (key: string) => persistent.get(key),
+      set: (key: string, value: string) => persistent.set(key, value),
+      unset: (key: string) => persistent.delete(key),
+    },
+    info: { requestName: item.name },
+    variables: {
       set: (key: string, value: string) => values.set(key, value),
       unset: (key: string) => values.delete(key),
-    },
-    variables: {
       get: (key: string) => options.shadow?.[key] ?? values.get(key),
       replaceIn: replace,
     },
     request: {
+      headers: {
+        remove: (key: string) => requestHeaders.delete(key),
+        upsert: ({ key, value }: { key: string; value: string }) =>
+          requestHeaders.set(key, value),
+      },
       method: item.request!.method,
       url: { toString: () => item.request!.url },
       auth: {
@@ -122,6 +149,7 @@ function execute(
       },
     },
     execution: {
+      setNextRequest: jest.fn(),
       skipRequest: () => {
         skipped = true;
       },
@@ -143,6 +171,7 @@ function execute(
       }
     },
   };
+  Object.assign(pm.test, { skip: jest.fn() });
   for (const event of [...collection.event, ...(item.event ?? [])].filter(
     (e) => e.listen === 'prerequest',
   )) {
@@ -166,7 +195,7 @@ function execute(
       runInNewContext(event.script.exec.join('\n'), { pm }, { timeout: 1000 });
     }
   }
-  return { skipped, stopped, failures, values };
+  return { skipped, stopped, failures, values, requestHeaders };
 }
 
 describe('Postman safety before any network request', () => {
@@ -395,6 +424,49 @@ describe('Postman safety before any network request', () => {
     expect(final.failures).toEqual([]);
     expect(env.get('admin_token')).toBe(originalBootstrap);
     expect(env.get('admin_id')).toBe('2');
+  });
+
+  it('blocks initial login before credentials can be sent without verified-isolation opt-in', () => {
+    const values = environment();
+    values.set('allow_test_writes', 'false');
+    expect(execute(find('01 Successful ADMIN login'), values).skipped).toBe(
+      true,
+    );
+  });
+  it.each([
+    'http://remote.example.test:3999/api/v1',
+    'http://localhost/api/v1',
+    'https://localhost:3999/api/v1',
+    'http://user:placeholder@localhost:3999/api/v1',
+  ])('rejects unsupported regression backend URL %s before login', (base) => {
+    const values = environment();
+    values.set('base_url', base);
+    values.set('isolated_test_base_url', base);
+    expect(execute(find('01 Successful ADMIN login'), values).skipped).toBe(
+      true,
+    );
+  });
+  it.each([
+    ['Request ID: valid maximum length', 'A'.repeat(64)],
+    ['Request ID: missing header', undefined],
+    ['Request ID: invalid characters', 'invalid,request,id'],
+    ['Request ID: overlong header', 'A'.repeat(65)],
+  ])('sets the intended wire header for %s', (name, expected) => {
+    const result = execute(find(name!));
+    expect(result.skipped).toBe(false);
+    expect(result.requestHeaders.get('X-Request-Id')).toBe(expected);
+  });
+  it('compiles every exported script and keeps generated credentials out of persistent scopes', () => {
+    for (const event of [
+      ...collection.event,
+      ...items.flatMap((item) => item.event ?? []),
+    ]) {
+      const code = event.script.exec.join('\n');
+      expect(() => new Script(code)).not.toThrow();
+      expect(code).not.toMatch(
+        /pm\.(environment|collectionVariables|globals)\.set\(/,
+      );
+    }
   });
 
   it('exports no passwords or real JWT values in the environment', () => {

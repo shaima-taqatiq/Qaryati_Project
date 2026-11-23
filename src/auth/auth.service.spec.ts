@@ -1,3 +1,6 @@
+import { AccessSessionService } from './sessions/access-session.service';
+import { sessionStub } from '../../test/helpers/access-session.stub';
+import { AccessTokenService } from './access-token.service';
 
 import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -17,6 +20,7 @@ describe('AuthService', () => {
 
   let jwtService: {
     signAsync: jest.Mock;
+    verifyAsync: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -26,11 +30,19 @@ describe('AuthService', () => {
 
     jwtService = {
       signAsync: jest.fn().mockResolvedValue('test.jwt.token'),
+      verifyAsync: jest.fn().mockResolvedValue({
+        sub: '42',
+        jti: '00000000-0000-4000-8000-000000000001',
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 900,
+      }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: AccessSessionService, useValue: sessionStub(usersService) },
+        AccessTokenService,
         {
           provide: UsersService,
           useValue: usersService,
@@ -56,10 +68,14 @@ describe('AuthService', () => {
   });
 
   it('rejects login for a disabled account', async () => {
+    const passwordHash = await argon2.hash('SomePassword', {
+      type: argon2.argon2id,
+    });
     usersService.findByEmailWithPassword.mockResolvedValue({
       id: '1',
       email: 'disabled@qaryati.local',
       enabled: false,
+      passwordHash,
     });
 
     await expect(
@@ -97,9 +113,9 @@ describe('AuthService', () => {
       service.login('  TEST@QARYATI.LOCAL  ', 'password'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
 
-    expect(
-      usersService.findByEmailWithPassword,
-    ).toHaveBeenCalledWith('test@qaryati.local');
+    expect(usersService.findByEmailWithPassword).toHaveBeenCalledWith(
+      'test@qaryati.local',
+    );
   });
 
   it('returns a JWT and safe user information after successful login', async () => {
@@ -116,16 +132,15 @@ describe('AuthService', () => {
       passwordHash,
       enabled: true,
       role: Role.ADMIN,
+      jti: expect.any(String),
     });
 
-    const result = await service.login(
-      'admin@qaryati.local',
-      password,
-    );
+    const result = await service.login('admin@qaryati.local', password);
 
     expect(jwtService.signAsync).toHaveBeenCalledWith({
       sub: '2',
       role: Role.ADMIN,
+      jti: expect.any(String),
     });
 
     expect(result).toEqual({
