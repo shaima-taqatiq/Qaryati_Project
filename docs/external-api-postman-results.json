@@ -1,0 +1,648 @@
+{
+  "startedAt": "2026-11-23T14:28:48.737Z",
+  "database": "geo_postman_73715bd96a7eaa45",
+  "isolation": "fresh private loopback cluster",
+  "collectionSha256": "19d8ea049c4a14b9204d1a3d58b430cba5ea5c298175cfb18ecdcf941e3d1b2e",
+  "newmanVersion": "6.2.1",
+  "planned": 37,
+  "requests": [
+    {
+      "name": "Login admin",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Login editor",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Login verifier",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Login viewer",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Response contract",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Anonymous cannot look up a village",
+      "method": "GET",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Invalid bearer token",
+      "method": "GET",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Structured UNAUTHORIZED",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Invalid ID 0",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Invalid ID -1",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Invalid ID 1.5",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Invalid ID abc",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Invalid ID 9007199254740992",
+      "method": "GET",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Structured VALIDATION_ERROR",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Missing village",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Structured RESOURCE_NOT_FOUND",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Stored terms override client query",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "Cache hit as editor",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Cache hit as verifier",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Cache hit as viewer",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Equivalent normalized terms in another village",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Different governorate uses a separate key",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "Three ranked candidates",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "Genuine empty result",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "Immediate empty cache hit",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "BadJson",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "BadShape",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "BadLatitude",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "BadLongitude",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "TooMany",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "Http400",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "Http502",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 2
+    },
+    {
+      "name": "Network",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 2
+    },
+    {
+      "name": "Timeout",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 2
+    },
+    {
+      "name": "Transient 502 then success",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 2
+    },
+    {
+      "name": "Previously failed response is retried on new lookup",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "Expired negative cache refresh",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "Rate limited lookup",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    },
+    {
+      "name": "Cached result during cooldown",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Uncached key during cooldown",
+      "method": "GET",
+      "status": 503,
+      "assertions": [
+        {
+          "name": "HTTP 503",
+          "passed": true
+        },
+        {
+          "name": "Structured EXTERNAL_SERVICE_UNAVAILABLE",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 0
+    },
+    {
+      "name": "Recovery after Retry-After",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Normalized candidates and attribution",
+          "passed": true
+        }
+      ],
+      "providerAttempts": 1
+    }
+  ],
+  "failures": [],
+  "cleanup": {
+    "applicationStopped": true,
+    "providerStubStopped": true,
+    "databaseRemoved": true,
+    "clusterRemoved": true
+  },
+  "passed": true,
+  "dryRunRequests": 0,
+  "postgresVersion": "16.16",
+  "migrations": [
+    "CreateTables1700000000000",
+    "SeedGovernorates1700000000001",
+    "AddPopulationReviewColumns1700000000002",
+    "AddGeographyIndexesAndVersion1700000000003",
+    "AddHistoryUpdatedBy1700000000004",
+    "AddHistoricalEventTimelineIndex1700000000005"
+  ],
+  "requestCount": 37,
+  "passedAssertions": 74,
+  "totalAssertions": 74,
+  "failedAssertions": 0,
+  "provider": {
+    "localStubOnly": true,
+    "publicProviderEnabled": false,
+    "fetchRestrictedToStub": true,
+    "blockedDestinations": 0,
+    "stubHttpAttempts": 22,
+    "timedOutConnectionsAborted": 2,
+    "retryAfterSeconds": 3,
+    "positiveCacheHit": true,
+    "normalizedKeyReused": true,
+    "governorateKeySeparated": true,
+    "emptyCacheHitAndRefresh": true,
+    "cooldownSuppressedUncachedRequest": true,
+    "cachedSuccessDuringCooldown": true,
+    "recoveredAfterCooldown": true
+  },
+  "databaseChecks": {
+    "unchangedVillages": 17,
+    "unchangedLocations": 1,
+    "unchangedAuditRows": 1,
+    "addedAuditRows": 0,
+    "locationVersionAndProvenancePreserved": true
+  },
+  "finishedAt": "2026-11-23T14:29:25.797Z"
+}

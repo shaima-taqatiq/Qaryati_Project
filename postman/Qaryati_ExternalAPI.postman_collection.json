@@ -1,0 +1,1499 @@
+{
+  "info": {
+    "name": "Qaryati - External Geocoding",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run in order using test/live/external-api-postman.cjs --isolated. Requires fixture villages, temporary role accounts and a local stub. The runner checks provider attempts per request and stored state. No query parameters are required or consumed."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.variables.get('base_url');",
+          "if (!/^http:\\/\\/127\\.0\\.0\\.1:\\d+\\/api\\/v1$/.test(base) || base !== pm.variables.get('isolated_test_base_url') || pm.variables.get('allow_test_writes') !== 'true' || pm.variables.get('test_environment') !== 'isolated-disposable') {",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authenticate disposable users",
+      "item": [
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('ADMIN');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('admin_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login editor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{editor_email}}\",\n  \"password\": \"{{editor_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('EDITOR');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('editor_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login verifier",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{verifier_email}}\",\n  \"password\": \"{{verifier_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VERIFIER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('verifier_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login viewer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{viewer_email}}\",\n  \"password\": \"{{viewer_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VIEWER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('viewer_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "JWT and village validation",
+      "item": [
+        {
+          "name": "Anonymous cannot look up a village",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Fresh}}/location/candidates",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Invalid bearer token",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Fresh}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Invalid ID 0",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/0/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Invalid ID -1",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/-1/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Invalid ID 1.5",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/1.5/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Invalid ID abc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/abc/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Invalid ID 9007199254740992",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/9007199254740992/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Missing village",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/9007199254740991/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidates and cache identity",
+      "item": [
+        {
+          "name": "Stored terms override client query",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Single}}/location/candidates?q=ignored&limit=99&language=xx&url=ignored",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Single')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Cache hit as editor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Single}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Single')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Cache hit as verifier",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Single}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Single')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Cache hit as viewer",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Single}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Single')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Equivalent normalized terms in another village",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Twin}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Twin')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Different governorate uses a separate key",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Region}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Region')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Second governorate\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Three ranked candidates",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Multiple}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Multiple')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5},{\"label\":\"Fixture B\",\"latitude\":-90,\"longitude\":180},{\"label\":\"Fixture C\",\"latitude\":90,\"longitude\":-180}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Genuine empty result",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Empty}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Empty')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Immediate empty cache hit",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Empty}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Empty')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Provider validation and bounded retries",
+      "item": [
+        {
+          "name": "BadJson",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_BadJson}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "BadShape",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_BadShape}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "BadLatitude",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_BadLatitude}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "BadLongitude",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_BadLongitude}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "TooMany",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_TooMany}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Http400",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Http400}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Http502",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Http502}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Network",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Network}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Timeout",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Timeout}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Transient 502 then success",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Transient}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Transient')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Previously failed response is retried on new lookup",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_BadJson}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_BadJson')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Expired negative cache refresh",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Empty}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Empty')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Provider-wide cooldown",
+      "item": [
+        {
+          "name": "Rate limited lookup",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Limited}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Cached result during cooldown",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Single}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Single')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Uncached key during cooldown",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Fresh}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('Structured EXTERNAL_SERVICE_UNAVAILABLE', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:503,code:'EXTERNAL_SERVICE_UNAVAILABLE'});",
+                  "  pm.expect(b.requestId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Recovery after Retry-After",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{id_Limited}}/location/candidates",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Wait beyond the fixture Retry-After before retrying.",
+                  "setTimeout(() => {}, 3300);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized candidates and attribution', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('villageId','provider','attribution','candidates');",
+                  "  pm.expect(b.villageId).to.equal(Number(pm.variables.get('id_Limited')));",
+                  "  pm.expect(b.provider).to.equal('nominatim');",
+                  "  pm.expect(b.attribution).to.deep.equal({text:'\\u00a9 OpenStreetMap contributors',url:'https://www.openstreetmap.org/copyright'});",
+                  "  pm.expect(b.candidates).to.deep.equal([{\"label\":\"Fixture A\",\"latitude\":31.25,\"longitude\":35.5}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    }
+  ]
+}
