@@ -1,5 +1,9 @@
 # Local backend delivery manifest
 
+## Later integrated delivery scope — 23 November 2026
+
+This manifest retains its original dated backend snapshot and historical counts. The current integrated worktree has a different scope: use [the integrated delivery manifest](final-integration-delivery.md), [current evidence](final-integration-evidence.md) and `delivery/current-file-inventory.md` (historical/deferred artifact, not included in this worktree). Do not stage this old file list as if it were a new 133-file approval. The intended submission branch needs explicit final approval and preservation of PR #19.
+
 Snapshot: **2026-11-22**, after SQL comment restoration and approved isolated Docker/k6 preparation. No containers, migrations or load tests were executed. Source: read-only `git --no-optional-locks status --porcelain=v1 --untracked-files=all -z`. This is a classification of current local changes, **not a staging instruction, ownership reassignment, secret-scan certificate or approval to integrate/deploy**. No remote service was contacted. The list includes accumulated work from earlier phases, not only this cleanup.
 
 Branch: `fix/diala-api-safety-and-documentation`. Status `M` means modified tracked file; `??` means untracked file. There are **184 content-change/untracked paths in the inventory: 38 modified and 146 untracked; 0 staged**. Directory-collapsed status counts differ from these expanded file counts. This manifest lists itself. Further local edits can make this snapshot stale.
@@ -12,7 +16,7 @@ At this verification, raw read-only Git status still reports that path as `M` de
 
 ## Isolated Docker/k6 preparation - not execution evidence
 
-[Prepared isolated infrastructure](docker-isolated-validation.md) adds separate Docker packaging, safety/fixture helpers and authenticated bounded k6 workloads. Existing Compose, AppModule and production behavior remain unchanged. Offline mocked-k6/safety tests passed 23 cases; full no-emit TypeScript validation passed. These are not new Jest/PostgreSQL/Newman/Chrome or performance results. Docker/k6 are absent from PATH; no engine, image build/download, container, migration or load execution occurred. Future execution/build/download/load requires separate approval. Stop-only cleanup retains containers/network; no destructive engine-resource removal is implemented or claimed.
+`docker-isolated-validation.md` (historical/deferred artifact, not included in this worktree) adds separate Docker packaging, safety/fixture helpers and authenticated bounded k6 workloads. Existing Compose, AppModule and production behavior remain unchanged. Offline mocked-k6/safety tests passed 23 cases; full no-emit TypeScript validation passed. These are not new Jest/PostgreSQL/Newman/Chrome or performance results. Docker/k6 are absent from PATH; no engine, image build/download, container, migration or load execution occurred. Future execution/build/download/load requires separate approval. Stop-only cleanup retains containers/network; no destructive engine-resource removal is implemented or claimed.
 
 ## Review and delivery boundaries
 
@@ -100,12 +104,12 @@ Do not submit `.env`, `.env.*.local`, runtime credentials/JWTs, populated Postma
 
 ### Isolated validation infrastructure - prepared only
 
-| Status | File                                                                |
-| ------ | ------------------------------------------------------------------- |
-| ??     | [.dockerignore](../.dockerignore)                                   |
-| ??     | [Dockerfile](../Dockerfile)                                         |
-| ??     | [docker-compose.isolated.yml](../docker-compose.isolated.yml)       |
-| ??     | [docker/isolated-entrypoint.cjs](../docker/isolated-entrypoint.cjs) |
+| Status | File                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------- |
+| ??     | `../.dockerignore` (historical/deferred artifact, not included in this worktree)                  |
+| ??     | `../Dockerfile` (historical/deferred artifact, not included in this worktree)                     |
+| ??     | `../docker-compose.isolated.yml` (historical/deferred artifact, not included in this worktree)    |
+| ??     | `../docker/isolated-entrypoint.cjs` (historical/deferred artifact, not included in this worktree) |
 
 ### Tests and fixtures
 
@@ -145,31 +149,31 @@ Do not submit `.env`, `.env.*.local`, runtime credentials/JWTs, populated Postma
 | ??     | [test/security/auth-performance.test.cjs](../test/security/auth-performance.test.cjs)                               |
 | ??     | [test/security/browser-auth.spec.ts](../test/security/browser-auth.spec.ts)                                         |
 | ??     | [test/security/database-profile.test.cjs](../test/security/database-profile.test.cjs)                               |
-| ??     | [test/security/docker-isolation.test.cjs](../test/security/docker-isolation.test.cjs)                               |
+| ??     | `../test/security/docker-isolation.test.cjs` (historical/deferred artifact, not included in this worktree)          |
 | ??     | [test/security/last-active-admin.spec.ts](../test/security/last-active-admin.spec.ts)                               |
 | ??     | [test/security/operational-logging.spec.ts](../test/security/operational-logging.spec.ts)                           |
 | ??     | [test/security/report-output.test.cjs](../test/security/report-output.test.cjs)                                     |
 | ??     | [test/security/sensitive-cache.browser.cjs](../test/security/sensitive-cache.browser.cjs)                           |
 | ??     | [test/security/sensitive-response-cache.spec.ts](../test/security/sensitive-response-cache.spec.ts)                 |
 | ??     | [test/security/users-pagination.spec.ts](../test/security/users-pagination.spec.ts)                                 |
-| ??     | [tests/performance/helpers/isolated-runtime.js](../tests/performance/helpers/isolated-runtime.js)                   |
-| ??     | [tests/performance/users-write.js](../tests/performance/users-write.js)                                             |
+| ??     | `../tests/performance/helpers/isolated-runtime.js` (historical/deferred artifact, not included in this worktree)    |
+| ??     | `../tests/performance/users-write.js` (historical/deferred artifact, not included in this worktree)                 |
 
 ### Validation and performance tools
 
-| Status | File                                                                                              |
-| ------ | ------------------------------------------------------------------------------------------------- |
-| ??     | [scripts/docker-isolation.cjs](../scripts/docker-isolation.cjs)                                   |
-| ??     | [scripts/experiment-audit-request-index.cjs](../scripts/experiment-audit-request-index.cjs)       |
-| ??     | [scripts/fixtures/openapi-3.0-meta-schema.json](../scripts/fixtures/openapi-3.0-meta-schema.json) |
-| ??     | [scripts/profile-auth-database.cjs](../scripts/profile-auth-database.cjs)                         |
-| ??     | [scripts/run-auth-performance.cjs](../scripts/run-auth-performance.cjs)                           |
-| ??     | [scripts/run-chrome-security.cjs](../scripts/run-chrome-security.cjs)                             |
-| ??     | [scripts/run-docker-isolated.cjs](../scripts/run-docker-isolated.cjs)                             |
-| ??     | [scripts/run-postgres-rollback.cjs](../scripts/run-postgres-rollback.cjs)                         |
-| ??     | [scripts/run-postman-regression.cjs](../scripts/run-postman-regression.cjs)                       |
-| ??     | [scripts/seed-isolated-load-data.cjs](../scripts/seed-isolated-load-data.cjs)                     |
-| ??     | [scripts/validate-openapi.cjs](../scripts/validate-openapi.cjs)                                   |
+| Status | File                                                                                                   |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| ??     | `../scripts/docker-isolation.cjs` (historical/deferred artifact, not included in this worktree)        |
+| ??     | [scripts/experiment-audit-request-index.cjs](../scripts/experiment-audit-request-index.cjs)            |
+| ??     | [scripts/fixtures/openapi-3.0-meta-schema.json](../scripts/fixtures/openapi-3.0-meta-schema.json)      |
+| ??     | [scripts/profile-auth-database.cjs](../scripts/profile-auth-database.cjs)                              |
+| ??     | [scripts/run-auth-performance.cjs](../scripts/run-auth-performance.cjs)                                |
+| ??     | [scripts/run-chrome-security.cjs](../scripts/run-chrome-security.cjs)                                  |
+| ??     | `../scripts/run-docker-isolated.cjs` (historical/deferred artifact, not included in this worktree)     |
+| ??     | [scripts/run-postgres-rollback.cjs](../scripts/run-postgres-rollback.cjs)                              |
+| ??     | [scripts/run-postman-regression.cjs](../scripts/run-postman-regression.cjs)                            |
+| ??     | `../scripts/seed-isolated-load-data.cjs` (historical/deferred artifact, not included in this worktree) |
+| ??     | [scripts/validate-openapi.cjs](../scripts/validate-openapi.cjs)                                        |
 
 ### Current documentation and contracts
 
@@ -200,7 +204,7 @@ Do not submit `.env`, `.env.*.local`, runtime credentials/JWTs, populated Postma
 | ??     | [docs/backend-security-validation.md](../docs/backend-security-validation.md)                                 |
 | ??     | [docs/backend-validation-index.md](../docs/backend-validation-index.md)                                       |
 | ??     | [docs/browser-auth-security-evidence.md](../docs/browser-auth-security-evidence.md)                           |
-| ??     | [docs/docker-isolated-validation.md](../docs/docker-isolated-validation.md)                                   |
+| ??     | `../docs/docker-isolated-validation.md` (historical/deferred artifact, not included in this worktree)         |
 | ??     | [docs/final-security-validation.md](../docs/final-security-validation.md)                                     |
 | ??     | [docs/jwt-temporal-validation.md](../docs/jwt-temporal-validation.md)                                         |
 | ??     | [docs/login-timing-mitigation.md](../docs/login-timing-mitigation.md)                                         |
@@ -213,52 +217,52 @@ Do not submit `.env`, `.env.*.local`, runtime credentials/JWTs, populated Postma
 
 ### Historical evidence - optional sanitized selection
 
-| Status | File                                                                                                                                            |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| ??     | [docs/audit-viewer-validation-results.json](../docs/audit-viewer-validation-results.json)                                                       |
-| ??     | [docs/backend-security-results.json](../docs/backend-security-results.json)                                                                     |
-| ??     | [docs/browser-auth-documentation-validation.json](../docs/browser-auth-documentation-validation.json)                                           |
-| ??     | [docs/evidence/final-security-validation/chrome-cache-results.json](../docs/evidence/final-security-validation/chrome-cache-results.json)       |
-| ??     | [docs/evidence/final-security-validation/chrome-security-results.json](../docs/evidence/final-security-validation/chrome-security-results.json) |
-| ??     | [docs/evidence/final-security-validation/jest-results.json](../docs/evidence/final-security-validation/jest-results.json)                       |
-| ??     | [docs/evidence/final-security-validation/newman-results.json](../docs/evidence/final-security-validation/newman-results.json)                   |
-| ??     | [docs/evidence/final-security-validation/openapi-results.json](../docs/evidence/final-security-validation/openapi-results.json)                 |
-| ??     | [docs/evidence/final-security-validation/postgres-results.json](../docs/evidence/final-security-validation/postgres-results.json)               |
-| ??     | [docs/evidence/final-security-validation/validation-summary.json](../docs/evidence/final-security-validation/validation-summary.json)           |
-| ??     | [docs/evidence/jwt-temporal/chrome-security-results.json](../docs/evidence/jwt-temporal/chrome-security-results.json)                           |
-| ??     | [docs/evidence/jwt-temporal/jest-results.json](../docs/evidence/jwt-temporal/jest-results.json)                                                 |
-| ??     | [docs/evidence/jwt-temporal/newman-results.json](../docs/evidence/jwt-temporal/newman-results.json)                                             |
-| ??     | [docs/evidence/jwt-temporal/openapi-results.json](../docs/evidence/jwt-temporal/openapi-results.json)                                           |
-| ??     | [docs/evidence/jwt-temporal/postgres-results.json](../docs/evidence/jwt-temporal/postgres-results.json)                                         |
-| ??     | [docs/evidence/jwt-temporal/validation-summary.json](../docs/evidence/jwt-temporal/validation-summary.json)                                     |
-| ??     | [docs/evidence/login-timing/chrome-security-results.json](../docs/evidence/login-timing/chrome-security-results.json)                           |
-| ??     | [docs/evidence/login-timing/jest-results.json](../docs/evidence/login-timing/jest-results.json)                                                 |
-| ??     | [docs/evidence/login-timing/newman-results.json](../docs/evidence/login-timing/newman-results.json)                                             |
-| ??     | [docs/evidence/login-timing/openapi-results.json](../docs/evidence/login-timing/openapi-results.json)                                           |
-| ??     | [docs/evidence/login-timing/postgres-results.json](../docs/evidence/login-timing/postgres-results.json)                                         |
-| ??     | [docs/evidence/login-timing/validation-summary.json](../docs/evidence/login-timing/validation-summary.json)                                     |
-| ??     | [docs/evidence/task6-phase-d/phase-d-browser-results.json](../docs/evidence/task6-phase-d/phase-d-browser-results.json)                         |
-| ??     | [docs/evidence/task6-phase-d/phase-d-regression-results.json](../docs/evidence/task6-phase-d/phase-d-regression-results.json)                   |
-| ??     | [docs/evidence/task6-phase-d/phase-d-validation-report.json](../docs/evidence/task6-phase-d/phase-d-validation-report.json)                     |
-| ??     | [docs/evidence/users-pagination/jest-results.json](../docs/evidence/users-pagination/jest-results.json)                                         |
-| ??     | [docs/evidence/users-pagination/newman-results.json](../docs/evidence/users-pagination/newman-results.json)                                     |
-| ??     | [docs/evidence/users-pagination/openapi-results.json](../docs/evidence/users-pagination/openapi-results.json)                                   |
-| ??     | [docs/evidence/users-pagination/postgres-results.json](../docs/evidence/users-pagination/postgres-results.json)                                 |
-| ??     | [docs/evidence/users-pagination/validation-summary.json](../docs/evidence/users-pagination/validation-summary.json)                             |
-| ??     | [docs/evidence/verification-integrity/bigint-reproduction.json](../docs/evidence/verification-integrity/bigint-reproduction.json)               |
-| ??     | [docs/evidence/verification-integrity/chrome-security-results.json](../docs/evidence/verification-integrity/chrome-security-results.json)       |
-| ??     | [docs/evidence/verification-integrity/jest-results.json](../docs/evidence/verification-integrity/jest-results.json)                             |
-| ??     | [docs/evidence/verification-integrity/newman-results.json](../docs/evidence/verification-integrity/newman-results.json)                         |
-| ??     | [docs/evidence/verification-integrity/openapi-results.json](../docs/evidence/verification-integrity/openapi-results.json)                       |
-| ??     | [docs/evidence/verification-integrity/postgres-results.json](../docs/evidence/verification-integrity/postgres-results.json)                     |
-| ??     | [docs/evidence/verification-integrity/validation-summary.json](../docs/evidence/verification-integrity/validation-summary.json)                 |
-| ??     | [docs/postman-automated-regression-results.json](../docs/postman-automated-regression-results.json)                                             |
+| Status | File                                                                                                                                    |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| ??     | `../docs/audit-viewer-validation-results.json` (historical/deferred artifact, not included in this worktree)                            |
+| ??     | `../docs/backend-security-results.json` (historical/deferred artifact, not included in this worktree)                                   |
+| ??     | `../docs/browser-auth-documentation-validation.json` (historical/deferred artifact, not included in this worktree)                      |
+| ??     | `../docs/evidence/final-security-validation/chrome-cache-results.json` (historical/deferred artifact, not included in this worktree)    |
+| ??     | `../docs/evidence/final-security-validation/chrome-security-results.json` (historical/deferred artifact, not included in this worktree) |
+| ??     | `../docs/evidence/final-security-validation/jest-results.json` (historical/deferred artifact, not included in this worktree)            |
+| ??     | `../docs/evidence/final-security-validation/newman-results.json` (historical/deferred artifact, not included in this worktree)          |
+| ??     | `../docs/evidence/final-security-validation/openapi-results.json` (historical/deferred artifact, not included in this worktree)         |
+| ??     | `../docs/evidence/final-security-validation/postgres-results.json` (historical/deferred artifact, not included in this worktree)        |
+| ??     | `../docs/evidence/final-security-validation/validation-summary.json` (historical/deferred artifact, not included in this worktree)      |
+| ??     | `../docs/evidence/jwt-temporal/chrome-security-results.json` (historical/deferred artifact, not included in this worktree)              |
+| ??     | `../docs/evidence/jwt-temporal/jest-results.json` (historical/deferred artifact, not included in this worktree)                         |
+| ??     | `../docs/evidence/jwt-temporal/newman-results.json` (historical/deferred artifact, not included in this worktree)                       |
+| ??     | `../docs/evidence/jwt-temporal/openapi-results.json` (historical/deferred artifact, not included in this worktree)                      |
+| ??     | `../docs/evidence/jwt-temporal/postgres-results.json` (historical/deferred artifact, not included in this worktree)                     |
+| ??     | `../docs/evidence/jwt-temporal/validation-summary.json` (historical/deferred artifact, not included in this worktree)                   |
+| ??     | `../docs/evidence/login-timing/chrome-security-results.json` (historical/deferred artifact, not included in this worktree)              |
+| ??     | `../docs/evidence/login-timing/jest-results.json` (historical/deferred artifact, not included in this worktree)                         |
+| ??     | `../docs/evidence/login-timing/newman-results.json` (historical/deferred artifact, not included in this worktree)                       |
+| ??     | `../docs/evidence/login-timing/openapi-results.json` (historical/deferred artifact, not included in this worktree)                      |
+| ??     | `../docs/evidence/login-timing/postgres-results.json` (historical/deferred artifact, not included in this worktree)                     |
+| ??     | `../docs/evidence/login-timing/validation-summary.json` (historical/deferred artifact, not included in this worktree)                   |
+| ??     | `../docs/evidence/task6-phase-d/phase-d-browser-results.json` (historical/deferred artifact, not included in this worktree)             |
+| ??     | `../docs/evidence/task6-phase-d/phase-d-regression-results.json` (historical/deferred artifact, not included in this worktree)          |
+| ??     | `../docs/evidence/task6-phase-d/phase-d-validation-report.json` (historical/deferred artifact, not included in this worktree)           |
+| ??     | `../docs/evidence/users-pagination/jest-results.json` (historical/deferred artifact, not included in this worktree)                     |
+| ??     | `../docs/evidence/users-pagination/newman-results.json` (historical/deferred artifact, not included in this worktree)                   |
+| ??     | `../docs/evidence/users-pagination/openapi-results.json` (historical/deferred artifact, not included in this worktree)                  |
+| ??     | `../docs/evidence/users-pagination/postgres-results.json` (historical/deferred artifact, not included in this worktree)                 |
+| ??     | `../docs/evidence/users-pagination/validation-summary.json` (historical/deferred artifact, not included in this worktree)               |
+| ??     | `../docs/evidence/verification-integrity/bigint-reproduction.json` (historical/deferred artifact, not included in this worktree)        |
+| ??     | `../docs/evidence/verification-integrity/chrome-security-results.json` (historical/deferred artifact, not included in this worktree)    |
+| ??     | `../docs/evidence/verification-integrity/jest-results.json` (historical/deferred artifact, not included in this worktree)               |
+| ??     | `../docs/evidence/verification-integrity/newman-results.json` (historical/deferred artifact, not included in this worktree)             |
+| ??     | `../docs/evidence/verification-integrity/openapi-results.json` (historical/deferred artifact, not included in this worktree)            |
+| ??     | `../docs/evidence/verification-integrity/postgres-results.json` (historical/deferred artifact, not included in this worktree)           |
+| ??     | `../docs/evidence/verification-integrity/validation-summary.json` (historical/deferred artifact, not included in this worktree)         |
+| ??     | `../docs/postman-automated-regression-results.json` (historical/deferred artifact, not included in this worktree)                       |
 
 ### Exclude from submission
 
-| Status | File                                      |
-| ------ | ----------------------------------------- |
-| ??     | [docs/Pull Reques](<../docs/Pull Reques>) |
+| Status | File                                                                                |
+| ------ | ----------------------------------------------------------------------------------- |
+| ??     | `../docs/Pull Reques` (historical/deferred artifact, not included in this worktree) |
 
 ## Claims requiring independent review
 

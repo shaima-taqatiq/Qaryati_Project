@@ -1,10 +1,18 @@
 # Backend validation evidence index
 
+## Current integrated acceptance — 23 November 2026
+
+The tables below are retained historical backend evidence. The later frontend/local-runtime acceptance is recorded separately in [final integration evidence](final-integration-evidence.md); its successful counts must not be substituted into the older reports.
+
 Evidence reviewed: **2026-11-21**. Scope: Authentication, Authorization, Users, Verification integration, Access Sessions, Audit, structured logging and database performance. This index records existing local executions; **this documentation cleanup ran no application, Jest, database, Newman, Chrome, cache or load tests**. Counts represent different units and must not be added together. Full-project Jest totals include teammates' regression tests.
+
+## Later bounded k6 validation — 23 November 2026
+
+See [authenticated k6 results](k6-authenticated-validation.md):147 HTTP requests,241 checks, zero HTTP errors, actual per-operation latency and honest full-schedule throughput. Credentials/setup data were removed from the deliverable metrics; no runner or backend code changed. Earlier performance and regression rows retain their original dates and scopes.
 
 ## Latest backend regression — after the Audit Request ID migration
 
-Implementation summary (local-only evidence: `.tmp/validation/audit-request-index-implementation-40d13031-6ec3-48af-9d93-41b87a8c53a5/validation-summary.json`; not included in a fresh clone), recorded **2026-11-21T16:29:55.510627Z**. Saved log hashes were checked during this documentation cleanup. This is the latest verified backend regression in this index, not a new test run.
+Implementation summary (local-only evidence: `.tmp/validation/audit-request-index-implementation-40d13031-6ec3-48af-9d93-41b87a8c53a5/validation-summary.json`; not included in a fresh clone), recorded **2026-11-21T16:29:55.510627Z**. Saved log hashes were checked during this documentation cleanup. This was the latest backend regression at this historical snapshot; see the newer integrated evidence linked above.
 
 | Category                      | Recorded result                             | Evidence and scope                                                                                                                                                                                                                                                                                                                                   |
 | ----------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -90,4 +98,4 @@ Use the [testing reproducibility guide](testing-reproducibility.md) and [Postman
 
 ### Earlier Phase D/E and security snapshots
 
-The [Phase D/E evidence document](browser-auth-security-evidence.md) retains its 2026-11-20 results (464 Jest, 50 PostgreSQL, 109 Newman requests / 702 assertions and 61 Chrome checks). The [earlier final-security report](final-security-validation.md) and [Verification-integrity report](evidence/verification-integrity/validation-summary.json) describe their own earlier snapshots. Their totals must not be relabelled as the latest ones or rewritten to match this index.
+The [Phase D/E evidence document](browser-auth-security-evidence.md) retains its 2026-11-20 results (464 Jest, 50 PostgreSQL, 109 Newman requests / 702 assertions and 61 Chrome checks). The [earlier final-security report](final-security-validation.md) and `evidence/verification-integrity/validation-summary.json` (historical/deferred artifact, not included in this worktree) describe their own earlier snapshots. Their totals must not be relabelled as the latest ones or rewritten to match this index.

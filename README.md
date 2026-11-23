@@ -1,5 +1,11 @@
 # Qaryati – Palestinian Villages Knowledge Platform
 
+## Integrated authentication and administration workspace
+
+The approved frontend uses real APIs, secure browser sessions and PostgreSQL-backed roles. Start the existing local installation from the repository root with `npm.cmd run local:preflight:source` then `npm.cmd run local:start`; open `https://localhost:52517/`. Do not reinitialize an existing installation or use the original database for validation.
+
+See [startup and recovery](docs/LOCAL-HANDOVER.md), [current executed evidence](docs/final-integration-evidence.md), [isolated VERIFIER discussion](docs/verification-demonstration.md), [endpoint coverage](frontend/INTEGRATION.md) and [team integration/delivery](docs/final-integration-delivery.md). Earlier test tables remain dated historical snapshots. Public deployment, Docker, team-wide load coverage and shared migration review remain separate integration conditions.
+
 Qaryati is a backend API for managing structured information about Palestinian villages, including village identity, administration, names, geography, population, history, heritage, economy, facilities, and data sources.
 
 ## Technology Stack
@@ -215,7 +221,7 @@ Run `npm.cmd test -- --runInBand` for the default database-free suite, including
 
 Bearer and browser login share **5 requests per 60000 ms per client IP per backend process**, returning **429 TOO_MANY_REQUESTS** with **Retry-After** when blocked. Configure LOGIN_RATE_LIMIT and LOGIN_RATE_LIMIT_WINDOW_MS privately; invalid values fail startup. JWT-protected reads are unaffected by login quota exhaustion. The limiter uses process-local memory, so trusted-proxy and multi-replica policies remain team deployment decisions.
 
-An earlier security-phase snapshot passed **218 tests across 21 suites** and **8 PostgreSQL tests** (historical, not current totals). The verified TASK 6 Phase D results are **464 Jest tests, 50 PostgreSQL tests, 109 Newman requests / 702 assertions, 117 additional audit checks and 61 real Chrome/HTTPS checks**, with production build passing. See [historical Phase D/E evidence](docs/browser-auth-security-evidence.md). Guard tests use production wiring and real cryptographic JWT checks with mocked persistence; the rollback tests use real PostgreSQL, TypeORM and AuditService. Earlier live-probe results and their limitations remain in [historical sanitized security evidence](docs/backend-security-results.json); use the validation index for the later dated runs and the safety guide for current isolated execution instructions. No passwords, signing secrets, runtime JWTs or populated Postman environments are included.
+An earlier security-phase snapshot passed **218 tests across 21 suites** and **8 PostgreSQL tests** (historical, not current totals). The verified TASK 6 Phase D results are **464 Jest tests, 50 PostgreSQL tests, 109 Newman requests / 702 assertions, 117 additional audit checks and 61 real Chrome/HTTPS checks**, with production build passing. See [historical Phase D/E evidence](docs/browser-auth-security-evidence.md). Guard tests use production wiring and real cryptographic JWT checks with mocked persistence; the rollback tests use real PostgreSQL, TypeORM and AuditService. Earlier live-probe results and their limitations remain in historical sanitized security evidence (historical local evidence; not distributed in this branch); use the validation index for the later dated runs and the safety guide for current isolated execution instructions. No passwords, signing secrets, runtime JWTs or populated Postman environments are included.
 
 ## Automated security and administration regression
 
@@ -229,7 +235,7 @@ This builds the app, provisions and verifies its own database, executes the comp
 
 ### ADMIN audit inspection
 
-[Audit Log Viewer contract, privacy and limits](docs/audit-log-viewer.md) describes `GET /api/v1/audit-logs`, its filters, pagination and exact string BIGINT IDs. The same endpoint is available in Swagger and the existing isolated Postman regression workflow. See the [current dated validation index](docs/backend-validation-index.md); the [Audit Viewer implementation-stage report](docs/audit-viewer-validation-results.json) remains historical evidence.
+[Audit Log Viewer contract, privacy and limits](docs/audit-log-viewer.md) describes `GET /api/v1/audit-logs`, its filters, pagination and exact string BIGINT IDs. The same endpoint is available in Swagger and the existing isolated Postman regression workflow. See the [current dated validation index](docs/backend-validation-index.md); the Audit Viewer implementation-stage report (historical local evidence; not distributed in this branch) remains historical evidence.
 
 ## Browser authentication architecture and evidence
 

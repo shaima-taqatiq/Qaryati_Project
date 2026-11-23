@@ -1,5 +1,9 @@
 # Qaryati – Backend Development, Authentication & Security
 
+## Integrated full-stack completion — 23 November 2026
+
+The later integrated implementation preserves the submitted backend and adds the approved cookie-only session-restoration endpoint, real role-specific React interfaces and secure isolated local operation. The [current evidence](final-integration-evidence.md) records 1456 Jest tests, 175 PostgreSQL tests, 132 Newman requests / 855 assertions, 117 Audit probes, 68 Chrome HTTPS checks, 41 cache checks, 18 frontend workflows plus one restart test, 45 safety/report checks and eight new tool tests. TypeScript, both builds and OpenAPI passed. These are separate from the dated earlier counts below. The new VERIFIER case proves approve/reject, persisted state and correlated ADMIN Audit using isolated fixtures. See [performance provenance](individual-performance-validation.md), [demonstration](verification-demonstration.md) and [delivery](final-integration-delivery.md). No new measured k6 result, production certification or team merge approval is claimed.
+
 **Developer:** Diala Samer Bakeer  
 **Project:** Qaryati – Palestinian Villages Knowledge Platform  
 **Course:** Advanced Software Engineering, Fall 2026  
@@ -191,7 +195,7 @@ Runtime packaging needs the JSON, built CSS and SQL assets. Tests compare contro
 | Newman/API harness       | Automated login/roles/users/verification/Audit and negative cases with runtime variables              | [Collection](../postman/Qaryati_API_Tests.postman_collection.json), [runner](../scripts/run-postman-regression.cjs) |
 | Chrome/local HTTPS       | Actual Cookies, CSRF/Origin/logout/token exposure and HTTP caching                                    | [Security runner](../scripts/run-chrome-security.cjs), [cache probe](../test/security/sensitive-cache.browser.cjs)  |
 | Filesystem-only          | Unique outputs, collisions, safety refusals and mocked failure cleanup                                | [Report-output tests](../test/security/report-output.test.cjs)                                                      |
-| Prepared Docker/k6       | Offline/mocked safety and workload checks; not container/load proof                                   | [Preparation guide](docker-isolated-validation.md)                                                                  |
+| Prepared Docker/k6       | Offline/mocked safety and workload checks; not container/load proof                                   | `docker-isolated-validation.md` (historical/deferred artifact, not included in this worktree)                       |
 
 Cases include stale-role JWTs, disabled accounts, temporal/session mismatch, signature/algorithm tampering, cross-user revocation, post-acknowledgement denial, Audit rollback, adjacent BIGINTs and conflicting decisions. PostgreSQL tests use independent connections and controlled gates instead of arbitrary sleeps. A negative HTTP status can be an expected passing security assertion. Mocked repositories do not prove real locking.
 
@@ -303,7 +307,7 @@ node --test test/security/report-output.test.cjs
 
 The last command passed 24/24 in the latest marker-fix validation. It uses owned temporary filesystem fixtures and mocked infrastructure, not PostgreSQL/Chrome. Build emits ignored artifacts without starting the app. Use a new unique directory for any new report; never overwrite the evidence path in Section 15.
 
-**Do not run npm start/start:dev/start:prod or legacy test:e2e against the existing private configuration.** Automatic migrations can modify a real database; a setup flag is not isolation proof. Read [reproducibility](testing-reproducibility.md), [Postman safety](postman-test-safety.md) and [Docker/k6 gates](docker-isolated-validation.md) before separately approved DB/Newman/Chrome/container/load execution. A different port/name alone is insufficient. Opening this document executes none of those tools.
+**Do not run npm start/start:dev/start:prod or legacy test:e2e against the existing private configuration.** Automatic migrations can modify a real database; a setup flag is not isolation proof. Read [reproducibility](testing-reproducibility.md), [Postman safety](postman-test-safety.md) and `docker-isolated-validation.md` (historical/deferred artifact, not included in this worktree) before separately approved DB/Newman/Chrome/container/load execution. A different port/name alone is insufficient. Opening this document executes none of those tools.
 
 Fresh-clone delivery must include approved new modules, SQL/CSS/OpenAPI assets and locked dependencies, not just tracked files. Keep private .env, credentials/tokens, DB files, private keys, browser profiles and generated output out of submission. docs/Pull Reques remains excluded. Preserve historical contributor records; prepare focused commits/PRs only after explicit approval.
 
@@ -311,7 +315,7 @@ Fresh-clone delivery must include approved new modules, SQL/CSS/OpenAPI assets a
 
 Diala Samer Bakeer's work establishes a cohesive security/administration boundary: current-account authorization, exact identities, registered token revocation, controlled Verification transitions and atomic Audit. Value comes from defined failure semantics, maintainability and evidence, not endpoint/assertion counts.
 
-Real DB concurrency/rollback evidence complements unit/HTTP tests; measured SQL justified a narrow reversible index. Stable login/list contracts and preserved decisions support team review. The assessment remains qualified: the latest marker-fix validation passed TypeScript, build, 24 report-safety tests and 90 targeted Jest tests; the earlier full Jest suite passed 836 tests across 44 suites. The report-safety blocker is resolved. Unexecuted Docker/k6 and production/team integration remain outside the validated claims.
+Real DB concurrency/rollback evidence complements unit/HTTP tests; measured SQL justified a narrow reversible index. Stable login/list contracts and preserved decisions support team review. At the earlier backend-only snapshot, the assessment remained qualified: the marker-fix validation passed TypeScript, build, 24 report-safety tests and 90 targeted Jest tests; the earlier full Jest suite passed 836 tests across 44 suites. The report-safety blocker is resolved. Unexecuted Docker/k6 and production/team integration remain outside the validated claims.
 
 ## Final comment-only verification (2026-11-22)
 

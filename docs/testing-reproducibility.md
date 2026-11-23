@@ -1,5 +1,9 @@
 # Backend Validation and Test Reproducibility
 
+## Integrated application acceptance
+
+For the latest executed checks and exact command list, see [final integration evidence](final-integration-evidence.md). Use [the isolated verification demonstration](verification-demonstration.md) and [bounded optional k6 preparation](individual-performance-validation.md). No k6 installation or workload execution occurred in that acceptance.
+
 These tools validate the existing backend; they do not change its API or enable browser authentication in the normal application. Historical evidence under `docs/evidence` remains immutable. Adding a tool to the local working tree does not make it available in a remote clone until the owner separately approves Git operations.
 
 ## Prerequisites
