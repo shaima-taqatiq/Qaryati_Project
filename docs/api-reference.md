@@ -1,10 +1,45 @@
-﻿# Qaryati API Reference — P1
+# Qaryati API Reference — P1
 
 ## 1. Overview
 
 This document describes the Village Identity and Administration API implemented by P1.
 
 The endpoints documented here reflect the current controller routes. Authentication and authorization depend on the application's configured guards and role handling.
+
+## Village location candidates (P4)
+
+`GET /api/v1/villages/{villageId}/location/candidates` accepts a positive safe integer village ID and a bearer JWT for an enabled ADMIN, EDITOR, VERIFIER, or VIEWER. The server builds the search from stored village and governorate names. There are no query parameters or request body. [OpenAPI contract](./geocoding.openapi.json)
+
+A successful lookup returns up to three candidates in provider order. Display the attribution text as a link to the returned attribution URL alongside the candidates. Example response with synthetic coordinates:
+
+```json
+{
+  "villageId": 7,
+  "provider": "nominatim",
+  "attribution": {
+    "text": "© OpenStreetMap contributors",
+    "url": "https://www.openstreetmap.org/copyright"
+  },
+  "candidates": [
+    {
+      "label": "Example village, Example district",
+      "latitude": 31.5,
+      "longitude": 35.2
+    }
+  ]
+}
+```
+
+A genuine no-match returns HTTP 200 with the same metadata and `"candidates": []`. This read-only operation leaves saved coordinates, location version, provenance and audit records untouched.
+
+| HTTP | Error code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Invalid village ID |
+| 401 | `UNAUTHORIZED` | Missing or invalid JWT, or disabled account |
+| 404 | `RESOURCE_NOT_FOUND` | Village does not exist |
+| 503 | `EXTERNAL_SERVICE_UNAVAILABLE` | Provider disabled, lookup deadline exceeded, queue full, or uncached upstream failure or cooldown |
+
+**Configuration.** An empty `NOMINATIM_SEARCH_URL` disables geocoding. To enable it, set the search endpoint and an identifying `NOMINATIM_USER_AGENT`. `NOMINATIM_LANGUAGE` accepts `ar` (default) or `en`. The public service also requires `NOMINATIM_ALLOW_PUBLIC=true`. The default budget is 3 seconds per attempt and 7 seconds overall, with up to two attempts. Matches are cached for 24 hours and empty results for 5 minutes. Multiple application instances require a shared limiter and cooldown or a centralized worker. [All settings and defaults](../.env.example)
 
 ## 2. Pagination and Sorting
 
