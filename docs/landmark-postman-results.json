@@ -1,0 +1,789 @@
+{
+  "startedAt": "2026-11-23T14:45:19.263Z",
+  "newmanVersion": "6.2.1",
+  "collection": "postman/Qaryati_Landmarks.postman_collection.json",
+  "collectionSha256": "0e2224a711f75292919c3fe967302f8a8efee45b4dd639e0fb96ba6a47efd09b",
+  "runner": "test/live/landmark-postman.cjs",
+  "runnerSha256": "c5e42e6283d2fe1d5859f533170f95cce1e05ce2c1c6eb125ac825b463e9ba59",
+  "cleanup": {
+    "runnerExitedSuccessfully": true,
+    "databaseRemoved": true,
+    "clusterStopped": true,
+    "temporaryDirectoryRemoved": true
+  },
+  "isolation": {
+    "freshCluster": true,
+    "verifiedDataDirectory": true,
+    "host": "127.0.0.1",
+    "port": 5433,
+    "postgresVersion": "16.16",
+    "database": "p4_landmark_postman_5b2ad8e9f960165c719f10ca"
+  },
+  "safetyProbe": {
+    "requests": 0,
+    "expectedGuardFailureCount": 1
+  },
+  "run": {
+    "requests": 50,
+    "failedRequests": 0,
+    "totalAssertions": 100,
+    "failedAssertions": 0,
+    "passedAssertions": 100,
+    "failures": [],
+    "executions": [
+      {
+        "name": "Login as admin",
+        "method": "POST",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Login as admin",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Login as editor",
+        "method": "POST",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Login as editor",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Login as viewer",
+        "method": "POST",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Login as viewer",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Login as verifier",
+        "method": "POST",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Login as verifier",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Create pending landmark",
+        "method": "POST",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "Create pending landmark",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Verifier reads pending landmark",
+        "method": "GET",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Verifier reads pending landmark",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Viewer cannot read pending landmark",
+        "method": "GET",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "Viewer cannot read pending landmark",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Viewer reads reviewed landmark",
+        "method": "GET",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Viewer reads reviewed landmark",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Admin paginates the two fixtures",
+        "method": "GET",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Admin paginates the two fixtures",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Editor filters by type and status",
+        "method": "GET",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Editor filters by type and status",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Viewer sees only the verified fixture",
+        "method": "GET",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Viewer sees only the verified fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Viewer cannot filter into pending records",
+        "method": "GET",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Viewer cannot filter into pending records",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Admin replaces editable fields",
+        "method": "PUT",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Admin replaces editable fields",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Replay stale version",
+        "method": "PUT",
+        "status": 409,
+        "assertions": [
+          {
+            "name": "HTTP 409",
+            "passed": true
+          },
+          {
+            "name": "Replay stale version",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Read persisted replacement",
+        "method": "GET",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Read persisted replacement",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Editor replaces verified landmark",
+        "method": "PUT",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Editor replaces verified landmark",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Viewer loses detail access after replacement",
+        "method": "GET",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "Viewer loses detail access after replacement",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Viewer list after verification reset",
+        "method": "GET",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Viewer list after verification reset",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Anonymous GET detail",
+        "method": "GET",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "Anonymous GET detail",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Anonymous GET collection",
+        "method": "GET",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "Anonymous GET collection",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Anonymous POST collection",
+        "method": "POST",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "Anonymous POST collection",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Anonymous PUT detail",
+        "method": "PUT",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "Anonymous PUT detail",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "viewer denied POST",
+        "method": "POST",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "viewer denied POST",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "viewer denied PUT",
+        "method": "PUT",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "viewer denied PUT",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "verifier denied POST",
+        "method": "POST",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "verifier denied POST",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "verifier denied PUT",
+        "method": "PUT",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "verifier denied PUT",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Unsafe ID",
+        "method": "GET",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "Unsafe ID",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid page size",
+        "method": "GET",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "Invalid page size",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Invalid status filter",
+        "method": "GET",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "Invalid status filter",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Incomplete coordinates",
+        "method": "POST",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "Incomplete coordinates",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Client-supplied status",
+        "method": "POST",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "Client-supplied status",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Missing version",
+        "method": "PUT",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "Missing version",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Unknown source",
+        "method": "POST",
+        "status": 422,
+        "assertions": [
+          {
+            "name": "HTTP 422",
+            "passed": true
+          },
+          {
+            "name": "Unknown source",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Missing detail",
+        "method": "GET",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "Missing detail",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Missing update target",
+        "method": "PUT",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "Missing update target",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Missing village",
+        "method": "GET",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "Missing village",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Create disposable deletion fixture",
+        "method": "POST",
+        "status": 201,
+        "assertions": [
+          {
+            "name": "HTTP 201",
+            "passed": true
+          },
+          {
+            "name": "Create disposable deletion fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Anonymous DELETE detail",
+        "method": "DELETE",
+        "status": 401,
+        "assertions": [
+          {
+            "name": "HTTP 401",
+            "passed": true
+          },
+          {
+            "name": "Anonymous DELETE detail",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "editor denied DELETE",
+        "method": "DELETE",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "editor denied DELETE",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "verifier denied DELETE",
+        "method": "DELETE",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "verifier denied DELETE",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "viewer denied DELETE",
+        "method": "DELETE",
+        "status": 403,
+        "assertions": [
+          {
+            "name": "HTTP 403",
+            "passed": true
+          },
+          {
+            "name": "viewer denied DELETE",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "DELETE without version",
+        "method": "DELETE",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "DELETE without version",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "DELETE with invalid version",
+        "method": "DELETE",
+        "status": 400,
+        "assertions": [
+          {
+            "name": "HTTP 400",
+            "passed": true
+          },
+          {
+            "name": "DELETE with invalid version",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "DELETE under another village",
+        "method": "DELETE",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "DELETE under another village",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Advance deletion fixture version",
+        "method": "PUT",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Advance deletion fixture version",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Reject stale DELETE",
+        "method": "DELETE",
+        "status": 409,
+        "assertions": [
+          {
+            "name": "HTTP 409",
+            "passed": true
+          },
+          {
+            "name": "Reject stale DELETE",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Read intact fixture after stale DELETE",
+        "method": "GET",
+        "status": 200,
+        "assertions": [
+          {
+            "name": "HTTP 200",
+            "passed": true
+          },
+          {
+            "name": "Read intact fixture after stale DELETE",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Admin deletes current fixture",
+        "method": "DELETE",
+        "status": 204,
+        "assertions": [
+          {
+            "name": "HTTP 204",
+            "passed": true
+          },
+          {
+            "name": "Admin deletes current fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Read deleted fixture",
+        "method": "GET",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "Read deleted fixture",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "name": "Repeat DELETE on missing landmark",
+        "method": "DELETE",
+        "status": 404,
+        "assertions": [
+          {
+            "name": "HTTP 404",
+            "passed": true
+          },
+          {
+            "name": "Repeat DELETE on missing landmark",
+            "passed": true
+          }
+        ]
+      }
+    ]
+  },
+  "runnerConfirmation": "Guard passed (0 HTTP requests). Newman: 50 requests, 100 assertions, 0 failures. Landmark audit counts verified.",
+  "finishedAt": "2026-11-23T14:45:37.861Z",
+  "passed": true
+}

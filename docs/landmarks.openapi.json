@@ -1,0 +1,886 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Qaryati Landmark API",
+    "version": "1.0.0",
+    "description": "P4 Landmark CRUD. Authenticate through POST /api/v1/auth/login. VIEWER reads VERIFIED landmarks only; ADMIN, EDITOR and VERIFIER can read all statuses. Landmark review is currently unimplemented and requires a P2–P4 integration decision. Examples are synthetic."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Landmarks"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/villages/{villageId}/landmarks": {
+      "parameters": [
+        {
+          "name": "villageId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "description": "Positive safe integer in decimal digits."
+        }
+      ],
+      "get": {
+        "operationId": "listLandmarks",
+        "tags": [
+          "Landmarks"
+        ],
+        "summary": "List village landmarks",
+        "description": "VIEWER sees only VERIFIED. A conflicting dataStatus filter or no matches returns an empty page. Unknown village returns 404.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkPage"
+                },
+                "example": {
+                  "content": [
+                    {
+                      "id": 12,
+                      "villageId": 7,
+                      "name": "Village spring",
+                      "landmarkType": "SPRING",
+                      "sourceId": 4,
+                      "latitude": 31.8,
+                      "longitude": 35.2,
+                      "description": null,
+                      "dataStatus": "PENDING",
+                      "createdBy": 3,
+                      "createdAt": "2026-11-01T08:00:00Z",
+                      "updatedAt": "2026-11-01T08:00:00Z",
+                      "verifiedBy": null,
+                      "verifiedAt": null,
+                      "version": 1
+                    }
+                  ],
+                  "page": 1,
+                  "size": 20,
+                  "totalElements": 1,
+                  "totalPages": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1
+            },
+            "description": "One-based. The calculated offset must also be a safe integer."
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size."
+          },
+          {
+            "name": "landmarkType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LandmarkType"
+            },
+            "description": "Exact type."
+          },
+          {
+            "name": "dataStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/DataStatus"
+            },
+            "description": "Exact status within role visibility."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "id,asc"
+            },
+            "description": "id, name or createdAt with optional comma followed by asc or desc (case-insensitive direction). Default direction asc. Non-ID sorts break ties by id ascending."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createLandmark",
+        "tags": [
+          "Landmarks"
+        ],
+        "summary": "Create a pending landmark",
+        "description": "Sets createdBy from the authenticated account and writes a CREATE audit in the same transaction.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Landmark"
+                },
+                "example": {
+                  "id": 12,
+                  "villageId": 7,
+                  "name": "Village spring",
+                  "landmarkType": "SPRING",
+                  "sourceId": 4,
+                  "latitude": 31.8,
+                  "longitude": 35.2,
+                  "description": null,
+                  "dataStatus": "PENDING",
+                  "createdBy": 3,
+                  "createdAt": "2026-11-01T08:00:00Z",
+                  "updatedAt": "2026-11-01T08:00:00Z",
+                  "verifiedBy": null,
+                  "verifiedAt": null,
+                  "version": 1
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Relative URL of the new detail resource.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/v1/villages/7/landmarks/12"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Optional audit correlation ID. The server generates an ID if omitted."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLandmark"
+              },
+              "example": {
+                "name": "Village spring",
+                "landmarkType": "SPRING",
+                "sourceId": 4,
+                "latitude": 31.8,
+                "longitude": 35.2
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageId}/landmarks/{landmarkId}": {
+      "parameters": [
+        {
+          "name": "villageId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "description": "Positive safe integer in decimal digits."
+        },
+        {
+          "name": "landmarkId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "description": "Positive safe integer in decimal digits."
+        }
+      ],
+      "get": {
+        "operationId": "getLandmark",
+        "tags": [
+          "Landmarks"
+        ],
+        "summary": "Get one village landmark",
+        "description": "Wrong village, absent landmark or hidden record returns 404.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Landmark"
+                },
+                "example": {
+                  "id": 12,
+                  "villageId": 7,
+                  "name": "Village spring",
+                  "landmarkType": "SPRING",
+                  "sourceId": 4,
+                  "latitude": 31.8,
+                  "longitude": 35.2,
+                  "description": null,
+                  "dataStatus": "PENDING",
+                  "createdBy": 3,
+                  "createdAt": "2026-11-01T08:00:00Z",
+                  "updatedAt": "2026-11-01T08:00:00Z",
+                  "verifiedBy": null,
+                  "verifiedAt": null,
+                  "version": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      },
+      "put": {
+        "operationId": "replaceLandmark",
+        "tags": [
+          "Landmarks"
+        ],
+        "summary": "Replace editable landmark metadata",
+        "description": "Requires the current version, increments it once even on identical input, and clears omitted optional fields. VERIFIED resets to PENDING with null review metadata. Other statuses are preserved. UPDATE audit is atomic.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Landmark"
+                },
+                "example": {
+                  "id": 12,
+                  "villageId": 7,
+                  "name": "East spring",
+                  "landmarkType": "SPRING",
+                  "sourceId": 4,
+                  "latitude": null,
+                  "longitude": null,
+                  "description": null,
+                  "dataStatus": "PENDING",
+                  "createdBy": 3,
+                  "createdAt": "2026-11-01T08:00:00Z",
+                  "updatedAt": "2026-11-02T08:00:00Z",
+                  "verifiedBy": null,
+                  "verifiedAt": null,
+                  "version": 2
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Optional audit correlation ID. The server generates an ID if omitted."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceLandmark"
+              },
+              "example": {
+                "name": "East spring",
+                "landmarkType": "SPRING",
+                "sourceId": 4,
+                "version": 1
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLandmark",
+        "tags": [
+          "Landmarks"
+        ],
+        "summary": "Delete the landmark at its expected version",
+        "description": "Hard delete with an atomic DELETE audit. Repeated deletion returns 404.",
+        "x-required-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted. Empty response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Required decimal digits. Use the current version returned by the API, including zero."
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Optional audit correlation ID. The server generates an ID if omitted."
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "LandmarkType": {
+        "type": "string",
+        "enum": [
+          "HERITAGE",
+          "ARCHAEOLOGICAL",
+          "SPRING",
+          "RELIGIOUS",
+          "VIEWPOINT",
+          "TRADITIONAL_BUILDING",
+          "OTHER"
+        ]
+      },
+      "DataStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "VERIFIED",
+          "DISPUTED",
+          "REJECTED"
+        ]
+      },
+      "CreateLandmark": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "landmarkType",
+          "sourceId"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Trimmed before validation; must contain a non-whitespace character and cannot contain NUL."
+          },
+          "landmarkType": {
+            "$ref": "#/components/schemas/LandmarkType"
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "May be null. NUL is invalid."
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "nullable": true,
+            "description": "Up to six decimal places. Supply both coordinates as numbers or leave both absent/null."
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "nullable": true,
+            "description": "Up to six decimal places; paired with latitude."
+          }
+        }
+      },
+      "ReplaceLandmark": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "landmarkType",
+          "sourceId",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Trimmed before validation; must contain a non-whitespace character and cannot contain NUL."
+          },
+          "landmarkType": {
+            "$ref": "#/components/schemas/LandmarkType"
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "May be null. NUL is invalid."
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "nullable": true,
+            "description": "Up to six decimal places. Supply both coordinates as numbers or leave both absent/null."
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "nullable": true,
+            "description": "Up to six decimal places; paired with latitude."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "Landmark": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "villageId",
+          "name",
+          "landmarkType",
+          "sourceId",
+          "description",
+          "latitude",
+          "longitude",
+          "dataStatus",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "verifiedBy",
+          "verifiedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "villageId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Trimmed before validation; must contain a non-whitespace character and cannot contain NUL."
+          },
+          "landmarkType": {
+            "$ref": "#/components/schemas/LandmarkType"
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "May be null. NUL is invalid."
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "nullable": true,
+            "description": "Up to six decimal places. Supply both coordinates as numbers or leave both absent/null."
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "nullable": true,
+            "description": "Up to six decimal places; paired with latitude."
+          },
+          "dataStatus": {
+            "$ref": "#/components/schemas/DataStatus"
+          },
+          "createdBy": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifiedBy": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "LandmarkPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Landmark"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION_ERROR",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "RESOURCE_NOT_FOUND",
+              "CONFLICT",
+              "INTERNAL_SERVER_ERROR",
+              "BUSINESS_RULE_VIOLATION",
+              "EXTERNAL_SERVICE_UNAVAILABLE"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message",
+          "requestId",
+          "timestamp",
+          "path"
+        ]
+      },
+      "FieldError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ]
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Invalid path, query, body or write request ID.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "A valid JWT for an enabled account is required.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "The account role cannot perform this operation.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Village or scoped landmark absent, or detail hidden from the viewer.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Version conflict or database integrity conflict.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "The referenced source does not exist.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Internal failure. Failed write transactions roll back.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      }
+    }
+  }
+}

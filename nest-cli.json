@@ -8,6 +8,10 @@
       {
         "include": "database/migrations/sql/**/*.sql",
         "outDir": "dist"
+      },
+      {
+        "include": "documentation/*.css",
+        "outDir": "dist"
       }
     ],
     "watchAssets": true

@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-23",
+  "originalPreserved": true,
+  "originalSha256": "c15934467ff2d87d2579bbda1390eb0c54d8281e3ad9953321d3e402ce74cbad",
+  "updatedSha256": "2f26a77a7ec93181c595247f06bb1a76c6e659ee12dee56b9e0a67aa00da482e",
+  "changedCells": [
+    {
+      "sheet": "Traceability",
+      "cell": "H17",
+      "before": "Integration tests لكل دور (403/200) + جدول الصلاحيات",
+      "after": "src/common/auth/roles.guard.ts; src/common/auth/jwt-auth.guard.ts; frontend/integration/workflows.test.ts; docs/final-integration-evidence.md — اختبارات الأدوار والتفويض من قاعدة البيانات."
+    },
+    {
+      "sheet": "Traceability",
+      "cell": "I17",
+      "before": "لم يبدأ",
+      "after": "جاهز للمراجعة"
+    },
+    {
+      "sheet": "Traceability",
+      "cell": "H18",
+      "before": "Integration test يتحقق من سجل Audit + ERD",
+      "after": "src/audit/audit.service.ts; src/audit/audit-reader.service.ts; src/verification/verification.service.ts; test/integration/postgres-rollback.integration-spec.ts; docs/final-integration-evidence.md — Audit ضمن المعاملة وRequest ID وrollback."
+    },
+    {
+      "sheet": "Traceability",
+      "cell": "I18",
+      "before": "لم يبدأ",
+      "after": "جاهز للمراجعة"
+    },
+    {
+      "sheet": "Traceability",
+      "cell": "H19",
+      "before": "Test دخول ناجح/فاشل + قسم الأمان بالـ README",
+      "after": "src/auth/auth.service.ts; src/auth/access-token.service.ts; src/auth/sessions/access-session.service.ts; test/security/browser-auth.spec.ts; docs/final-integration-evidence.md — JWT + Argon2id، جلسات وإلغاء وCookie/CSRF."
+    },
+    {
+      "sheet": "Traceability",
+      "cell": "I19",
+      "before": "لم يبدأ",
+      "after": "جاهز للمراجعة"
+    },
+    {
+      "sheet": "Traceability",
+      "cell": "H33",
+      "before": "ملف .gitignore + .env.example + مراجعة الريبو",
+      "after": ".gitignore; .env.example; docs/local-runtime.md; docs/final-integration-evidence.md — أسرار البيئة والنسخ خارج المستودع؛ مراجعة قائمة التسليم النهائية مطلوبة قبل Git."
+    },
+    {
+      "sheet": "Traceability",
+      "cell": "I33",
+      "before": "لم يبدأ",
+      "after": "قيد العمل"
+    },
+    {
+      "sheet": "Features",
+      "cell": "B16",
+      "before": "تسجيل دخول JWT + BCrypt",
+      "after": "تسجيل دخول JWT + Argon2id"
+    },
+    {
+      "sheet": "Features",
+      "cell": "H16",
+      "before": "لم يبدأ",
+      "after": "جاهز للمراجعة"
+    },
+    {
+      "sheet": "Features",
+      "cell": "H17",
+      "before": "لم يبدأ",
+      "after": "جاهز للمراجعة"
+    },
+    {
+      "sheet": "Features",
+      "cell": "H18",
+      "before": "لم يبدأ",
+      "after": "جاهز للمراجعة"
+    },
+    {
+      "sheet": "Features",
+      "cell": "H20",
+      "before": "لم يبدأ",
+      "after": "جاهز للمراجعة"
+    },
+    {
+      "sheet": "Features",
+      "cell": "H23",
+      "before": "لم يبدأ",
+      "after": "جاهز للمراجعة"
+    }
+  ],
+  "validation": "14 approved-scope cells only; other XML package parts byte-identical; cell styles and other values/formulas unchanged."
+}
