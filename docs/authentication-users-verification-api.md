@@ -464,3 +464,8 @@ Swagger intentionally sends requests with credentials=omit and remains a Bearer 
 ## Verification identity and concurrency evidence
 
 See [Verification data integrity](verification-data-integrity.md) for the reproduced adjacent-BIGINT defect, the narrow field update and deterministic real PostgreSQL lock tests. Historical validation reports are not overwritten.
+
+
+## Browser session restoration
+
+`GET /api/v1/auth/browser/session` is the approved cookie-only read extension. It requires the existing enabled browser-authentication policy, a valid Browser JWT, an active PostgreSQL session and a currently enabled account. Bearer-only and combined Cookie/Bearer requests are rejected with the existing generic 401 envelope. The endpoint returns `{ "user": { "id": "42", "username": "sample_viewer", "email": "viewer@example.test", "role": "VIEWER" }, "expiresAt": 1795421700 }`; `expiresAt` is a NumericDate in seconds, not a renewed lifetime. No JWT, hash or CSRF secret is returned, no session is created/extended, and no cookie is rotated. Existing Request ID and no-store policy apply to success and error responses. Login contracts and default-disabled browser authentication are unchanged. See [frontend integration coverage](../frontend/INTEGRATION.md).

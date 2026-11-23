@@ -60,7 +60,7 @@ describe('Swagger UI using the checked-in OpenAPI contract', () => {
     const document = JSON.parse(original);
     expect(response.text).toContain('aria-label="API sections"');
     expect(response.text).toContain('id="api-reference"');
-    expect(response.text).toContain('15</strong> documented operations');
+    expect(response.text).toContain('16</strong> documented operations');
     for (const tag of document.tags) {
       expect(response.text).toContain(
         'href="#/' + encodeURIComponent(tag.name) + '"',
@@ -106,7 +106,7 @@ describe('Swagger UI using the checked-in OpenAPI contract', () => {
     const operations = Object.values(document.paths).flatMap((path) =>
       Object.values(path as object),
     );
-    expect(operations).toHaveLength(15);
+    expect(operations).toHaveLength(16);
     for (const operation of operations as {
       responses: Record<string, unknown>;
     }[]) {

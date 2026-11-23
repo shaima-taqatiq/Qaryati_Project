@@ -22,6 +22,8 @@ import {
 } from './browser-auth.policy';
 import { LOGIN_ATTEMPT } from './login-rate-limit.guard';
 import { ACCESS_TOKEN_LIFETIME_SECONDS } from './access-token.service';
+import { toPublicLoginUser } from './login-response.mapper';
+import type { AppUser } from '../users/entities/app-user.entity';
 type BrowserRequest = Request & { authContext: RequestAuthentication };
 
 @Controller('api/v1/auth/browser')
@@ -32,6 +34,19 @@ export class BrowserAuthController {
     private readonly csrf: CsrfService,
     private readonly sessions: AccessSessionService,
   ) {}
+  @Get('session')
+  @SetMetadata(BROWSER_AUTH_ROUTE, 'session')
+  session(
+    @Req()
+    req: BrowserRequest & {
+      user: Pick<AppUser, 'id' | 'username' | 'email' | 'role'>;
+    },
+  ) {
+    return {
+      user: toPublicLoginUser(req.user),
+      expiresAt: req.authContext.expiresAt!,
+    };
+  }
   @Get('csrf')
   @Public()
   @SetMetadata(BROWSER_AUTH_ROUTE, 'csrf')

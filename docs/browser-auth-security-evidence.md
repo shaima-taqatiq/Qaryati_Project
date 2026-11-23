@@ -18,9 +18,9 @@ These are actual completed Phase D results, not newly executed database/browser 
 
 Portable, sanitized source records copied byte-for-byte from the Phase D validation workspace:
 
-- [Consolidated report](evidence/task6-phase-d/phase-d-validation-report.json).
-- [Individual browser checks](evidence/task6-phase-d/phase-d-browser-results.json).
-- [Newman executions and PostgreSQL summary](evidence/task6-phase-d/phase-d-regression-results.json).
+- Consolidated report (historical local evidence; not distributed in this branch).
+- Individual browser checks (historical local evidence; not distributed in this branch).
+- Newman executions and PostgreSQL summary (historical local evidence; not distributed in this branch).
 
 ## Environment and isolation
 
@@ -60,6 +60,6 @@ The repository's existing commands `npm.cmd test -- --runInBand`, `npm.cmd run b
 
 The exact combined orchestration/CDP scripts remain in the local validation workspace outside this repository; the copied reports are portable evidence, not a self-contained browser replay harness. Reproducing that browser run on another machine needs an approved isolated harness, installed Chrome and local HTTPS tooling. No dependency installation is implied by this document.
 
-Phase E changes documentation only. Its build/OpenAPI/Swagger checks and hashes are recorded separately in [documentation validation](browser-auth-documentation-validation.json); they do not re-date the Phase D database or browser runs.
+Phase E changes documentation only. Its build/OpenAPI/Swagger checks and hashes are recorded separately in documentation validation (historical local evidence; not distributed in this branch); they do not re-date the Phase D database or browser runs.
 
 The 61 Chrome checks predate the Phase E OpenAPI expansion. Phase E rechecked Swagger serving, metadata and controller alignment, not a new Chrome run with the expanded Authorize dialog.

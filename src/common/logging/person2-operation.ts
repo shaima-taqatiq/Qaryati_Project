@@ -4,6 +4,7 @@ const routes = [
   ['POST', /^\/api\/v1\/auth\/logout\/?$/i, 'auth.bearer.logout'],
   ['POST', /^\/api\/v1\/auth\/logout-all\/?$/i, 'auth.logout-all'],
   ['GET', /^\/api\/v1\/auth\/browser\/csrf\/?$/i, 'auth.browser.csrf'],
+  ['GET', /^\/api\/v1\/auth\/browser\/session\/?$/i, 'auth.browser.session'],
   ['POST', /^\/api\/v1\/auth\/browser\/login\/?$/i, 'auth.browser.login'],
   ['POST', /^\/api\/v1\/auth\/browser\/logout\/?$/i, 'auth.browser.logout'],
   ['GET', /^\/api\/v1\/users\/?$/i, 'users.list'],

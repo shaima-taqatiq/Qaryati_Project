@@ -63,7 +63,10 @@ export class JwtAuthGuard implements CanActivate {
       (browserRoute === 'csrf' && request.query.purpose !== 'session')
     )
       return true;
-    const cookieOnly = browserRoute === 'logout' || browserRoute === 'csrf';
+    const cookieOnly =
+      browserRoute === 'logout' ||
+      browserRoute === 'csrf' ||
+      browserRoute === 'session';
     let payload;
     if (cookie !== undefined) {
       if (!this.browserConfig.enabled)

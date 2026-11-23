@@ -1,5 +1,9 @@
 # Authentication Architecture and Security Boundaries
 
+## Integrated browser client boundary
+
+The React session provider restores safe current-user data through the approved cookie-only GET `/api/v1/auth/browser/session`. No JWT is returned or stored in Web Storage. Existing registered-session validation, database-backed role/status checks and mutation CSRF remain unchanged. Local startup safety and bootstrap are separate operational adapters, not replacement authentication logic. See [integration evidence](final-integration-evidence.md) and [team delivery boundaries](final-integration-delivery.md).
+
 Both JWT transports require safe-integer `iat` and `exp` NumericDates, a positive lifetime of at most 900 seconds, and no future issue time or clock tolerance. See [temporal validation policy and evidence](jwt-temporal-validation.md). Normal issued tokens and existing response contracts are unchanged.
 
 The shared credential path now performs one Argon2 verification for missing, disabled and enabled accounts before deciding credential failure. See [login credential-work mitigation](login-timing-mitigation.md) for dummy-hash policy, CPU tradeoffs and separate validation evidence. This reduces an early-exit discrepancy; it does not claim constant HTTP response time.
@@ -167,3 +171,7 @@ See [ADR 004](adr/004-dual-authentication-transports.md), [ADR 005](adr/005-brow
 ## Access-session registry extension
 
 See [Access Session Management](access-session-management.md) for the current login/Guard transaction boundaries, logout contracts, migration, legacy-token rejection and rollback restrictions. AccessSessionModule is shared by AuthModule and UsersModule without a dependency on UsersService. Existing Guard order and transactional business Audit are preserved.
+
+## Frontend session read integration
+
+The cookie-only `GET /api/v1/auth/browser/session` is a read adapter in `BrowserAuthController`, not a second authentication system. `JwtAuthGuard` reuses AccessTokenService, AccessSessionService and UsersService before the controller maps the safe user and original expiration. Its F19 operation identifier is `auth.browser.session`. There is no token refresh, schema change or bypass of database-backed role/status checks. The frontend keeps only safe session metadata in React memory and restores it from this endpoint on refresh/focus; 401 clears the protected UI. CSRF acquisition is separate and remains mandatory for all cookie-authenticated mutations. See [integration coverage](../frontend/INTEGRATION.md).

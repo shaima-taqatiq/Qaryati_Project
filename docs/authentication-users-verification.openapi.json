@@ -42,7 +42,9 @@
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login",
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Log in with email and password",
         "description": "**Required Roles:** None (public endpoint; no JWT required).\n\nPublic endpoint. Wrong password, unknown user and disabled account all return 401 with Invalid credentials. Login does not create an audit record.\n\nBearer and browser login share one per-client-IP budget within this backend process: 5 requests per 60000 ms by default, counting successful and failed attempts. Exceeding the budget returns 429 and Retry-After in seconds. The deployment may configure LOGIN_RATE_LIMIT and LOGIN_RATE_LIMIT_WINDOW_MS. The default is shared across both routes, not five attempts per route. Relaxed limits require the existing explicit isolated-test configuration. This endpoint never sets authentication cookies.",
         "security": [],
@@ -278,7 +280,9 @@
     "/api/v1/users": {
       "post": {
         "operationId": "createUser",
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Create a user",
         "description": "**Required Roles:** ADMIN. Authentication is required; Bearer or the optional browser Cookie flow may be used.\n\nUsername and email must be unique. The new account is enabled. No password hash is returned. User creation and a CREATE audit entry share one PostgreSQL transaction. The audit records the acting ADMIN ID, new user ID, database timestamp and current Request ID; new_value contains only role and enabled, with old_value null. If either insert fails, neither account nor audit is committed.\n\n**Authentication transport:** Existing Bearer authentication remains supported. Alternatively, when browser authentication is enabled, use the browser cookie. Sending Bearer and the authentication cookie together is rejected (401), with no fallback. Browser JWTs cannot be used as Bearer, and Bearer JWTs cannot be used as cookies. Cookie-authenticated writes additionally require a trusted Origin and matching session-bound CSRF cookie/X-CSRF-Token; failures return 403. Content types other than application/json are rejected (415) for cookie-authenticated writes; a bodyless request without Content-Type remains permitted where the endpoint allows it. Bearer behavior is unchanged.",
         "security": [
@@ -291,7 +295,9 @@
             "csrfHeader": []
           }
         ],
-        "x-required-roles": ["ADMIN"],
+        "x-required-roles": [
+          "ADMIN"
+        ],
         "responses": {
           "201": {
             "description": "Created",
@@ -513,7 +519,9 @@
       },
       "get": {
         "operationId": "listUsers",
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "List users",
         "description": "**Required Roles:** ADMIN. Authentication is required; Bearer or the optional browser Cookie flow may be used.\n\nReturns a plain array ordered by createdAt descending. This endpoint currently has no pagination/filter/sort query contract.\n\n**Authentication transport:** Existing Bearer authentication remains supported. Alternatively, when browser authentication is enabled, use the browser cookie. Sending Bearer and the authentication cookie together is rejected (401), with no fallback. Browser JWTs cannot be used as Bearer, and Bearer JWTs cannot be used as cookies. Cookie-authenticated reads validate Origin when present; no CSRF token is required for reads. Cookies are not accepted while browser authentication is disabled.",
         "security": [
@@ -524,7 +532,9 @@
             "browserCookie": []
           }
         ],
-        "x-required-roles": ["ADMIN"],
+        "x-required-roles": [
+          "ADMIN"
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -641,7 +651,9 @@
     "/api/v1/users/{id}": {
       "get": {
         "operationId": "getUser",
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Get a user by ID",
         "description": "**Required Roles:** ADMIN. Authentication is required; Bearer or the optional browser Cookie flow may be used.\n\nA syntactically valid absent ID returns 404. Invalid IDs such as abc or zero return 400.\n\n**Authentication transport:** Existing Bearer authentication remains supported. Alternatively, when browser authentication is enabled, use the browser cookie. Sending Bearer and the authentication cookie together is rejected (401), with no fallback. Browser JWTs cannot be used as Bearer, and Bearer JWTs cannot be used as cookies. Cookie-authenticated reads validate Origin when present; no CSRF token is required for reads. Cookies are not accepted while browser authentication is disabled.",
         "security": [
@@ -652,7 +664,9 @@
             "browserCookie": []
           }
         ],
-        "x-required-roles": ["ADMIN"],
+        "x-required-roles": [
+          "ADMIN"
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -831,7 +845,9 @@
     "/api/v1/users/{id}/role": {
       "patch": {
         "operationId": "updateUserRole",
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Change another user role",
         "description": "**Required Roles:** ADMIN. Authentication is required; Bearer or the optional browser Cookie flow may be used.\n\nSelf-role changes return 403 with You cannot change your own role, including equivalent leading-zero IDs. The role update and UPDATE audit entry share one transaction. Subsequent protected requests use the current database role.\n\n**Authentication transport:** Existing Bearer authentication remains supported. Alternatively, when browser authentication is enabled, use the browser cookie. Sending Bearer and the authentication cookie together is rejected (401), with no fallback. Browser JWTs cannot be used as Bearer, and Bearer JWTs cannot be used as cookies. Cookie-authenticated writes additionally require a trusted Origin and matching session-bound CSRF cookie/X-CSRF-Token; failures return 403. Content types other than application/json are rejected (415) for cookie-authenticated writes; a bodyless request without Content-Type remains permitted where the endpoint allows it. Bearer behavior is unchanged.\n\n**Last enabled ADMIN protection (local implementation; team integration approval pending):** Removing an enabled ADMIN by demotion or deactivation requires another enabled ADMIN. Otherwise returns 409 CONFLICT. Existing self-management restrictions still return 403 first. Role/status changes serialize using one transaction-scoped PostgreSQL advisory lock, then the target row lock, under READ COMMITTED. No rejected mutation Audit is inserted; allowed updates and Audit still commit or roll back together. Bootstrap/recovery of a zero-admin installation is a separate approved operator workflow.",
         "security": [
@@ -844,7 +860,9 @@
             "csrfHeader": []
           }
         ],
-        "x-required-roles": ["ADMIN"],
+        "x-required-roles": [
+          "ADMIN"
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -982,6 +1000,32 @@
               }
             }
           },
+          "409": {
+            "description": "The change would remove the last enabled ADMIN. Local business rule pending team approval for integration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "At least one enabled ADMIN account must remain",
+                  "requestId": "example-request-id",
+                  "timestamp": "2026-11-12T12:00:00.000Z",
+                  "path": "/api/v1/users/42/role"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/SensitiveCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/LegacyNoCache"
+              }
+            }
+          },
           "415": {
             "description": "Cookie-authenticated write with an unsupported content type; HTTP 415 uses application code UNSUPPORTED_MEDIA_TYPE. Bearer behavior is unchanged.",
             "content": {
@@ -1019,32 +1063,6 @@
                   "statusCode": 500,
                   "code": "INTERNAL_SERVER_ERROR",
                   "message": "Internal server error",
-                  "requestId": "example-request-id",
-                  "timestamp": "2026-11-12T12:00:00.000Z",
-                  "path": "/api/v1/users/42/role"
-                }
-              }
-            },
-            "headers": {
-              "Cache-Control": {
-                "$ref": "#/components/headers/SensitiveCacheControl"
-              },
-              "Pragma": {
-                "$ref": "#/components/headers/LegacyNoCache"
-              }
-            }
-          },
-          "409": {
-            "description": "The change would remove the last enabled ADMIN. Local business rule pending team approval for integration.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                },
-                "example": {
-                  "statusCode": 409,
-                  "code": "CONFLICT",
-                  "message": "At least one enabled ADMIN account must remain",
                   "requestId": "example-request-id",
                   "timestamp": "2026-11-12T12:00:00.000Z",
                   "path": "/api/v1/users/42/role"
@@ -1104,7 +1122,9 @@
     "/api/v1/users/{id}/status": {
       "patch": {
         "operationId": "updateUserStatus",
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Activate or deactivate another account",
         "description": "**Required Roles:** ADMIN. Authentication is required; Bearer or the optional browser Cookie flow may be used.\n\nUse enabled=true to reactivate. Every self-status change is prohibited, including self-activation, and returns 403 with You cannot change your own account status. The update and UPDATE audit entry share one transaction. Disabled users cannot log in or use an existing JWT.\n\n**Authentication transport:** Existing Bearer authentication remains supported. Alternatively, when browser authentication is enabled, use the browser cookie. Sending Bearer and the authentication cookie together is rejected (401), with no fallback. Browser JWTs cannot be used as Bearer, and Bearer JWTs cannot be used as cookies. Cookie-authenticated writes additionally require a trusted Origin and matching session-bound CSRF cookie/X-CSRF-Token; failures return 403. Content types other than application/json are rejected (415) for cookie-authenticated writes; a bodyless request without Content-Type remains permitted where the endpoint allows it. Bearer behavior is unchanged.\n\n**Last enabled ADMIN protection (local implementation; team integration approval pending):** Removing an enabled ADMIN by demotion or deactivation requires another enabled ADMIN. Otherwise returns 409 CONFLICT. Existing self-management restrictions still return 403 first. Role/status changes serialize using one transaction-scoped PostgreSQL advisory lock, then the target row lock, under READ COMMITTED. No rejected mutation Audit is inserted; allowed updates and Audit still commit or roll back together. Bootstrap/recovery of a zero-admin installation is a separate approved operator workflow.",
         "security": [
@@ -1117,7 +1137,9 @@
             "csrfHeader": []
           }
         ],
-        "x-required-roles": ["ADMIN"],
+        "x-required-roles": [
+          "ADMIN"
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -1255,6 +1277,32 @@
               }
             }
           },
+          "409": {
+            "description": "The change would remove the last enabled ADMIN. Local business rule pending team approval for integration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "At least one enabled ADMIN account must remain",
+                  "requestId": "example-request-id",
+                  "timestamp": "2026-11-12T12:00:00.000Z",
+                  "path": "/api/v1/users/42/status"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/SensitiveCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/LegacyNoCache"
+              }
+            }
+          },
           "415": {
             "description": "Cookie-authenticated write with an unsupported content type; HTTP 415 uses application code UNSUPPORTED_MEDIA_TYPE. Bearer behavior is unchanged.",
             "content": {
@@ -1292,32 +1340,6 @@
                   "statusCode": 500,
                   "code": "INTERNAL_SERVER_ERROR",
                   "message": "Internal server error",
-                  "requestId": "example-request-id",
-                  "timestamp": "2026-11-12T12:00:00.000Z",
-                  "path": "/api/v1/users/42/status"
-                }
-              }
-            },
-            "headers": {
-              "Cache-Control": {
-                "$ref": "#/components/headers/SensitiveCacheControl"
-              },
-              "Pragma": {
-                "$ref": "#/components/headers/LegacyNoCache"
-              }
-            }
-          },
-          "409": {
-            "description": "The change would remove the last enabled ADMIN. Local business rule pending team approval for integration.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                },
-                "example": {
-                  "statusCode": 409,
-                  "code": "CONFLICT",
-                  "message": "At least one enabled ADMIN account must remain",
                   "requestId": "example-request-id",
                   "timestamp": "2026-11-12T12:00:00.000Z",
                   "path": "/api/v1/users/42/status"
@@ -1377,7 +1399,9 @@
     "/api/v1/verification/village-names/{id}/status": {
       "patch": {
         "operationId": "reviewVillageName",
-        "tags": ["Verification"],
+        "tags": [
+          "Verification"
+        ],
         "summary": "Review a pending village name",
         "description": "**Required Roles:** ADMIN or VERIFIER (either role). Authentication is required; Bearer or the optional browser Cookie flow may be used.\n\nOnly PENDING records may transition to VERIFIED, DISPUTED or REJECTED. The response is the saved entity, not the nested village-name mapper DTO. verifiedBy and verifiedAt are assigned by the server. DISPUTED uses audit action VERIFY; REJECTED uses REJECT. Repeat review returns 409.\n\n**Authentication transport:** Existing Bearer authentication remains supported. Alternatively, when browser authentication is enabled, use the browser cookie. Sending Bearer and the authentication cookie together is rejected (401), with no fallback. Browser JWTs cannot be used as Bearer, and Bearer JWTs cannot be used as cookies. Cookie-authenticated writes additionally require a trusted Origin and matching session-bound CSRF cookie/X-CSRF-Token; failures return 403. Content types other than application/json are rejected (415) for cookie-authenticated writes; a bodyless request without Content-Type remains permitted where the endpoint allows it. Bearer behavior is unchanged.\n\n**Identity precision:** Verification responses project BIGINT identifiers as decimal strings, as already permitted by DatabaseId. The exact path ID selects and updates the locked row. Only review fields are updated; decision and audit commit together.",
         "security": [
@@ -1390,7 +1414,10 @@
             "csrfHeader": []
           }
         ],
-        "x-required-roles": ["ADMIN", "VERIFIER"],
+        "x-required-roles": [
+          "ADMIN",
+          "VERIFIER"
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -1653,7 +1680,9 @@
     "/api/v1/verification/name-origins/{id}/status": {
       "patch": {
         "operationId": "reviewNameOrigin",
-        "tags": ["Verification"],
+        "tags": [
+          "Verification"
+        ],
         "summary": "Review a pending name origin",
         "description": "**Required Roles:** ADMIN or VERIFIER (either role). Authentication is required; Bearer or the optional browser Cookie flow may be used.\n\nOnly PENDING records may transition to VERIFIED, DISPUTED or REJECTED. The response is the saved entity. Review metadata and the audit entry are saved in the same transaction. A previously reviewed record returns 409.\n\n**Authentication transport:** Existing Bearer authentication remains supported. Alternatively, when browser authentication is enabled, use the browser cookie. Sending Bearer and the authentication cookie together is rejected (401), with no fallback. Browser JWTs cannot be used as Bearer, and Bearer JWTs cannot be used as cookies. Cookie-authenticated writes additionally require a trusted Origin and matching session-bound CSRF cookie/X-CSRF-Token; failures return 403. Content types other than application/json are rejected (415) for cookie-authenticated writes; a bodyless request without Content-Type remains permitted where the endpoint allows it. Bearer behavior is unchanged.\n\n**Identity precision:** Verification responses project BIGINT identifiers as decimal strings, as already permitted by DatabaseId. The exact path ID selects and updates the locked row. Only review fields are updated; decision and audit commit together.",
         "security": [
@@ -1666,7 +1695,10 @@
             "csrfHeader": []
           }
         ],
-        "x-required-roles": ["ADMIN", "VERIFIER"],
+        "x-required-roles": [
+          "ADMIN",
+          "VERIFIER"
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -1926,7 +1958,9 @@
     "/api/v1/audit-logs": {
       "get": {
         "operationId": "listAuditLogs",
-        "tags": ["Audit"],
+        "tags": [
+          "Audit"
+        ],
         "summary": "Inspect safe audit records",
         "description": "**Required Roles:** ADMIN, using the current database role. Read-only; never inserts, updates or deletes audit records. All filters use bound parameters. AppUser CREATE/UPDATE details expose only valid role/enabled values; VillageName and NameOrigin VERIFY/REJECT details expose only valid dataStatus, exact verifiedBy and verifiedAt. Unknown event details return null. Metadata includes actor ID, not account credentials or email. Counts and page reads are separate queries, so concurrent inserts can change totals between them.\n\n**Authentication transport:** Existing Bearer authentication remains supported. Alternatively, when browser authentication is enabled, use the browser cookie. Sending Bearer and the authentication cookie together is rejected (401), with no fallback. Browser JWTs cannot be used as Bearer, and Bearer JWTs cannot be used as cookies. Cookie-authenticated reads validate Origin when present; no CSRF token is required for reads. Cookies are not accepted while browser authentication is disabled.",
         "security": [
@@ -1937,7 +1971,9 @@
             "browserCookie": []
           }
         ],
-        "x-required-roles": ["ADMIN"],
+        "x-required-roles": [
+          "ADMIN"
+        ],
         "parameters": [
           {
             "name": "page",
@@ -2214,7 +2250,9 @@
     "/api/v1/auth/browser/csrf": {
       "get": {
         "operationId": "browserCsrf",
-        "tags": ["Browser Authentication"],
+        "tags": [
+          "Browser Authentication"
+        ],
         "summary": "Bootstrap login CSRF or retrieve session CSRF",
         "description": "**Required Roles:** None for purpose=login; any active authenticated account for purpose=session.\n\n**Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. The purpose query is mandatory and is the only accepted query parameter. purpose=login issues a signed random pre-auth double-submit value with a maximum 300-second lifetime. purpose=session requires a valid browser JWT, current enabled account and issues a value bound to its jti, capped by its expiry. Session tokens cannot authorize login, and tokens from another session cannot authorize writes. Query-dependent authentication cannot be fully represented in OpenAPI 3.0; security below lists alternatives, while this description and x-security-by-purpose define the condition. Missing Origin is permitted only for same-origin GET bootstrap with Sec-Fetch-Site: same-origin and a trusted target Origin.",
         "security": [
@@ -2240,7 +2278,10 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": ["login", "session"]
+              "enum": [
+                "login",
+                "session"
+              ]
             },
             "description": "login: pre-auth bootstrap; session: current Cookie session required.",
             "example": "login"
@@ -2472,7 +2513,9 @@
     "/api/v1/auth/browser/login": {
       "post": {
         "operationId": "browserLogin",
-        "tags": ["Browser Authentication"],
+        "tags": [
+          "Browser Authentication"
+        ],
         "summary": "Log in using secure HttpOnly cookies",
         "description": "**Required Roles:** None (credential-authenticated public login, not exempt from CSRF).\n\n**Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. First call browserCsrf with purpose=login. Send the returned value in X-CSRF-Token while the browser supplies the matching CSRF cookie. Trusted Origin, JSON content type, matching signed login-purpose CSRF and valid account credentials are required. Reuses existing password verification; no registration or refresh token. Successful login replaces CSRF with a session-bound value and issues a dedicated browser-audience JWT with a random jti. The existing Bearer endpoint and its JSON contract remain unchanged. No login audit entry is added.",
         "security": [
@@ -2796,7 +2839,9 @@
     "/api/v1/auth/browser/logout": {
       "post": {
         "operationId": "browserLogout",
-        "tags": ["Browser Authentication"],
+        "tags": [
+          "Browser Authentication"
+        ],
         "summary": "Revoke the current browser session and clear authentication cookies",
         "description": "**Required Roles:** Any active Cookie-authenticated account.\n\n**Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. Requires current browser JWT, trusted Origin and matching session-bound CSRF cookie/header. No request body is required. Revokes the current registered Browser session before clearing cookies, so copied JWTs from that session are rejected. Does not add a business Audit event. Bearer clients use /api/v1/auth/logout. Re-login is required after JWT expiry; no refresh token exists.",
         "security": [
@@ -2990,7 +3035,9 @@
     "/api/v1/users/paginated": {
       "get": {
         "operationId": "listUsersPaginated",
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "List users with pagination, filters and deterministic sorting",
         "description": "**Required Roles:** ADMIN. Uses current database role and enabled status. Bearer or the enabled browser Cookie flow; conflicting credentials are rejected. Read-only, no CSRF token required. Returns an explicit safe projection with exact string BIGINT IDs. Legacy GET /api/v1/users remains an unbounded plain Array. Filters combine with AND; q performs literal case-insensitive substring search across username OR email. Percent, underscore and backslash are escaped. Offset = (page-1)*size must not exceed 1000000. Sort uses one allowlisted field/direction, with numeric ID in the same direction as a unique tie-breaker. Equal IDs need no second ordering. Count and page queries are not a shared snapshot; concurrent inserts/updates can shift offset pages/totals. No cursor or performance/index changes are introduced.",
         "security": [
@@ -3001,7 +3048,9 @@
             "browserCookie": []
           }
         ],
-        "x-required-roles": ["ADMIN"],
+        "x-required-roles": [
+          "ADMIN"
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3170,7 +3219,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["true", "false"]
+              "enum": [
+                "true",
+                "false"
+              ]
             },
             "description": "Only exact lowercase strings true and false; false remains an active filter.",
             "required": false
@@ -3211,7 +3263,9 @@
     "/api/v1/auth/logout": {
       "post": {
         "operationId": "bearerLogout",
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Revoke the current Bearer session",
         "description": "**Required Roles:** Any enabled authenticated account. Bearer only; Cookie credentials are rejected. Revokes only the presented registered access session. No request body or success response body. Repeated requests after revocation receive 401; requests already authenticated concurrently can both receive 204. No persistent business Audit event is added.",
         "security": [
@@ -3312,7 +3366,9 @@
     "/api/v1/auth/logout-all": {
       "post": {
         "operationId": "logoutAll",
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Revoke all access sessions for the current account",
         "description": "**Required Roles:** Any enabled authenticated account. Revokes all registered Bearer and Browser sessions of the current user, including this session. Never accepts both credentials. Cookie requests require a trusted Origin and session CSRF; cookies are then cleared. Origin and CSRF are not required for Bearer-only requests. A new login after this operation commits is allowed. No new business Audit event. No request body is needed.",
         "security": [
@@ -3435,6 +3491,39 @@
               }
             }
           },
+          "415": {
+            "description": "Browser login requires application/json; HTTP 415 uses application code UNSUPPORTED_MEDIA_TYPE.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/SensitiveCacheControl"
+              },
+              "X-Request-Id": {
+                "description": "Validated/generated request correlation identifier; never credentials.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "example-request-id"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/LegacyNoCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request-id",
+                  "timestamp": "2026-11-20T10:00:00.000Z",
+                  "path": "/api/v1/auth/logout-all"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Unexpected server failure; internal details are not exposed.",
             "headers": {
@@ -3467,9 +3556,68 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/browser/session": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Restore the current browser session",
+        "description": "Returns the current database-backed user and the registered access-token expiration (NumericDate seconds). Cookie only; Bearer credentials are rejected. Does not issue or refresh a JWT, rotate CSRF, or extend the session. Disabled by default with browser authentication.",
+        "operationId": "getBrowserSession",
+        "security": [
+          {
+            "browserCookie": []
+          }
+        ],
+        "x-required-roles": [],
+        "responses": {
+          "200": {
+            "description": "CSRF value and HttpOnly CSRF cookie; no authentication JWT in JSON.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/SensitiveCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/LegacyNoCache"
+              },
+              "X-Request-Id": {
+                "description": "Validated/generated request correlation identifier; never credentials.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "example-request-id"
+              },
+              "Set-Cookie": {
+                "description": "One Set-Cookie field sets __Host-qaryati_csrf=<csrf-token>; HttpOnly; Secure; SameSite=Lax; Path=/, without Domain. Login-purpose lifetime is at most 300 seconds; session lifetime does not exceed JWT expiry. Values shown are placeholders.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "__Host-qaryati_csrf=<csrf-token>; Max-Age=300; Path=/; HttpOnly; Secure; SameSite=Lax"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserSessionResponse"
+                },
+                "example": {
+                  "user": {
+                    "id": "42",
+                    "username": "sample_viewer",
+                    "email": "viewer@example.test",
+                    "role": "VIEWER"
+                  },
+                  "expiresAt": 1795363200
+                }
+              }
+            }
           },
-          "415": {
-            "description": "Browser login requires application/json; HTTP 415 uses application code UNSUPPORTED_MEDIA_TYPE.",
+          "401": {
+            "description": "Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/SensitiveCacheControl"
@@ -3491,12 +3639,111 @@
                   "$ref": "#/components/schemas/ApiError"
                 },
                 "example": {
-                  "statusCode": 415,
-                  "code": "UNSUPPORTED_MEDIA_TYPE",
-                  "message": "JSON required",
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
                   "requestId": "example-request-id",
                   "timestamp": "2026-11-20T10:00:00.000Z",
-                  "path": "/api/v1/auth/logout-all"
+                  "path": "/api/v1/auth/browser/csrf"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "HTTPS/local-profile requirement or untrusted/missing Origin without the permitted same-origin GET exception. This bootstrap issues CSRF; it does not require an existing CSRF header.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/SensitiveCacheControl"
+              },
+              "X-Request-Id": {
+                "description": "Validated/generated request correlation identifier; never credentials.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "example-request-id"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/LegacyNoCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request-id",
+                  "timestamp": "2026-11-20T10:00:00.000Z",
+                  "path": "/api/v1/auth/browser/csrf"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Browser authentication is disabled by default; endpoint unavailable while disabled.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/SensitiveCacheControl"
+              },
+              "X-Request-Id": {
+                "description": "Validated/generated request correlation identifier; never credentials.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "example-request-id"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/LegacyNoCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Resource not found",
+                  "requestId": "example-request-id",
+                  "timestamp": "2026-11-20T10:00:00.000Z",
+                  "path": "/api/v1/auth/browser/csrf"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server failure; internal details are not exposed.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/SensitiveCacheControl"
+              },
+              "X-Request-Id": {
+                "description": "Validated/generated request correlation identifier; never credentials.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "example-request-id"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/LegacyNoCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "code": "INTERNAL_SERVER_ERROR",
+                  "message": "Internal server error",
+                  "requestId": "example-request-id",
+                  "timestamp": "2026-11-20T10:00:00.000Z",
+                  "path": "/api/v1/auth/browser/csrf"
                 }
               }
             }
@@ -3535,7 +3782,12 @@
     "schemas": {
       "Role": {
         "type": "string",
-        "enum": ["ADMIN", "EDITOR", "VERIFIER", "VIEWER"]
+        "enum": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ]
       },
       "DatabaseId": {
         "oneOf": [
@@ -3581,7 +3833,10 @@
             "description": "Password whitespace is preserved. Read the value from private local configuration."
           }
         },
-        "required": ["email", "password"]
+        "required": [
+          "email",
+          "password"
+        ]
       },
       "CreateUserRequest": {
         "type": "object",
@@ -3610,7 +3865,12 @@
             "$ref": "#/components/schemas/Role"
           }
         },
-        "required": ["username", "email", "password", "role"]
+        "required": [
+          "username",
+          "email",
+          "password",
+          "role"
+        ]
       },
       "UpdateRoleRequest": {
         "type": "object",
@@ -3620,7 +3880,9 @@
             "$ref": "#/components/schemas/Role"
           }
         },
-        "required": ["role"]
+        "required": [
+          "role"
+        ]
       },
       "UpdateStatusRequest": {
         "type": "object",
@@ -3631,7 +3893,9 @@
             "description": "A JSON boolean, not the strings \"true\" or \"false\"."
           }
         },
-        "required": ["enabled"]
+        "required": [
+          "enabled"
+        ]
       },
       "ReviewRequest": {
         "type": "object",
@@ -3639,11 +3903,17 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["VERIFIED", "DISPUTED", "REJECTED"],
+            "enum": [
+              "VERIFIED",
+              "DISPUTED",
+              "REJECTED"
+            ],
             "description": "PENDING is a storage state, not an accepted review decision."
           }
         },
-        "required": ["status"]
+        "required": [
+          "status"
+        ]
       },
       "LoginUser": {
         "type": "object",
@@ -3664,7 +3934,12 @@
             "$ref": "#/components/schemas/Role"
           }
         },
-        "required": ["id", "username", "email", "role"]
+        "required": [
+          "id",
+          "username",
+          "email",
+          "role"
+        ]
       },
       "LoginResponse": {
         "type": "object",
@@ -3676,17 +3951,26 @@
           },
           "token_type": {
             "type": "string",
-            "enum": ["Bearer"]
+            "enum": [
+              "Bearer"
+            ]
           },
           "expires_in": {
             "type": "integer",
-            "enum": [900]
+            "enum": [
+              900
+            ]
           },
           "user": {
             "$ref": "#/components/schemas/LoginUser"
           }
         },
-        "required": ["access_token", "token_type", "expires_in", "user"]
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "user"
+        ]
       },
       "User": {
         "type": "object",
@@ -3713,7 +3997,14 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "username", "email", "role", "enabled", "createdAt"]
+        "required": [
+          "id",
+          "username",
+          "email",
+          "role",
+          "enabled",
+          "createdAt"
+        ]
       },
       "FieldError": {
         "type": "object",
@@ -3726,7 +4017,10 @@
             "type": "string"
           }
         },
-        "required": ["field", "message"]
+        "required": [
+          "field",
+          "message"
+        ]
       },
       "ApiError": {
         "type": "object",
@@ -3796,7 +4090,12 @@
           },
           "dataStatus": {
             "type": "string",
-            "enum": ["PENDING", "VERIFIED", "DISPUTED", "REJECTED"]
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "DISPUTED",
+              "REJECTED"
+            ]
           },
           "createdBy": {
             "$ref": "#/components/schemas/NullableDatabaseId"
@@ -3832,7 +4131,12 @@
           },
           "nameType": {
             "type": "string",
-            "enum": ["SPELLING", "TRANSLITERATION", "FORMER", "HISTORICAL"]
+            "enum": [
+              "SPELLING",
+              "TRANSLITERATION",
+              "FORMER",
+              "HISTORICAL"
+            ]
           },
           "periodFrom": {
             "type": "integer",
@@ -3876,7 +4180,12 @@
           },
           "dataStatus": {
             "type": "string",
-            "enum": ["PENDING", "VERIFIED", "DISPUTED", "REJECTED"]
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "DISPUTED",
+              "REJECTED"
+            ]
           },
           "createdBy": {
             "$ref": "#/components/schemas/NullableDatabaseId"
@@ -3939,7 +4248,12 @@
           },
           "dataStatus": {
             "type": "string",
-            "enum": ["PENDING", "VERIFIED", "DISPUTED", "REJECTED"]
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "DISPUTED",
+              "REJECTED"
+            ]
           },
           "verifiedBy": {
             "type": "string",
@@ -4016,7 +4330,13 @@
       },
       "AuditLogPage": {
         "type": "object",
-        "required": ["content", "page", "size", "totalElements", "totalPages"],
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
         "properties": {
           "content": {
             "type": "array",
@@ -4046,7 +4366,9 @@
       "CsrfResponse": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["csrfToken"],
+        "required": [
+          "csrfToken"
+        ],
         "properties": {
           "csrfToken": {
             "type": "string",
@@ -4060,14 +4382,20 @@
       "BrowserLoginResponse": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["user", "expires_in", "csrfToken"],
+        "required": [
+          "user",
+          "expires_in",
+          "csrfToken"
+        ],
         "properties": {
           "user": {
             "$ref": "#/components/schemas/LoginUser"
           },
           "expires_in": {
             "type": "integer",
-            "enum": [900]
+            "enum": [
+              900
+            ]
           },
           "csrfToken": {
             "type": "string",
@@ -4104,12 +4432,25 @@
             "format": "date-time"
           }
         },
-        "required": ["id", "username", "email", "role", "enabled", "createdAt"]
+        "required": [
+          "id",
+          "username",
+          "email",
+          "role",
+          "enabled",
+          "createdAt"
+        ]
       },
       "UserPage": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["content", "page", "size", "totalElements", "totalPages"],
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
         "properties": {
           "content": {
             "type": "array",
@@ -4135,6 +4476,24 @@
             "minimum": 0
           }
         }
+      },
+      "BrowserSessionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "user",
+          "expiresAt"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/LoginUser"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Validated access-token expiration in Unix seconds. Reading the session does not renew it."
+          }
+        }
       }
     },
     "headers": {
@@ -4142,7 +4501,9 @@
         "description": "Sensitive response must not be stored by browser or intermediary HTTP caches; applies to success and error responses for the authentication, user-management, verification and audit APIs.",
         "schema": {
           "type": "string",
-          "enum": ["no-store"]
+          "enum": [
+            "no-store"
+          ]
         },
         "example": "no-store"
       },
@@ -4150,7 +4511,9 @@
         "description": "Legacy cache compatibility hint; Cache-Control: no-store is the authoritative storage policy.",
         "schema": {
           "type": "string",
-          "enum": ["no-cache"]
+          "enum": [
+            "no-cache"
+          ]
         },
         "example": "no-cache"
       }

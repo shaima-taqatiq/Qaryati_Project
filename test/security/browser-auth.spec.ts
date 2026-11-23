@@ -221,6 +221,52 @@ describe('Browser authentication over HTTP with production guards (no database o
       .set('Cookie', state.cookies)
       .expect(200);
   });
+  it('restores only a live Cookie session with safe current DB identity, expiry and no-store', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/browser/session')
+      .expect(401);
+    const state = await session();
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/auth/browser/session')
+      .set('Origin', origin)
+      .set('Cookie', state.cookies)
+      .expect(200);
+    expect(Object.keys(res.body).sort()).toEqual(['expiresAt', 'user']);
+    expect(res.body.user).toEqual({
+      id: '42',
+      username: account.username,
+      email: account.email,
+      role: account.role,
+    });
+    expect(Number.isSafeInteger(res.body.expiresAt)).toBe(true);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['x-request-id']).toBeDefined();
+    expect(res.headers['set-cookie']).toBeUndefined();
+    account.role = Role.VIEWER;
+    const refreshed = await request(app.getHttpServer())
+      .get('/api/v1/auth/browser/session')
+      .set('Origin', origin)
+      .set('Cookie', state.cookies)
+      .expect(200);
+    expect(refreshed.body.user.role).toBe(Role.VIEWER);
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/browser/session')
+      .set('Cookie', state.cookies)
+      .set('Authorization', 'Bearer invalid')
+      .expect(401);
+    const bearer = await app
+      .get(AccessTokenService)
+      .issue({ id: '42', role: Role.VIEWER });
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/browser/session')
+      .set('Authorization', 'Bearer ' + bearer)
+      .expect(401);
+    account.enabled = false;
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/browser/session')
+      .set('Cookie', state.cookies)
+      .expect(401);
+  });
   it('issues session CSRF only for an active authenticated Cookie session', async () => {
     await request(app.getHttpServer())
       .get('/api/v1/auth/browser/csrf?purpose=session')
