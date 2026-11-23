@@ -1,0 +1,155 @@
+{
+  "date": "2026-11-23",
+  "developer": "Diala Samer Bakeer",
+  "scope": "Approved integrated acceptance and delivery preparation; original and persistent databases not test targets",
+  "results": {
+    "typescript": "PASS",
+    "backendBuild": "PASS",
+    "frontendBuild": "PASS",
+    "jest": {
+      "passed": 1456,
+      "suites": 62,
+      "failed": 0,
+      "skipped": 0
+    },
+    "postgres": {
+      "passed": 175,
+      "failed": 0,
+      "skipped": 0
+    },
+    "newman": {
+      "requests": 132,
+      "passedAssertions": 855,
+      "additionalAuditChecks": 117,
+      "failed": 0,
+      "skipped": 0
+    },
+    "chromeHttps": {
+      "passed": 68,
+      "failed": 0
+    },
+    "chromeCache": {
+      "passed": 41,
+      "failed": 0
+    },
+    "frontend": {
+      "workflowsPassed": 18,
+      "restartPassed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "localAndReportSafety": {
+      "passed": 45,
+      "reportSafetySubset": 24,
+      "failed": 0
+    },
+    "toolContracts": {
+      "passed": 8,
+      "failed": 0
+    },
+    "openapi": {
+      "operations": 16,
+      "validatedExamples": 165,
+      "cachePolicies": 96
+    }
+  },
+  "notExecuted": [
+    "At the earlier integrated acceptance: k6: installed executable unavailable",
+    "interactive manual demonstration: requires visible operator terminal",
+    "local initialization/backup restore not rerun; earlier 23 November evidence retained"
+  ],
+  "historicalEvidencePreserved": true,
+  "sourceSha256": {
+    "frontend/scripts/run-integration.cjs": "a3764d53e1ad957e9bfd6481f6362adb5d9a0619951bab52138293349b751877",
+    "frontend/integration/workflows.test.ts": "5898b906a434cbc48c80675e03c04618cc5723e16afae4f00715e96e241acab3",
+    "frontend/integration/restart.test.ts": "9ccf50660a6fe5bd993e1fc0b0efc33135c92ccfa169c65d9eaa772119b0ef33",
+    "frontend/integration/authenticated-users.k6.js": "2b6ee15f4b9238a6a38e24c3cd241daefd776472e3cba9b6fa7742589b61351d",
+    "test/security/final-validation-tools.test.cjs": "15109831786575c2a428bd9b0ab5cc2c425880a6ad99f53ff422ae4b83d65c9c",
+    "src/auth/browser-auth.controller.ts": "075537dff1eed290702f8885e025c3a088b9078663d5714d44af4b86340cda19",
+    "src/common/auth/jwt-auth.guard.ts": "5c170b02e6356fad6a0f9751a1aee6ad12feafdb5264ec32c02b8f7739fce1c0",
+    "docs/authentication-users-verification.openapi.json": "56b421a79f85586776ca58d9bd9ef472a5e4d10b9b4fd162e184e17afa94e9ad"
+  },
+  "localOnlyReports": {
+    "frontend": ".tmp/validation/frontend-integration-lCgWL5/summary.json",
+    "newman": ".tmp/validation/postman-a0bd358b-74fc-4162-bee6-4406a47a8aff/newman-results.json",
+    "chrome": ".tmp/validation/chrome-security-VRGKyI/chrome-security-results.json",
+    "cache": ".tmp/validation/chrome-cache-c83110e4-cf86-4953-93f9-1bdc998664d0/chrome-cache-results.json",
+    "openapi": ".tmp/validation/openapi-ZwPQvf/openapi-results.json"
+  },
+  "localOnlyLogs": ".tmp/validation/approved-final-d714c613bcfc4e168090ac8edfed0f07",
+  "transientFailures": "Sandbox OpenSSL/ACL restrictions required approved execution outside sandbox. New test development failures (Audit field expectation and initial version assumption) corrected without application changes; failed reports retained.",
+  "limits": [
+    "No public-production deployment or team merge approval",
+    "Only Chrome browser integration validated",
+    "Custom benchmark approval as official k6 equivalent not verified"
+  ],
+  "documentationChecks": {
+    "files": 14,
+    "localLinks": 323,
+    "brokenLinks": 0,
+    "namingAndPortability": "PASS"
+  },
+  "filesChangedThisCompletion": [
+    "README.md",
+    "docs/LOCAL-HANDOVER.md",
+    "frontend/INTEGRATION.md",
+    "docs/local-runtime.md",
+    "docs/backend-validation-index.md",
+    "docs/testing-reproducibility.md",
+    "docs/authentication-architecture.md",
+    "docs/diala-backend-contribution.md",
+    "docs/backend-delivery-manifest.md",
+    "docs/verification-demonstration.md",
+    "docs/final-integration-delivery.md",
+    "docs/individual-performance-validation.md",
+    "docs/final-integration-evidence.md",
+    "docs/final-integration-results.json",
+    "docs/delivery/current-file-inventory.md",
+    "docs/delivery/traceability-update.json",
+    "docs/delivery/Qaryati_Traceability.updated-20261123.xlsx",
+    "frontend/scripts/run-integration.cjs",
+    "frontend/integration/workflows.test.ts",
+    "frontend/integration/restart.test.ts",
+    "frontend/integration/authenticated-users.k6.js",
+    "test/security/final-validation-tools.test.cjs"
+  ],
+  "resolvedConditions": [
+    "Approved post-commit source-backup eligibility corrected without changing migration baseline/checksums."
+  ],
+  "sourceBackupCorrection": {
+    "date": "2026-11-23",
+    "status": "PASS",
+    "newTests": 10,
+    "combinedPassed": 55,
+    "failed": 0,
+    "skipped": 0,
+    "databaseAccessed": false,
+    "migrationBaselineChanged": false,
+    "newGitObjectsCreated": false,
+    "logDirectory": ".tmp/validation/source-backup-approval-78f3301481914c43bb79512c21f3febc",
+    "files": [
+      "scripts/local-runtime/runtime.cjs",
+      "test/security/source-backup.test.cjs"
+    ],
+    "sourceSha256": {
+      "scripts/local-runtime/runtime.cjs": "73d5eb07e7fd14b14a95bf5a3053084f827216bec054d81c438b4058a4df1425",
+      "test/security/source-backup.test.cjs": "720636d3fd15807a7099588c578478b49ba739a6d847eb3ce0588ca8718ff32c"
+    },
+    "scopeFrozen": true,
+    "build": "PASS",
+    "sourcePreflight": "PASS",
+    "deliveryCandidateFiles": 93
+  },
+  "laterPerformanceValidation": {
+    "date": "2026-11-23",
+    "status": "PASS",
+    "report": "docs/k6-authenticated-validation.json",
+    "markdown": "docs/k6-authenticated-validation.md",
+    "requests": 147,
+    "checksPassed": 241,
+    "httpErrorRate": 0,
+    "originalMetricsUnchangedByRedaction": true,
+    "setupDataRemoved": true,
+    "productionAndRunnerUnchanged": true
+  }
+}

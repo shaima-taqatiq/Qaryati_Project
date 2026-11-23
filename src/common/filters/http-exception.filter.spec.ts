@@ -1,4 +1,8 @@
-import { HttpStatus } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  UnsupportedMediaTypeException,
+} from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 
 import { HttpExceptionFilter } from './http-exception.filter';
@@ -11,15 +15,16 @@ import { ExternalServiceException } from '../errors/exceptions/external-service.
 describe('HttpExceptionFilter', () => {
   const filter = new HttpExceptionFilter();
 
-  function createHost() {
+  function createHost(url = '/test') {
     const response = {
+      setHeader: jest.fn(),
       status: jest.fn().mockReturnThis(),
       json: jest.fn(),
     };
 
     const request = {
       id: 'TEST-123',
-      url: '/test',
+      url,
     };
 
     const host = {
@@ -32,13 +37,62 @@ describe('HttpExceptionFilter', () => {
     return { response, host };
   }
 
+  it.each([
+    [400, 'VALIDATION_ERROR'],
+    [401, 'UNAUTHORIZED'],
+    [403, 'FORBIDDEN'],
+    [404, 'RESOURCE_NOT_FOUND'],
+    [415, 'UNSUPPORTED_MEDIA_TYPE'],
+    [429, 'TOO_MANY_REQUESTS'],
+    [500, 'INTERNAL_SERVER_ERROR'],
+  ])(
+    'keeps HTTP %s mapped to %s with the same safe envelope and cache policy',
+    (status, code) => {
+      const { response, host } = createHost('/api/v1/users');
+      filter.catch(
+        new HttpException({ message: 'Safe public message' }, status as number),
+        host,
+      );
+      expect(response.status).toHaveBeenCalledWith(status);
+      expect(response.json).toHaveBeenCalledWith({
+        statusCode: status,
+        code,
+        message: 'Safe public message',
+        requestId: 'TEST-123',
+        timestamp: expect.any(String),
+        path: '/api/v1/users',
+      });
+      expect(response.setHeader).toHaveBeenCalledWith(
+        'Cache-Control',
+        'no-store',
+      );
+      expect(response.setHeader).toHaveBeenCalledWith('Pragma', 'no-cache');
+    },
+  );
+  it.each([
+    new UnsupportedMediaTypeException('JSON required'),
+    new HttpException('JSON required', HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+  ])(
+    'classifies framework and string-body HTTP 415 exceptions consistently (%#)',
+    (exception) => {
+      const { response, host } = createHost('/api/v1/auth/browser/login');
+      filter.catch(exception, host);
+      expect(response.status).toHaveBeenCalledWith(415);
+      expect(response.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statusCode: 415,
+          code: 'UNSUPPORTED_MEDIA_TYPE',
+          message: 'JSON required',
+          requestId: 'TEST-123',
+        }),
+      );
+    },
+  );
+
   it('should transform ResourceNotFoundException', () => {
     const { response, host } = createHost();
 
-    filter.catch(
-      new ResourceNotFoundException('Village not found'),
-      host,
-    );
+    filter.catch(new ResourceNotFoundException('Village not found'), host);
 
     expect(response.status).toHaveBeenCalledWith(HttpStatus.NOT_FOUND);
     expect(response.json).toHaveBeenCalledWith(
@@ -69,10 +123,7 @@ describe('HttpExceptionFilter', () => {
   it('should transform BusinessRuleViolationException', () => {
     const { response, host } = createHost();
 
-    filter.catch(
-      new BusinessRuleViolationException('Invalid operation'),
-      host,
-    );
+    filter.catch(new BusinessRuleViolationException('Invalid operation'), host);
 
     expect(response.status).toHaveBeenCalledWith(
       HttpStatus.UNPROCESSABLE_ENTITY,
@@ -109,10 +160,7 @@ describe('HttpExceptionFilter', () => {
   it('should hide internal error details', () => {
     const { response, host } = createHost();
 
-    filter.catch(
-      new Error('SECRET DATABASE ERROR'),
-      host,
-    );
+    filter.catch(new Error('SECRET DATABASE ERROR'), host);
 
     expect(response.status).toHaveBeenCalledWith(
       HttpStatus.INTERNAL_SERVER_ERROR,
@@ -136,11 +184,9 @@ describe('HttpExceptionFilter', () => {
   it('should transform PostgreSQL duplicate error to 409 Conflict', () => {
     const { response, host } = createHost();
 
-    const exception = new QueryFailedError(
-      'INSERT INTO villages ...',
-      [],
-      { code: '23505' } as any,
-    );
+    const exception = new QueryFailedError('INSERT INTO villages ...', [], {
+      code: '23505',
+    } as any);
 
     filter.catch(exception, host);
 
@@ -158,11 +204,9 @@ describe('HttpExceptionFilter', () => {
   it('should transform PostgreSQL foreign key error to 409 Conflict', () => {
     const { response, host } = createHost();
 
-    const exception = new QueryFailedError(
-      'INSERT INTO villages ...',
-      [],
-      { code: '23503' } as any,
-    );
+    const exception = new QueryFailedError('INSERT INTO villages ...', [], {
+      code: '23503',
+    } as any);
 
     filter.catch(exception, host);
 

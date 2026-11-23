@@ -1,0 +1,276 @@
+{
+  "date": "2026-11-23",
+  "developer": "Diala Samer Bakeer",
+  "status": "PASS",
+  "scope": "Existing bounded authenticated Users API scenarios, direct loopback HTTP, actual NestJS and owned temporary PostgreSQL; no browser/frontend requests measured",
+  "startedAtUtc": "2026-11-23T14:40:18.010Z",
+  "finishedAtUtc": "2026-11-23T14:41:03.708Z",
+  "tools": {
+    "k6": "2.4.0 commit/dd9395906d windows/amd64",
+    "node": "24.21.0",
+    "postgres": "17.2"
+  },
+  "environment": {
+    "osKernel": "Windows x64 10.0.26300",
+    "cpu": "Intel Core i7-10750H @ 2.60GHz",
+    "logicalCpus": 12,
+    "totalMemoryGiB": 15.825973510742188,
+    "freeMemoryGiBBeforeRun": 3.15863037109375,
+    "resourceIsolation": "No dedicated CPU/memory allocation; other host activity uncontrolled"
+  },
+  "workload": {
+    "model": "closed-loop shared iterations",
+    "readVus": 2,
+    "readIterations": 100,
+    "writeVus": 1,
+    "writeIterations": 20,
+    "writesPerIteration": [
+      "POST users creates VIEWER",
+      "PATCH users/:id/status disables created user"
+    ],
+    "writeStartSeconds": 31,
+    "maxScenarioDurationSeconds": 30,
+    "gracefulStopSeconds": 30,
+    "requestTimeoutSeconds": 10,
+    "loginRequests": 1,
+    "warmupReads": 5,
+    "logoutRequests": 1,
+    "configuredMaximumVus": 3,
+    "stagesSequential": true,
+    "loginRateLimit": "5 attempts per 60 seconds per IP, unchanged",
+    "redirects": 0,
+    "externalLoadTargets": false
+  },
+  "results": {
+    "totalHttpRequests": 147,
+    "measuredReadRequests": 100,
+    "measuredCreateRequests": 20,
+    "measuredUpdateRequests": 20,
+    "controlLogoutRequests": 1,
+    "setupAndWarmupRequests": 6,
+    "completedIterations": 120,
+    "interruptedIterations": 0,
+    "checksPassed": 241,
+    "checksFailed": 0,
+    "errorRate": 0,
+    "unexpectedOutcomeRate": 0,
+    "overallRequestsPerSecond": 4.518848935067617,
+    "httpMeasurementWindowSeconds": 32.5304081
+  },
+  "metrics": {
+    "http_req_failed": {
+      "passes": 0,
+      "fails": 147,
+      "thresholds": {
+        "rate==0": false
+      },
+      "value": 0
+    },
+    "unexpected_outcomes": {
+      "passes": 0,
+      "fails": 141,
+      "thresholds": {
+        "rate==0": false
+      },
+      "value": 0
+    },
+    "http_req_duration": {
+      "avg": 14.934126530612245,
+      "med": 4.6432,
+      "p(95)": 61.83092,
+      "p(99)": 133.8381859999997,
+      "min": 1.9417,
+      "max": 160.4662
+    },
+    "status_201": {
+      "count": 20,
+      "rate": 0.6148093789207643
+    },
+    "vus": {
+      "value": 1,
+      "min": 0,
+      "max": 1
+    },
+    "status_200": {
+      "count": 120,
+      "rate": 3.6888562735245856
+    },
+    "http_req_connecting": {
+      "p(95)": 0,
+      "p(99)": 0.8135019999999956,
+      "min": 0,
+      "max": 2.2078,
+      "avg": 0.025789795918367348,
+      "med": 0
+    },
+    "iteration_duration": {
+      "med": 4.83325,
+      "p(95)": 67.1465,
+      "p(99)": 143.4176730000002,
+      "min": 2.6449,
+      "max": 160.971,
+      "avg": 17.36575333333333
+    },
+    "status_204": {
+      "count": 1,
+      "rate": 0.030740468946038213
+    },
+    "http_req_sending": {
+      "avg": 0.025283673469387757,
+      "med": 0,
+      "p(95)": 0,
+      "p(99)": 0.8413999999999973,
+      "min": 0,
+      "max": 1.0025
+    },
+    "http_req_blocked": {
+      "avg": 0.029398639455782315,
+      "med": 0,
+      "p(95)": 0,
+      "p(99)": 1.0999719999999913,
+      "min": 0,
+      "max": 2.2078
+    },
+    "http_reqs": {
+      "count": 147,
+      "rate": 4.518848935067617
+    },
+    "http_req_tls_handshaking": {
+      "med": 0,
+      "p(95)": 0,
+      "p(99)": 0,
+      "min": 0,
+      "max": 0,
+      "avg": 0
+    },
+    "http_req_waiting": {
+      "avg": 13.9724537414966,
+      "med": 3.8616,
+      "p(95)": 61.15402999999999,
+      "p(99)": 132.67823799999968,
+      "min": 0.5053,
+      "max": 159.4451
+    },
+    "authenticated_update_latency": {
+      "avg": 4.484430000000001,
+      "med": 4.3535,
+      "p(95)": 5.806235,
+      "p(99)": 6.577406999999999,
+      "min": 3.449,
+      "max": 6.7702
+    },
+    "data_sent": {
+      "count": 60060,
+      "rate": 1846.272564899055
+    },
+    "successful_request_latency": {
+      "min": 1.9417,
+      "max": 160.4662,
+      "avg": 14.597275886524823,
+      "med": 4.6976,
+      "p(95)": 61.7227,
+      "p(99)": 117.21513999999951
+    },
+    "iterations": {
+      "count": 120,
+      "rate": 3.6888562735245856
+    },
+    "checks": {
+      "passes": 241,
+      "fails": 0,
+      "value": 1
+    },
+    "vus_max": {
+      "min": 3,
+      "max": 3,
+      "value": 3
+    },
+    "data_received": {
+      "rate": 12198.064001539531,
+      "count": 396808
+    },
+    "http_req_duration{expected_response:true}": {
+      "avg": 14.934126530612245,
+      "med": 4.6432,
+      "p(95)": 61.83092,
+      "p(99)": 133.8381859999997,
+      "min": 1.9417,
+      "max": 160.4662
+    },
+    "http_req_receiving": {
+      "avg": 0.9363891156462586,
+      "med": 0.4939,
+      "p(95)": 3.5631199999999996,
+      "p(99)": 6.724439999999972,
+      "min": 0,
+      "max": 8.8084
+    },
+    "authenticated_read_latency": {
+      "avg": 6.7188919999999985,
+      "med": 4.34675,
+      "p(95)": 8.867389999999991,
+      "p(99)": 23.24873500000071,
+      "min": 2.6449,
+      "max": 160.4662
+    },
+    "authenticated_create_latency": {
+      "avg": 64.73481999999998,
+      "med": 59.8554,
+      "p(95)": 70.35767000000006,
+      "p(99)": 135.1061739999999,
+      "min": 56.822,
+      "max": 151.2933
+    }
+  },
+  "metricsSha256": "568404e6832a61e59b902ab55ac873ab98da0050466e9a9835e9004c872de7c5",
+  "security": {
+    "setupDataRemoved": true,
+    "sessionTokensRetained": false,
+    "credentialsRetained": false,
+    "rawPayloadsRetained": false,
+    "metricsUnchangedByRedaction": true,
+    "redaction": "Only entire setup_data removed from this new local k6 summary. Metrics object fingerprint unchanged; no prior historical report modified.",
+    "runnerUnchanged": true,
+    "productionCodeUnchanged": true
+  },
+  "isolation": {
+    "runnerIdentityChecks": [
+      {
+        "name": "Owned cluster verified before CREATE DATABASE",
+        "status": "PASS"
+      },
+      {
+        "name": "Disposable database and cluster identity verified before application startup",
+        "status": "PASS"
+      }
+    ],
+    "cleanup": {
+      "apiStopped": true,
+      "runnerStopped": true,
+      "postgresStopped": true,
+      "ownedTemporaryDirectoryRemoved": true
+    },
+    "originalDatabaseTargeted": false,
+    "persistentApplicationDatabaseTargeted": false
+  },
+  "reproduction": {
+    "preflight": "node frontend/scripts/run-integration.cjs --preflight-only --k6",
+    "execution": "node frontend/scripts/run-integration.cjs --allow-test-writes --k6",
+    "requiredProcessOverride": "QARYATI_TEST_K6=<absolute path to installed k6 executable>"
+  },
+  "localOnlyEvidence": {
+    "wrapperReport": ".tmp/validation/frontend-integration-t0hmlM/summary.json",
+    "sanitizedK6Export": ".tmp/validation/frontend-integration-t0hmlM/k6-summary.json",
+    "redactionProof": ".tmp/validation/frontend-integration-t0hmlM/summary-redaction.json"
+  },
+  "limitations": [
+    "Single short local execution, not production capacity or soak/stress validation",
+    "Read burst completed in approximately 0.3s; write phase in approximately 1.4s (rounded CLI values)",
+    "Overall throughput includes setup, warmups, logout and scheduled wait until second 31",
+    "Per-operation success latency excludes login/warmups; total HTTP duration includes them",
+    "20 samples each for create/update; tail quantiles unstable",
+    "No before/after optimization or root-cause profiling performed",
+    "Direct loopback HTTP; wrapper generic Chrome/HTTPS scope label does not describe this k6 measurement",
+    "Runner legacy summary export includes setup_data; future exports require explicit sanitization before delivery; no runner change authorized"
+  ]
+}
