@@ -4,19 +4,20 @@ import {
   INestApplication,
   ValidationPipe,
 } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
-import { RolesGuard } from '../src/common/auth/roles.guard';
+import { loginVillageTestUsers } from './village-auth.fixture';
+import { assertSafeTestDatabase } from './population/helpers/test-database';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
 import { ErrorCode } from '../src/common/errors/error-code';
 
 describe('Village Names and Name Origins API (e2e)', () => {
   let app: INestApplication;
   let dataSource: DataSource;
+  let auth: Awaited<ReturnType<typeof loginVillageTestUsers>>;
 
   const villageSlug = 'e2e-village-names-test';
   const sourceTitle = 'e2e-source-village-names-test';
@@ -39,7 +40,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
   }> {
     const villageResponse = await request(app.getHttpServer())
       .post('/api/v1/villages')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send({
         slug: villageSlug,
         nameAr: 'قرية اختبار الأسماء',
@@ -62,6 +63,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
   }
 
   beforeAll(async () => {
+    assertSafeTestDatabase(process.env.DB_DATABASE ?? '', process.env.DB_HOST ?? '');
     const moduleFixture: TestingModule =
       await Test.createTestingModule({
         imports: [AppModule],
@@ -69,7 +71,6 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
 
-    app.useGlobalGuards(new RolesGuard(app.get(Reflector)));
     app.useGlobalFilters(new HttpExceptionFilter());
 
     app.useGlobalPipes(
@@ -95,6 +96,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
     await app.init();
 
     dataSource = app.get(DataSource);
+    auth = await loginVillageTestUsers(app);
     await cleanTestData();
   });
 
@@ -106,7 +108,11 @@ describe('Village Names and Name Origins API (e2e)', () => {
     try {
       await cleanTestData();
     } finally {
-      await app.close();
+      try {
+        await auth?.cleanup();
+      } finally {
+        await app?.close();
+      }
     }
   });
 
@@ -116,7 +122,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           name: 'Test Historical Name',
           nameType: 'HISTORICAL',
@@ -134,7 +140,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           name: 'Listed Test Name',
           nameType: 'SPELLING',
@@ -144,7 +150,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .get(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'VIEWER')
+        .set('Authorization', auth.bearer.VIEWER)
         .expect(200);
 
       expect(response.body.content).toEqual(
@@ -159,7 +165,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'VIEWER')
+        .set('Authorization', auth.bearer.VIEWER)
         .send({
           name: 'Unauthorized Name',
           nameType: 'SPELLING',
@@ -186,7 +192,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           name: 'Invalid Period Name',
           nameType: 'HISTORICAL',
@@ -207,13 +213,13 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send(body)
         .expect(201);
 
       await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send(body)
         .expect(409);
     });
@@ -223,7 +229,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       const created = await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           name: 'Name Before Update',
           nameType: 'SPELLING',
@@ -235,7 +241,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
         .put(
           `/api/v1/villages/${villageId}/names/${created.body.id}`,
         )
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           name: 'Name After Update',
           version: Number(created.body.version),
@@ -253,7 +259,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       const created = await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           name: 'Version Test Name',
           nameType: 'SPELLING',
@@ -270,7 +276,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
         .put(
           `/api/v1/villages/${villageId}/names/${created.body.id}`,
         )
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send(updateBody)
         .expect(200);
 
@@ -278,7 +284,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
         .put(
           `/api/v1/villages/${villageId}/names/${created.body.id}`,
         )
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send(updateBody)
         .expect(409);
     });
@@ -288,7 +294,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       const created = await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/names`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           name: 'Delete Test Name',
           nameType: 'SPELLING',
@@ -300,14 +306,14 @@ describe('Village Names and Name Origins API (e2e)', () => {
         .delete(
           `/api/v1/villages/${villageId}/names/${created.body.id}`,
         )
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .expect(403);
 
       await request(app.getHttpServer())
         .delete(
           `/api/v1/villages/${villageId}/names/${created.body.id}`,
         )
-        .set('x-role', 'ADMIN')
+        .set('Authorization', auth.bearer.ADMIN)
         .expect(204);
     });
   });
@@ -318,7 +324,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/name-origins`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           meaning: 'Test meaning',
           explanation: 'Test explanation',
@@ -335,7 +341,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/name-origins`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           meaning: 'Listed test meaning',
           sourceId,
@@ -344,7 +350,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .get(`/api/v1/villages/${villageId}/name-origins`)
-        .set('x-role', 'VIEWER')
+        .set('Authorization', auth.bearer.VIEWER)
         .expect(200);
 
       expect(response.body.content).toEqual(
@@ -361,7 +367,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       const created = await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/name-origins`)
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           meaning: 'Meaning before update',
           sourceId,
@@ -372,7 +378,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
         .put(
           `/api/v1/villages/${villageId}/name-origins/${created.body.id}`,
         )
-        .set('x-role', 'EDITOR')
+        .set('Authorization', auth.bearer.EDITOR)
         .send({
           meaning: 'Meaning after update',
           version: Number(created.body.version),
@@ -390,7 +396,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
 
       await request(app.getHttpServer())
         .post(`/api/v1/villages/${villageId}/name-origins`)
-        .set('x-role', 'VIEWER')
+        .set('Authorization', auth.bearer.VIEWER)
         .send({
           meaning: 'Unauthorized meaning',
           sourceId,

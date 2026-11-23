@@ -1,12 +1,12 @@
 
 import { INestApplication } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
-import { RolesGuard } from '../src/common/auth/roles.guard';
+import { loginVillageTestUsers } from './village-auth.fixture';
+import { assertSafeTestDatabase } from './population/helpers/test-database';
 
 const TEST_GOVERNORATE_NAMES = [
   'E2E Test Governorate',
@@ -18,6 +18,7 @@ const TEST_GOVERNORATE_NAMES = [
 describe('Village API (e2e)', () => {
   let app: INestApplication;
   let dataSource: DataSource;
+  let auth: Awaited<ReturnType<typeof loginVillageTestUsers>>;
 
   async function cleanTestData(): Promise<void> {
     await dataSource
@@ -31,17 +32,18 @@ describe('Village API (e2e)', () => {
   }
 
   beforeAll(async () => {
+    assertSafeTestDatabase(process.env.DB_DATABASE ?? '', process.env.DB_HOST ?? '');
     const moduleFixture: TestingModule =
       await Test.createTestingModule({
         imports: [AppModule],
       }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalGuards(new RolesGuard(app.get(Reflector)));
 
     await app.init();
 
     dataSource = app.get(DataSource);
+    auth = await loginVillageTestUsers(app);
     await cleanTestData();
   });
 
@@ -49,13 +51,18 @@ describe('Village API (e2e)', () => {
     try {
       await cleanTestData();
     } finally {
-      await app.close();
+      try {
+        await auth?.cleanup();
+      } finally {
+        await app?.close();
+      }
     }
   });
 
   it('should return 16 governorates', async () => {
     const response = await request(app.getHttpServer())
       .get('/governorates')
+      .set('Authorization', auth.bearer.VIEWER)
       .expect(200);
 
     expect(response.body).toHaveLength(16);
@@ -64,6 +71,7 @@ describe('Village API (e2e)', () => {
   it('should return a governorate by id', async () => {
     const response = await request(app.getHttpServer())
       .get('/governorates/4')
+      .set('Authorization', auth.bearer.VIEWER)
       .expect(200);
 
     expect(response.body.id).toBe(4);
@@ -72,7 +80,7 @@ describe('Village API (e2e)', () => {
   it('should allow ADMIN to create a governorate', async () => {
     await request(app.getHttpServer())
       .post('/governorates')
-      .set('x-role', 'ADMIN')
+      .set('Authorization', auth.bearer.ADMIN)
       .send({
         nameAr: 'محافظة اختبار E2E',
         nameEn: 'E2E Test Governorate',
@@ -83,7 +91,7 @@ describe('Village API (e2e)', () => {
   it('should forbid EDITOR from creating a governorate', async () => {
     await request(app.getHttpServer())
       .post('/governorates')
-      .set('x-role', 'EDITOR')
+      .set('Authorization', auth.bearer.EDITOR)
       .send({
         nameAr: 'محافظة ثانية',
         nameEn: 'Second Test Governorate',
