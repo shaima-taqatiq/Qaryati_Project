@@ -1,0 +1,4326 @@
+{
+  "info": {
+    "name": "Qaryati - Economic Activities",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run once in order with the isolated Newman runner. Requires two disposable villages and four local users. Exported environment skips all requests. Runtime tokens remain local."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.variables.get('base_url');",
+          "if (!/^http:\\/\\/127\\.0\\.0\\.1:\\d+\\/api\\/v1$/.test(base) || base !== pm.variables.get('isolated_test_base_url') || pm.variables.get('allow_test_writes') !== 'true' || pm.variables.get('test_environment') !== 'isolated-disposable') {",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authenticate disposable users",
+      "item": [
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('ADMIN');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('admin_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login editor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{editor_email}}\",\n  \"password\": \"{{editor_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('EDITOR');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('editor_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login verifier",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{verifier_email}}\",\n  \"password\": \"{{verifier_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VERIFIER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('verifier_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login viewer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{viewer_email}}\",\n  \"password\": \"{{viewer_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VIEWER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('viewer_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Create in isolated villages",
+      "item": [
+        {
+          "name": "Empty collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":0,\"totalPages\":0});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create CROP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-CROP"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Alpha  \",\n  \"category\": \"CROP\",\n  \"description\": \"Olive terraces\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('editor_id')),category:'CROP',name:'Alpha',description:\"Olive terraces\",version:0});",
+                  "  pm.variables.set('id_CROP',b.id);",
+                  "  pm.variables.set('current',JSON.stringify(b));",
+                  "  pm.variables.set('version',b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create CRAFT",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-CRAFT"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Alpha  \",\n  \"category\": \"CRAFT\",\n  \"description\": null\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('admin_id')),category:'CRAFT',name:'Alpha',description:null,version:0});",
+                  "  pm.variables.set('id_CRAFT',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create INDUSTRY",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-INDUSTRY"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Brick  \",\n  \"category\": \"INDUSTRY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('editor_id')),category:'INDUSTRY',name:'Brick',description:null,version:0});",
+                  "  pm.variables.set('id_INDUSTRY',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create OTHER",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-OTHER"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Zinc  \",\n  \"category\": \"OTHER\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('admin_id')),category:'OTHER',name:'Zinc',description:null,version:0});",
+                  "  pm.variables.set('id_OTHER',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create foreign",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{other_village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-foreign"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Outside  \",\n  \"category\": \"CROP\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('other_village')),createdBy:Number(pm.variables.get('editor_id')),category:'CROP',name:'Outside',description:null,version:0});",
+                  "  pm.variables.set('id_foreign',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Read, filter, sort and paginate",
+      "item": [
+        {
+          "name": "List as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":4,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CROP\",\"CRAFT\",\"INDUSTRY\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List as editor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":4,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CROP\",\"CRAFT\",\"INDUSTRY\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as editor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List as verifier",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":4,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CROP\",\"CRAFT\",\"INDUSTRY\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as verifier",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List as viewer",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":4,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CROP\",\"CRAFT\",\"INDUSTRY\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as viewer",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter CROP",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?category=CROP",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CROP\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter CRAFT",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?category=CRAFT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CRAFT\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter INDUSTRY",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?category=INDUSTRY",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"INDUSTRY\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter OTHER",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?category=OTHER",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other village isolation",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{other_village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"foreign\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('other_village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty category filter",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{other_village}}/economic-activities?category=OTHER",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":0,\"totalPages\":0});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('other_village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order name,desc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?sort=name,desc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":4,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"OTHER\",\"INDUSTRY\",\"CROP\",\"CRAFT\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order createdAt,asc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?sort=createdAt,asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":4,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CROP\",\"CRAFT\",\"INDUSTRY\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order createdAt,desc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?sort=createdAt,desc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":4,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"OTHER\",\"INDUSTRY\",\"CRAFT\",\"CROP\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order id,asc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?sort=id,asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":4,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CROP\",\"CRAFT\",\"INDUSTRY\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stable tied first page",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?page=1&size=2&sort=name,asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":2,\"page\":1,\"totalElements\":4,\"totalPages\":2});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CROP\",\"CRAFT\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second page descending IDs",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?page=2&size=2&sort=id,desc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":2,\"page\":2,\"totalElements\":4,\"totalPages\":2});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CRAFT\",\"CROP\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page beyond end",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?page=2&size=100",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":100,\"page\":2,\"totalElements\":4,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication and permissions",
+      "item": [
+        {
+          "name": "Anonymous GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "editor DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation and isolation",
+      "item": [
+        {
+          "name": "Reject POST missing name",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CROP\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST missing category",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Alpha\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST unknown category",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"BAD\",\n  \"name\": \"Test\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST name type",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": 5\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST blank",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"  \"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST long name",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST NUL",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\",\n  \"description\": \"a\\u0000b\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST description type",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\",\n  \"description\": 9\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST creator field",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\",\n  \"createdBy\": 1\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT missing version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT fraction",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": 0.5\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT unsafe version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": 9007199254740992\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT version type",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": \"0\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT immutable ID",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}},\n  \"id\": 1\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad query size=101",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?size=101",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad query page=0",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?page=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad query category=BAD",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?category=BAD",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad query sort=description,desc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?sort=description,desc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad query sort=id,up",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?sort=id,up",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad query unknown=1",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities?unknown=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid UUID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/d79fe58f-c093-42fd-ad07-a42267dbbcfb",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid zero village",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/0/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid unsafe ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/9007199254740992",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject DELETE missing version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject DELETE negative version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version=-1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject DELETE body",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"version\": 0\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong village GET",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{other_village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing activity GET",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/9007199254740991",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong village PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{other_village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing activity PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/9007199254740991",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong village DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{other_village}}/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing activity DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/9007199254740991?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/9007199254740991/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/9007199254740991/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/9007199254740991/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/9007199254740991/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/9007199254740991/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Long request ID",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"OTHER\",\n  \"name\": \"Test\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Optimistic version and persistence",
+      "item": [
+        {
+          "name": "Change activity",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "update-crop"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  const old=JSON.parse(pm.variables.get('current'));",
+                  "  pm.expect(b).to.deep.equal({...old,category:'CRAFT',name:'Replaced',description:null,version:old.version+1,updatedAt:b.updatedAt});",
+                  "  pm.expect(Date.parse(b.updatedAt)).to.be.above(Date.parse(old.updatedAt));",
+                  "  pm.variables.set('current',JSON.stringify(b)); pm.variables.set('version',b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Identical current replacement",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "no-op"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": {{version}},\n  \"description\": null\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale identical replacement",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Replaced\",\n  \"version\": 0\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Structured CONFLICT', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409,code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale competing replacement",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"CRAFT\",\n  \"name\": \"Losing change\",\n  \"version\": 0\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Structured CONFLICT', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409,code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale delete",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Structured CONFLICT', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409,code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read after rejected writes",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change retained activity",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CRAFT}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "update-craft"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"category\": \"INDUSTRY\",\n  \"name\": \"Workshop\",\n  \"description\": \"Local\",\n  \"version\": 0\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','category','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({id:Number(pm.variables.get('id_CRAFT')),category:'INDUSTRY',name:'Workshop',description:'Local',version:1,createdBy:Number(pm.variables.get('admin_id'))});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete current version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "delete-crop"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "pm.test('Response contract', () => {",
+                  "  pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repeated delete",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities/{{id_CROP}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Final village membership",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/economic-activities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "type": "string",
+                  "key": "token",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"size\":20,\"page\":1,\"totalElements\":3,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CRAFT\",\"INDUSTRY\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
