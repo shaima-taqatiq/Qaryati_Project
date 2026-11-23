@@ -109,13 +109,3 @@ Optional governorate and local-authority filters are combined with search condit
 
 **Why:** These choices provide flexible search, predictable literal matching, and consistent pagination without duplicate results.
 
-## 14. Authentication, Users and Verification password, token and transaction decisions
-
-- Passwords are hashed with Argon2id and excluded from normal entity selections; API responses omit hashes. This provides one-way password verification without storing plaintext credentials.
-- JWT signing/verification is restricted to HS256. JWT_SECRET is private environment configuration of at least 32 characters; access-token lifetime is fixed at 900 seconds. The current module does not read JWT_EXPIRES_IN. A short token lifetime limits credential exposure, while database account checks make deactivation/role changes effective before expiration.
-- User role/status updates and supported reviews use pessimistic row locks and save audit entries through the same transaction manager. An audit error propagates rather than silently accepting an unaudited update. Actual rollback-injection integration tests remain unimplemented.
-- User IDs are canonicalized before self-identity comparison; verification IDs are validated against PostgreSQL BIGINT without Number conversion. The global database parser's precision limitation is a separate shared decision and is unchanged.
-- Write-enabled API tests require an explicitly declared isolated disposable backend and use a fresh disposable ADMIN for self-management tests. The operator must verify the real database configuration; a different URL or port alone is not proof of isolation.
-- The bootstrap does not configure CORS or rate limiting. Those deployment policies remain a team decision; this document does not claim they are already enabled.
-
-See [the Authentication, Users and Verification API contract](authentication-users-verification-api.md), [OpenAPI specification](authentication-users-verification.openapi.json), and [isolated test safety guide](postman-test-safety.md).
