@@ -1,0 +1,4616 @@
+{
+  "info": {
+    "name": "Qaryati - Facilities",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run once in order with test/live/facility-postman.cjs --isolated. The runner verifies its disposable database and provisions two villages and four temporary users. Exported environment skips all requests."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.variables.get('base_url');",
+          "if (!/^http:\\/\\/127\\.0\\.0\\.1:\\d+\\/api\\/v1$/.test(base) || base !== pm.variables.get('isolated_test_base_url') || pm.variables.get('allow_test_writes') !== 'true' || pm.variables.get('test_environment') !== 'isolated-disposable') {",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authenticate disposable users",
+      "item": [
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('ADMIN');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('admin_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login editor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{editor_email}}\",\n  \"password\": \"{{editor_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('EDITOR');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('editor_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login verifier",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{verifier_email}}\",\n  \"password\": \"{{verifier_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VERIFIER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('verifier_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login viewer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{viewer_email}}\",\n  \"password\": \"{{viewer_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal('VIEWER');",
+                  "  pm.expect(b.access_token).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('viewer_token', b.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Create and persist fixtures",
+      "item": [
+        {
+          "name": "Empty village",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":0,\"totalPages\":0});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create SCHOOL",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-SCHOOL"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Central  \",\n  \"facilityType\": \"SCHOOL\",\n  \"description\": \"Primary classrooms\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('editor_id')),facilityType:'SCHOOL',name:'Central',description:\"Primary classrooms\",version:0});",
+                  "  pm.variables.set('id_SCHOOL',b.id);",
+                  "  pm.variables.set('current',JSON.stringify(b)); pm.variables.set('version',b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create CLINIC",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-CLINIC"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Central  \",\n  \"facilityType\": \"CLINIC\",\n  \"description\": null\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('admin_id')),facilityType:'CLINIC',name:'Central',description:null,version:0});",
+                  "  pm.variables.set('id_CLINIC',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create LIBRARY",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-LIBRARY"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Library  \",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('editor_id')),facilityType:'LIBRARY',name:'Library',description:null,version:0});",
+                  "  pm.variables.set('id_LIBRARY',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create COMMUNITY_CENTER",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-COMMUNITY_CENTER"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Meeting Hall  \",\n  \"facilityType\": \"COMMUNITY_CENTER\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('admin_id')),facilityType:'COMMUNITY_CENTER',name:'Meeting Hall',description:null,version:0});",
+                  "  pm.variables.set('id_COMMUNITY_CENTER',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create PARK",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-PARK"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Orchard  \",\n  \"facilityType\": \"PARK\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('editor_id')),facilityType:'PARK',name:'Orchard',description:null,version:0});",
+                  "  pm.variables.set('id_PARK',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create SPORTS",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-SPORTS"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Stadium  \",\n  \"facilityType\": \"SPORTS\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('admin_id')),facilityType:'SPORTS',name:'Stadium',description:null,version:0});",
+                  "  pm.variables.set('id_SPORTS',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create OTHER",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-OTHER"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Workshop  \",\n  \"facilityType\": \"OTHER\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('village')),createdBy:Number(pm.variables.get('editor_id')),facilityType:'OTHER',name:'Workshop',description:null,version:0});",
+                  "  pm.variables.set('id_OTHER',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create foreign",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{other_village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "create-foreign"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  Outside  \",\n  \"facilityType\": \"SCHOOL\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({villageId:Number(pm.variables.get('other_village')),createdBy:Number(pm.variables.get('admin_id')),facilityType:'SCHOOL',name:'Outside',description:null,version:0});",
+                  "  pm.variables.set('id_foreign',b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Read, filter, sort and paginate",
+      "item": [
+        {
+          "name": "Default list as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":7,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"SCHOOL\",\"CLINIC\",\"LIBRARY\",\"COMMUNITY_CENTER\",\"PARK\",\"SPORTS\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Default list as editor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":7,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"SCHOOL\",\"CLINIC\",\"LIBRARY\",\"COMMUNITY_CENTER\",\"PARK\",\"SPORTS\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as editor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Default list as verifier",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":7,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"SCHOOL\",\"CLINIC\",\"LIBRARY\",\"COMMUNITY_CENTER\",\"PARK\",\"SPORTS\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as verifier",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Default list as viewer",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":7,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"SCHOOL\",\"CLINIC\",\"LIBRARY\",\"COMMUNITY_CENTER\",\"PARK\",\"SPORTS\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail as viewer",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter SCHOOL",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?facilityType=SCHOOL",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"SCHOOL\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter CLINIC",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?facilityType=CLINIC",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CLINIC\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter LIBRARY",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?facilityType=LIBRARY",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"LIBRARY\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter COMMUNITY_CENTER",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?facilityType=COMMUNITY_CENTER",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"COMMUNITY_CENTER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter PARK",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?facilityType=PARK",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"PARK\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter SPORTS",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?facilityType=SPORTS",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"SPORTS\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter OTHER",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?facilityType=OTHER",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second village membership",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{other_village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":1,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"foreign\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('other_village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty filter",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{other_village}}/facilities?facilityType=OTHER",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":0,\"totalPages\":0});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('other_village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order id,asc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?sort=id,asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":7,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"SCHOOL\",\"CLINIC\",\"LIBRARY\",\"COMMUNITY_CENTER\",\"PARK\",\"SPORTS\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order name,desc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?sort=name,desc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":7,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"OTHER\",\"SPORTS\",\"PARK\",\"COMMUNITY_CENTER\",\"LIBRARY\",\"SCHOOL\",\"CLINIC\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order createdAt,asc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?sort=createdAt,asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":7,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"SCHOOL\",\"CLINIC\",\"LIBRARY\",\"COMMUNITY_CENTER\",\"PARK\",\"SPORTS\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order createdAt,desc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?sort=createdAt,desc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":7,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"OTHER\",\"SPORTS\",\"PARK\",\"COMMUNITY_CENTER\",\"LIBRARY\",\"CLINIC\",\"SCHOOL\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tied names on first page",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?sort=name,asc&page=1&size=2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":2,\"totalElements\":7,\"totalPages\":4});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"SCHOOL\",\"CLINIC\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second descending page",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?sort=id,desc&page=2&size=2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":2,\"size\":2,\"totalElements\":7,\"totalPages\":4});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"PARK\",\"COMMUNITY_CENTER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page after last",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?page=2&size=100",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":2,\"size\":100,\"totalElements\":7,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication and permissions",
+      "item": [
+        {
+          "name": "Anonymous GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anonymous DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "invalid DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "invalid.fixture.token"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Structured UNAUTHORIZED', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:401,code:'UNAUTHORIZED'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "editor DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "verifier DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{verifier_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "viewer DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Structured FORBIDDEN', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:403,code:'FORBIDDEN'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation and village boundaries",
+      "item": [
+        {
+          "name": "Reject POST missing name",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"facilityType\": \"SCHOOL\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST missing type",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Clinic\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST unknown type",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"BAD\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST numeric name",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": 3,\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST blank",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"  \",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST 201 characters",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST NUL",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\",\n  \"description\": \"a\\u0000b\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST description type",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\",\n  \"description\": 9\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject POST creator field",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\",\n  \"createdBy\": 1\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT missing version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT fraction",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": 0.5\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT unsafe version",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": 9007199254740992\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT version type",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": \"0\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject PUT immutable field",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}},\n  \"id\": 1\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid query page=0",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?page=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid query size=101",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?size=101",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid query facilityType=BAD",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?facilityType=BAD",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid query sort=description,asc",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?sort=description,asc",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid query sort=id,up",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?sort=id,up",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid query unknown=1",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities?unknown=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid UUID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/f5c5f572-b937-48cf-adb4-d336082ebfe0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid zero village",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/0/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid unsafe ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/9007199254740992",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject DELETE missing version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject DELETE negative version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version=-1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject DELETE body",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"version\": 0\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong village GET",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{other_village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing facility GET",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/9007199254740991",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong village PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{other_village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing facility PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/9007199254740991",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong village DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{other_village}}/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing facility DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/9007199254740991?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village GET collection",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/9007199254740991/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village GET detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/9007199254740991/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village POST collection",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/9007199254740991/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village PUT detail",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/9007199254740991/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing village DELETE detail",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/9007199254740991/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oversized request ID",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Library\",\n  \"facilityType\": \"LIBRARY\"\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Structured VALIDATION_ERROR', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:400,code:'VALIDATION_ERROR'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Versioned replacement and hard deletion",
+      "item": [
+        {
+          "name": "Change school",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "replace-school"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}}\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  const old=JSON.parse(pm.variables.get('current'));",
+                  "  pm.expect(b).to.deep.equal({...old,facilityType:'COMMUNITY_CENTER',name:'Replaced',description:null,version:old.version+1,updatedAt:b.updatedAt});",
+                  "  pm.expect(Date.parse(b.updatedAt)).to.be.above(Date.parse(old.updatedAt));",
+                  "  pm.variables.set('current',JSON.stringify(b)); pm.variables.set('version',b.version);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current no-op",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "no-op"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": {{version}},\n  \"description\": null\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale no-op",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Replaced\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": 0\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Structured CONFLICT', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409,code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale changed PUT",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"name\": \"Rejected edit\",\n  \"facilityType\": \"COMMUNITY_CENTER\",\n  \"version\": 0\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Structured CONFLICT', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409,code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale DELETE",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Structured CONFLICT', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:409,code:'CONFLICT'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read after conflicts",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.deep.equal(JSON.parse(pm.variables.get('current')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change retained clinic",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_CLINIC}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{editor_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "replace-clinic"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"facilityType\": \"CLINIC\",\n  \"name\": \"Village clinic\",\n  \"description\": \"Primary care\",\n  \"version\": 0\n}"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('id','villageId','facilityType','name','description','createdBy','createdAt','updatedAt','version');",
+                  "  pm.expect(Number.isSafeInteger(b.id) && b.id>0).to.be.true;",
+                  "  for (const k of ['createdAt','updatedAt']) pm.expect(new Date(b[k]).toISOString()).to.equal(b[k]);",
+                  "  pm.expect(b).to.include({id:Number(pm.variables.get('id_CLINIC')),facilityType:'CLINIC',name:'Village clinic',description:'Primary care',version:1,createdBy:Number(pm.variables.get('admin_id'))});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete current version",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "delete-school"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "pm.test('Response contract', () => {",
+                  "  pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read deleted facility",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repeated delete",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/villages/{{village}}/facilities/{{id_SCHOOL}}?version={{version}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{admin_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Structured RESOURCE_NOT_FOUND', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.include({statusCode:404,code:'RESOURCE_NOT_FOUND'});",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Final village membership",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/villages/{{village}}/facilities",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{viewer_token}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contract', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b).to.have.all.keys('content','page','size','totalElements','totalPages');",
+                  "  pm.expect(b).to.include({\"page\":1,\"size\":20,\"totalElements\":6,\"totalPages\":1});",
+                  "  pm.expect(b.content.map(x=>x.id)).to.deep.equal([\"CLINIC\",\"LIBRARY\",\"COMMUNITY_CENTER\",\"PARK\",\"SPORTS\",\"OTHER\"].map(k=>Number(pm.variables.get('id_'+k))));",
+                  "  pm.expect(b.content.every(x=>x.villageId===Number(pm.variables.get('village')))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
