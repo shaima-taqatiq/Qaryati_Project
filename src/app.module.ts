@@ -6,12 +6,16 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { CulturalElementModule } from './cultural-element/cultural-element.module';
+import { FacilityModule } from './facility/facility.module';
+import { LandmarkModule } from './landmark/landmark.module';
 import { VillageModule } from './village/village.module';
 import { SourceModule } from './source/source.module';
 import { AuthModule } from './auth/auth.module';
 import { VerificationModule } from './verification/verification.module';
 import { PopulationModule } from './population/population.module';
 import { GeocodingModule } from './geocoding/geocoding.module';
+import { EconomicActivityModule } from './economic-activity/economic-activity.module';
 import { GeographyModule } from './geography/geography.module';
 import { HistoryModule } from './history/history.module';
 
@@ -59,11 +63,15 @@ import { AddHistoricalEventTimelineIndex1700000000005 } from './database/migrati
       ],
     }),
 
+    CulturalElementModule,
+    FacilityModule,
+    LandmarkModule,
     VillageModule,
     SourceModule,
     AuthModule,
     VerificationModule,
     PopulationModule,
+    EconomicActivityModule,
     GeographyModule,
     GeocodingModule,
     HistoryModule,
