@@ -483,6 +483,54 @@ Event: `id`, `villageId`, `yearFrom`, `yearTo`, `title`, `description`, `sourceI
 
 Every change writes an audit row (`HistoricalOverview` or `HistoricalEvent`, actions `CREATE`, `UPDATE`, `DELETE`, `VERIFY`, `REJECT`) in the same transaction.
 
+## Community facilities
+
+All routes require a JWT bearer token. The collection is `/api/v1/villages/{villageId}/facilities`. A facility belongs to exactly one village. The detail route, PUT and DELETE look up the facility within that village.
+
+| Method | Path relative to the collection | Roles | Success |
+|---|---|---|---|
+| GET | Collection | ADMIN, EDITOR, VERIFIER, VIEWER | 200, paginated facilities |
+| GET | `/{facilityId}` | ADMIN, EDITOR, VERIFIER, VIEWER | 200, facility |
+| POST | Collection | ADMIN, EDITOR | 201, created facility |
+| PUT | `/{facilityId}` | ADMIN, EDITOR | 200, current facility after replacement |
+| DELETE | `/{facilityId}?version=0` | ADMIN | 204, empty body |
+
+### List and detail
+
+`page` starts at 1. `size` defaults to 20 and accepts 1–100. Use `facilityType` for an exact, case-sensitive filter. The supported types are `SCHOOL`, `CLINIC`, `LIBRARY`, `COMMUNITY_CENTER`, `PARK`, `SPORTS` and `OTHER`. Sort by `id`, `name` or `createdAt` followed by `,asc` or `,desc`. The default is `id,asc`. Equal names or timestamps use ascending ID as the tie-breaker.
+
+Example: `GET /api/v1/villages/4/facilities?facilityType=CLINIC&sort=name,asc&page=1&size=10`. An existing village with no matching records returns `{"content":[],"page":1,"size":10,"totalElements":0,"totalPages":0}`. An unknown village returns 404.
+
+### Create, replace and delete
+
+Example POST body: `{"facilityType":"CLINIC","name":"Village clinic","description":"Primary care"}`.
+
+Example response:
+
+```json
+{"id":17,"villageId":4,"facilityType":"CLINIC","name":"Village clinic","description":"Primary care","createdBy":8,"createdAt":"2026-01-15T12:00:00.000Z","updatedAt":"2026-01-15T12:00:00.000Z","version":0}
+```
+
+Name is trimmed and must contain 1–200 Unicode code points. Names can repeat in one village. Description accepts text or null. Both text fields reject NUL. Unknown and server-managed body fields are rejected. The JWT principal supplies the creator. Responses use safe numeric IDs and versions, ISO timestamps, and a nullable creator for existing records.
+
+PUT requires the full editable representation and the expected numeric version, for example `{"facilityType":"CLINIC","name":"Central clinic","version":0}`. Omitted or null description clears the stored description. A changed PUT increments the version once and preserves the village, ID, creator and creation time. An identical PUT at the current version preserves the update time, version and audit history. DELETE requires the expected version in the query, accepts zero, and permanently deletes the facility. Repeating a successful DELETE returns 404.
+
+Direct Facility mutations write one `Facility` audit row in the same transaction, including actor, facility ID and request ID. CREATE stores null/after, UPDATE stores before/after, and DELETE stores before/null. Audit failure rolls back the mutation. Village cascade deletion falls outside this direct API audit boundary. The server generates a request ID when omitted. On writes a supplied `X-Request-Id` must be nonblank, contain no control characters and fit within 64 characters.
+
+### Errors and verification
+
+| Status | Code | When |
+|---|---|---|
+| 400 | VALIDATION_ERROR | Invalid ID, body, list query, version or write request ID |
+| 401 | UNAUTHORIZED | Missing or invalid bearer token |
+| 403 | FORBIDDEN | Authenticated role cannot perform this operation |
+| 404 | RESOURCE_NOT_FOUND | Missing village, missing facility or facility in another village |
+| 409 | CONFLICT | Stale version, or a changed PUT would exceed the safe integer version range |
+| 500 | INTERNAL_SERVER_ERROR | Unexpected persistence or audit failure |
+
+Facility entity and service unit tests passed **54/54**. Facility HTTP E2E with signed JWTs, production guards and mocked persistence passed **162/162**. Separately, the built server passed **52/52** real HTTP/PostgreSQL checks on disposable PostgreSQL 16.16 with all six migrations and four real role logins. Two competing PUTs returned 200 and 409 with one UPDATE audit row. Forced audit errors on POST, PUT and DELETE each returned 500 and preserved the facility and audit tables.
+
+Regressions passed: Geography **244/244** unit and **17/17** PostgreSQL tests, Village **21/21** module unit and **40/40** HTTP/PostgreSQL tests. The Village HTTP fixtures use the login endpoint. The project TypeScript check and Nest production build passed. Machine-readable contract: [Facilities OpenAPI 3.0.3](./facilities.openapi.json).
 ## 13. Economic Activities
 
 Each activity belongs to one village. Authenticate with `POST /api/v1/auth/login` using email and password, then send `Authorization: Bearer <access_token>`. Path IDs are positive JavaScript-safe integers. The collection path is `/api/v1/villages/{villageId}/economic-activities`. [OpenAPI 3.0.3 contract](./economic-activities.openapi.json)
@@ -540,4 +588,3 @@ The live runner used six real migrations and four temporary accounts. Its HTTP c
 After the test fixtures switched to bearer tokens obtained through the login endpoint, all three Village HTTP suites passed with the production JWT and role guards active.
 
 To repeat on Windows with PowerShell 7, build the application, then run `pwsh -NoProfile -File test/run-economic-activity-live.ps1 -PgBin <PostgreSQL-bin-directory>`. The runner initializes a fresh local cluster, runs the feature and regression suites in separate test databases, and removes the cluster on completion or test failure. [Live scenarios](../test/economic-activity-live.cjs) · [Cluster and regression runner](../test/run-economic-activity-live.ps1)
-
