@@ -80,9 +80,10 @@ jobs:
           "$pg_bin/postgres" --version
           diagnostics="$RUNNER_TEMP/qaryati-postgres-tools"
           mkdir -m 700 "$diagnostics"
+          mkdir -m 700 "$diagnostics/sockets"
           ln -s "$pg_bin/initdb" "$diagnostics/initdb"
           ln -s "$pg_bin/pg_ctl" "$diagnostics/pg_ctl"
-          printf '#!/usr/bin/env bash\nexec "%s/postgres" "$@" 2>>"%s"\n' "$pg_bin" "$RUNNER_TEMP/qaryati-postgres-startup.log" > "$diagnostics/postgres"
+          printf '#!/usr/bin/env bash\nexec "%s/postgres" "$@" -k "%s/sockets" 2>>"%s"\n' "$pg_bin" "$diagnostics" "$RUNNER_TEMP/qaryati-postgres-startup.log" > "$diagnostics/postgres"
           chmod 700 "$diagnostics/postgres"
           printf 'QARYATI_TEST_PG_BIN=%s\n' "$diagnostics" >> "$GITHUB_ENV"
       - name: Run existing owned-cluster regression

@@ -69,3 +69,9 @@ Before treating CI as delivered bonus evidence, obtain separate approval to comm
 ## CI branch integration
 
 PR #19 was already merged before this bonus delivery. This work is based on current `origin/main` at `ddc36f6a1f4725dcc649ac0201fc6ebed5541e65`, on the independent `feature/diala-ci` branch. Only the workflow and this document are changed. Existing application modules, migrations, manifests and tests are preserved, including teammates' merged contributions. Historical local preparation counts below must not be substituted for this newer merged-project execution.
+
+## Ubuntu startup diagnosis and bounded CI correction
+
+The first hosted runs failed before any integration test: PostgreSQL attempted to create `/var/run/postgresql/.s.PGSQL.<ephemeral-port>.lock` and received `Permission denied`. The original runner suppresses server stderr, so a workflow-only executable adapter exposed the startup diagnostic in the job log. It then supplies PostgreSQL's `-k` option with a private0700 socket directory under `RUNNER_TEMP`. The actual installed binary is executed; initdb/pg_ctl remain direct symlinks to installed tools. No application runner, test, database identity check, password policy or timeout is changed. No sudo, system-directory permission expansion or existing PostgreSQL service is used. The adapter ends with exec, preserving process ownership and shutdown behavior. TCP remains loopback-only and SCRAM-protected. A failed job prints classified PostgreSQL startup errors only; no raw artifact is uploaded.
+
+Initial failed runs are retained as evidence rather than hidden or relabeled. Final results are recorded only after both hosted jobs complete successfully.
