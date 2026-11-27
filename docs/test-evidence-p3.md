@@ -36,7 +36,7 @@ Population: a separate connection holds the group's advisory lock; each competin
 - Two rival claims verified at once: one `VERIFIED`, the other `409`.
 - One record verified and rejected at once: one decision applied, the other `422`; one audit row.
 - Two duplicate claims (same source, village, year) created at once: one created, the other `409`.
-- DELETE then edit: the edit gets `404`. Edit then DELETE: the DELETE still succeeds (no expected version, ADR 005).
+- DELETE then edit: the edit gets `404`. Edit then DELETE: the DELETE carries the expected version (`?version=n`, required by ADR 005, decision 19); the queued DELETE with the old version gets `409` and the edit survives (test `12b`). *(Corrected 2026-11-27: this line previously said the DELETE succeeds without an expected version, which described the behavior before decision 19.)*
 
 Geography and History (parallel requests):
 - Two first location PUTs: one `201`, the other `409`; the winner's row is stored unchanged.

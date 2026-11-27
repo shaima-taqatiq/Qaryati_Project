@@ -34,7 +34,7 @@ Profiles (`tests/performance/p3-read.js`), with a 1 s think time as in `villages
 | Item | Value |
 |---|---|
 | k6 | `grafana/k6:2.2.0` (k6 v2.2.0, go1.26.5, linux/amd64), Docker 29.9.2 on Windows 11 |
-| PostgreSQL | 16.15 (container `qaryati-postgres`), database `qaryati_test` on 127.0.0.1:5433 |
+| PostgreSQL | 16.15 (container `qaryati-postgres` of the earlier Compose file), database `qaryati_test` on 127.0.0.1:5433 |
 | Schema | migrations V1–V4; `historical_event` indexes: `historical_event_pkey`, `idx_historical_event_village` |
 | API | `node dist/main` (production build), port 3100, `PGAPPNAME=qaryati-p3-bench`; every session it opened was on `qaryati_test` and none on `qaryati` |
 | Client and server | same machine; k6 reaches the API at `host.docker.internal:3100` |
@@ -93,42 +93,46 @@ Measured earlier inside a rolled-back transaction on synthetic data (2000 villag
 
 A candidate index `(village_id, year_from, year_to, id)` cut the large village's page-1 select from 2.7 ms to 0.05 ms but did not help typical villages or deep offsets and doubled the index size; it was not added at the time. ADR 008 re-measured it on committed data under a 50-VU load and added it (part 2).
 
-## Procedure (as executed)
+## Procedure (current Docker setup)
 
-1. Confirm the target and a clean state (expected `qaryati_test|4|0`):
+Updated 2026-11-27 for the current `docker-compose.yml` (PostgreSQL service `postgres`, host port 5433). The runs recorded on this page (2026-10-31 and 2026-11-01) used the earlier `qaryati-postgres` container with V1–V4 (part 1) or V1–V6 (part 2) already applied; their results are unchanged. Commands are for Git Bash from the repository root. If you started the stack with a project name (`docker compose -p <name> up`), add the same `-p <name>` to every `docker compose` command below.
+
+1. Start the database and create the benchmark database once (an existing `qaryati_test` is fine; continue with step 2):
    ```
-   docker exec qaryati-postgres psql -U qaryati -d qaryati_test -Atc "SELECT current_database(), (SELECT count(*) FROM migrations), (SELECT count(*) FROM village WHERE slug LIKE 'k6-p3-%')"
+   docker compose up -d postgres
+   docker compose exec -T postgres psql -U qaryati -d postgres -c "CREATE DATABASE qaryati_test"
    ```
-2. Validate both scripts with `COMMIT` replaced by `ROLLBACK`, then seed. Generate a random benchmark password into a file outside the repository and pass only its argon2 hash:
-   ```
-   HASH=$(BENCH_PASSWORD="$(cat <private-file>)" node -e "require('argon2').hash(process.env.BENCH_PASSWORD).then(h=>process.stdout.write(h))")
-   docker exec -i qaryati-postgres psql -U qaryati -d qaryati_test -v ON_ERROR_STOP=1 -v bench_password_hash="$HASH" < tests/performance/p3-seed.sql
-   ```
-   The last result sets are the fixture counts, `VILLAGE_IDS` and `BIG_VILLAGE_ID`.
-3. Start the benchmark API. Variables already set in the process environment take precedence over `.env` (`ConfigModule.forRoot` loads `.env` synchronously and never overrides them); `.env` still supplies credentials and `JWT_SECRET`. `migrationsRun` is a no-op with V1–V4 applied.
+2. Start the benchmark API. Variables already set in the process environment take precedence over `.env` (`ConfigModule.forRoot` loads `.env` synchronously and never overrides them); `.env` still supplies credentials and `JWT_SECRET`. On startup the API applies any missing migrations (all 8 on a new database), which also creates the tables the seed needs.
    ```
    npm run build
    DB_HOST=127.0.0.1 DB_PORT=5433 DB_DATABASE=qaryati_test PORT=3100 PGAPPNAME=qaryati-p3-bench node dist/main
    ```
-4. Verify the process connections before any load (expected: only `qaryati_test`):
+3. In a second shell, confirm the target and a clean state (expected `qaryati_test|8|0`), and that the process is connected only to `qaryati_test` (expected `qaryati_test|1` shortly after startup or a request; idle pool connections close after about 10 s, so an empty result only means the pool is idle, but no other database may ever appear):
    ```
-   docker exec qaryati-postgres psql -U qaryati -d postgres -Atc "SELECT datname, count(*) FROM pg_stat_activity WHERE application_name = 'qaryati-p3-bench' GROUP BY datname"
+   docker compose exec -T postgres psql -U qaryati -d qaryati_test -Atc "SELECT current_database(), (SELECT count(*) FROM migrations), (SELECT count(*) FROM village WHERE slug LIKE 'k6-p3-%')"
+   docker compose exec -T postgres psql -U qaryati -d postgres -Atc "SELECT datname, count(*) FROM pg_stat_activity WHERE application_name = 'qaryati-p3-bench' GROUP BY datname"
    ```
+4. Seed. To check both scripts first, run them once with `COMMIT` replaced by `ROLLBACK`. Generate a random benchmark password into a file outside the repository and pass only its argon2 hash:
+   ```
+   HASH=$(BENCH_PASSWORD="$(cat <private-file>)" node -e "require('argon2').hash(process.env.BENCH_PASSWORD).then(h=>process.stdout.write(h))")
+   docker compose exec -T postgres psql -U qaryati -d qaryati_test -v ON_ERROR_STOP=1 -v bench_password_hash="$HASH" < tests/performance/p3-seed.sql
+   ```
+   The last result sets are the fixture counts (`1|3|201|6030|25000|2010|201`), `VILLAGE_IDS` and `BIG_VILLAGE_ID`.
 5. Run k6. `PASSWORD`, `VILLAGE_IDS` and `BIG_VILLAGE_ID` are exported in the shell and passed by name, so the password is not on the command line:
    ```
    mkdir -p tests/performance/results
    MSYS_NO_PATHCONV=1 docker run --rm --add-host=host.docker.internal:host-gateway \
      -v "$(pwd -W)/tests/performance:/work/tests/performance" -w /work \
      -e BASE_URL=http://host.docker.internal:3100 -e EMAIL=k6-p3-viewer@test.local \
-     -e PASSWORD -e VILLAGE_IDS -e BIG_VILLAGE_ID -e PROFILE=smoke -e LABEL=smoke-raw-sql \
+     -e PASSWORD -e VILLAGE_IDS -e BIG_VILLAGE_ID -e PROFILE=smoke -e LABEL=smoke-$(date +%Y%m%d) \
      grafana/k6:2.2.0 run --include-system-env-vars --quiet tests/performance/p3-read.js
    ```
-   The read run used `-e PROFILE=read -e LABEL=read-raw-sql`. Use `--include-system-env-vars` with `k6 inspect` too; without it, inspect ignores container variables and resolves the smoke profile.
-6. Stop the API and clean up (expected: all zero, migrations still 4):
+   The summary is written to `tests/performance/results/p3-read-<LABEL>.json`. Use a new `LABEL`: the recorded runs used `smoke-raw-sql` and `read-raw-sql` (`-e PROFILE=read`), and reusing those labels overwrites the committed evidence. Use `--include-system-env-vars` with `k6 inspect` too; without it, inspect ignores container variables and resolves the smoke profile.
+6. Stop the API and clean up (expected: all zero, the number of migrations unchanged). The cleanup also removes the benchmark user's login sessions (`auth_session`):
    ```
-   docker exec -i qaryati-postgres psql -U qaryati -d qaryati_test -v ON_ERROR_STOP=1 < tests/performance/p3-cleanup.sql
+   docker compose exec -T postgres psql -U qaryati -d qaryati_test -v ON_ERROR_STOP=1 < tests/performance/p3-cleanup.sql
    ```
-   After this run: 0 `k6-p3-` rows, `qaryati_test` back to empty, 4 migrations, no new indexes.
+   After the 2026-10-31 run: 0 `k6-p3-` rows, `qaryati_test` back to empty, 4 migrations, no new indexes. With the current schema the count stays at 8. The P3 integration suites can run on this database afterwards.
 
 ## Timeline optimization (ADR 008)
 

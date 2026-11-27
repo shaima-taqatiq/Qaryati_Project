@@ -1,6 +1,9 @@
 import { DataSource } from 'typeorm';
 
-import { createTestDataSource } from './helpers/test-database';
+import {
+  createTestDataSource,
+  undoMigrationsThrough,
+} from './helpers/test-database';
 
 // Real-PostgreSQL checks of the V3 migration (population review columns).
 // Runs only against the dedicated *_test database (see helpers/test-database).
@@ -245,12 +248,10 @@ describe('population_record review columns (PostgreSQL)', () => {
         await ds.query('SELECT count(*)::int AS n FROM population_record')
       )[0].n;
 
-      // V6 (timeline index), V5 (history updated_by) and V4 (geography)
-      // sit on top of V3
-      await ds.undoLastMigration();
-      await ds.undoLastMigration();
-      await ds.undoLastMigration();
-      await ds.undoLastMigration();
+      // V6, V5, V4 and the two auth migrations (access sessions, audit
+      // request-id index) sit on top of V3; their order depends on how the
+      // database was migrated.
+      await undoMigrationsThrough(ds, 'AddPopulationReviewColumns1700000000002');
 
       const after = await columnNames();
       expect(before.filter((c) => !after.includes(c)).sort()).toEqual([
@@ -304,14 +305,17 @@ describe('population_record review columns (PostgreSQL)', () => {
 
     it('records the migration as applied once back at head', async () => {
       const applied = await ds.query(
-        `SELECT name FROM migrations ORDER BY timestamp`,
+        // id breaks the ties between the shared timestamps 002 and 003.
+        `SELECT name FROM migrations ORDER BY timestamp, id`,
       );
 
       expect(applied.map((r: { name: string }) => r.name)).toEqual([
         'CreateTables1700000000000',
         'SeedGovernorates1700000000001',
         'AddPopulationReviewColumns1700000000002',
+        'CreateAccessSessions1700000000002',
         'AddGeographyIndexesAndVersion1700000000003',
+        'AddAuditRequestIdIndex1700000000003',
         'AddHistoryUpdatedBy1700000000004',
         'AddHistoricalEventTimelineIndex1700000000005',
       ]);

@@ -14,7 +14,10 @@ import { HistoricalEvent } from '../../src/history/entities/historical-event.ent
 import { HistoricalOverview } from '../../src/history/entities/historical-overview.entity';
 import { HistoricalEventService } from '../../src/history/services/historical-event.service';
 import { HistoricalOverviewService } from '../../src/history/services/historical-overview.service';
-import { createTestDataSource } from '../population/helpers/test-database';
+import {
+  createTestDataSource,
+  undoMigrationsThrough,
+} from '../population/helpers/test-database';
 
 // Real-PostgreSQL checks for the history tables: CHECK and FK constraints,
 // timeline ordering, the first-PUT race, versions and the audit trail.
@@ -311,7 +314,7 @@ describe('history (PostgreSQL)', () => {
       )).map((r: { indexdef: string }) => r.indexdef.replace(/^.*USING btree /, ''));
 
       expect(await indexes()).toEqual(['(id)', '(village_id, year_from, year_to, id)']);
-      await ds.undoLastMigration();
+      await undoMigrationsThrough(ds, 'AddHistoricalEventTimelineIndex1700000000005');
       expect(await indexes()).toEqual(['(id)', '(village_id)']);
       await ds.runMigrations();
       expect(await indexes()).toEqual(['(id)', '(village_id, year_from, year_to, id)']);
@@ -329,9 +332,8 @@ describe('history (PostgreSQL)', () => {
       )).map((r: { c: string }) => r.c);
       const before = await columns();
 
-      // V6 (timeline index) sits on top of V5.
-      await ds.undoLastMigration();
-      await ds.undoLastMigration();
+      // V6 (and, on older test databases, the two auth migrations) sit on top of V5.
+      await undoMigrationsThrough(ds, 'AddHistoryUpdatedBy1700000000004');
       const after = await columns();
       expect(before.filter((c: string) => !after.includes(c))).toEqual([
         'historical_event.updated_by', 'historical_overview.updated_by',

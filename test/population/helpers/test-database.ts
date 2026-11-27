@@ -9,6 +9,8 @@ import { AddPopulationReviewColumns1700000000002 } from '../../../src/database/m
 import { AddGeographyIndexesAndVersion1700000000003 } from '../../../src/database/migrations/1700000000003-AddGeographyIndexesAndVersion';
 import { AddHistoryUpdatedBy1700000000004 } from '../../../src/database/migrations/1700000000004-AddHistoryUpdatedBy';
 import { AddHistoricalEventTimelineIndex1700000000005 } from '../../../src/database/migrations/1700000000005-AddHistoricalEventTimelineIndex';
+import { CreateAccessSessions1700000000002 } from '../../../src/database/migrations/1700000000002-CreateAccessSessions';
+import { AddAuditRequestIdIndex1700000000003 } from '../../../src/database/migrations/1700000000003-AddAuditRequestIdIndex';
 
 export interface TestDatabaseTarget {
   host: string;
@@ -72,6 +74,8 @@ export function resolveTestDatabase(
   };
 }
 
+// Same list and order as AppModule, so a database migrated by the API (all
+// eight) can also be migrated down and up by these tests.
 export const TEST_MIGRATIONS = [
   CreateTables1700000000000,
   SeedGovernorates1700000000001,
@@ -79,7 +83,27 @@ export const TEST_MIGRATIONS = [
   AddGeographyIndexesAndVersion1700000000003,
   AddHistoryUpdatedBy1700000000004,
   AddHistoricalEventTimelineIndex1700000000005,
+  CreateAccessSessions1700000000002,
+  AddAuditRequestIdIndex1700000000003,
 ];
+
+// Reverts the newest executed migrations until `name` itself is reverted.
+// A fixed number of undo steps is not enough: two migrations share timestamps
+// with P3 ones, and a database migrated before they existed has them appended
+// after V6 instead of in timestamp order.
+export async function undoMigrationsThrough(
+  ds: DataSource,
+  name: string,
+): Promise<void> {
+  for (let step = 0; step <= TEST_MIGRATIONS.length; step++) {
+    const executed: { name: string }[] = await ds.query(
+      'SELECT name FROM migrations',
+    );
+    if (!executed.some((m) => m.name === name)) return;
+    await ds.undoLastMigration();
+  }
+  throw new Error(`Migration ${name} could not be reverted`);
+}
 
 // Opens the test database and double-checks, on the live connection, that it
 // really is the intended one before anything is run.
