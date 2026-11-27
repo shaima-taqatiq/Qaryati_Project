@@ -1,0 +1,1181 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Qaryati Cultural Elements",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Cultural Elements"
+    }
+  ],
+  "paths": {
+    "/api/v1/villages/{villageId}/cultural-elements": {
+      "get": {
+        "tags": [
+          "Cultural Elements"
+        ],
+        "operationId": "listCulturalElements",
+        "summary": "List cultural elements",
+        "description": "VIEWER sees VERIFIED records only; any other status filter returns an empty page.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "maximum": 9007199254740991
+            },
+            "description": "One-based page."
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Results per page."
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CRAFT",
+                "FOOD",
+                "AGRICULTURAL_PRACTICE",
+                "OTHER"
+              ]
+            },
+            "description": "Exact category."
+          },
+          {
+            "name": "dataStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "VERIFIED",
+                "DISPUTED",
+                "REJECTED"
+              ]
+            },
+            "description": "Exact review status."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "id,asc"
+            },
+            "description": "id, name or createdAt; optional comma and asc or desc. Other fields use ascending ID to break ties."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CulturalElementPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Cultural Elements"
+        ],
+        "operationId": "createCulturalElement",
+        "summary": "Create a PENDING cultural element",
+        "description": "Create a PENDING cultural element",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Request-Id",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Optional request correlation identifier for the audit entry."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCulturalElement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resource created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CulturalElement"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Detail URI of the created resource.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE. JSON required for a cookie-authenticated write with a Content-Type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BUSINESS_RULE_VIOLATION. Domain rule or referenced resource check failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Source does not exist",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageId}/cultural-elements/{elementId}": {
+      "get": {
+        "tags": [
+          "Cultural Elements"
+        ],
+        "operationId": "getCulturalElement",
+        "summary": "Read a cultural element",
+        "description": "Missing, wrong-village and VIEWER-hidden elements return 404.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "elementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CulturalElement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Cultural Elements"
+        ],
+        "operationId": "replaceCulturalElement",
+        "summary": "Replace a cultural element",
+        "description": "Full replacement. Omitted description clears it. Every success increments the version; VERIFIED becomes PENDING and loses its verification metadata.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "elementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Request-Id",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Optional request correlation identifier for the audit entry."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceCulturalElement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CulturalElement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT. Version or uniqueness conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Cultural element was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE. JSON required for a cookie-authenticated write with a Content-Type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BUSINESS_RULE_VIOLATION. Domain rule or referenced resource check failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Source does not exist",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cultural Elements"
+        ],
+        "operationId": "deleteCulturalElement",
+        "summary": "Delete a cultural element",
+        "description": "Delete a cultural element",
+        "x-required-roles": [
+          "ADMIN"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "elementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Current record version."
+          },
+          {
+            "in": "header",
+            "name": "X-Request-Id",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Optional request correlation identifier for the audit entry."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted. Empty response body."
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT. Version or uniqueness conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Cultural element was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE. JSON required for a cookie-authenticated write with a Content-Type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/cultural-elements/1"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "HS256 access token, lifetime 900 seconds. Never paste real tokens into shared documentation. A signed UUID jti and active matching PostgreSQL session are mandatory; legacy unregistered JWTs are rejected."
+      },
+      "browserCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-qaryati_access",
+        "description": "Production HttpOnly Secure SameSite=Lax host-only JWT cookie, Path=/. Not JavaScript-readable. Enabled only with BROWSER_AUTH_ENABLED=true. Explicit local HTTP development uses qaryati_dev_access. Do not combine with Bearer. Swagger Try it out deliberately omits cookies."
+      },
+      "csrfCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-qaryati_csrf",
+        "description": "HttpOnly Secure SameSite=Lax signed double-submit CSRF cookie. Must equal X-CSRF-Token and have the correct purpose/session binding. Local HTTP development uses qaryati_dev_csrf. The browser manages this cookie; obtain the matching header value from JSON."
+      },
+      "csrfHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "The signed CSRF value returned by bootstrap/browser login. This is not a JWT. Must match the CSRF cookie and validate for login or the current session. Never place it in a URL or logs."
+      }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "statusCode",
+          "code",
+          "message",
+          "requestId",
+          "timestamp",
+          "path"
+        ],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ]
+      },
+      "CulturalElement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "villageId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "CRAFT",
+              "FOOD",
+              "AGRICULTURAL_PRACTICE",
+              "OTHER"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[^\\u0000]*$"
+          },
+          "description": {
+            "type": "string",
+            "pattern": "^[^\\u0000]*$",
+            "nullable": true
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "dataStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "DISPUTED",
+              "REJECTED"
+            ]
+          },
+          "createdBy": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifiedBy": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "category",
+          "name",
+          "description",
+          "sourceId",
+          "dataStatus",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "verifiedBy",
+          "verifiedAt",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "CreateCulturalElement": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "CRAFT",
+              "FOOD",
+              "AGRICULTURAL_PRACTICE",
+              "OTHER"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[^\\u0000]*$"
+          },
+          "description": {
+            "type": "string",
+            "pattern": "^[^\\u0000]*$",
+            "nullable": true
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "sourceId"
+        ],
+        "additionalProperties": false
+      },
+      "ReplaceCulturalElement": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "CRAFT",
+              "FOOD",
+              "AGRICULTURAL_PRACTICE",
+              "OTHER"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[^\\u0000]*$"
+          },
+          "description": {
+            "type": "string",
+            "pattern": "^[^\\u0000]*$",
+            "nullable": true
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "sourceId",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "CulturalElementPage": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CulturalElement"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

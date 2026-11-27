@@ -1,10 +1,10 @@
-> Current scope: 12 documented operations, including the optional browser flow. Swagger deliberately demonstrates Bearer and omits cookies; do not use its Authorize cookie fields as a browser login mechanism. Browser auth remains disabled by default. The older validation snapshot below is historical; see [actual TASK 6 evidence](browser-auth-security-evidence.md).
+> The unified Swagger UI covers all 84 controller operations. This demonstration focuses on authentication and review. Swagger deliberately demonstrates Bearer and omits cookies; do not use its Authorize cookie fields as a browser login mechanism. Browser auth remains disabled by default. The older validation snapshot below is historical; see [actual TASK 6 evidence](browser-auth-security-evidence.md).
 
 # Qaryati API discussion demonstration
 
 ## Preparation
 
-Use an independently provisioned disposable database and a backend connected exclusively to it. Confirm the actual backend database configuration; changing PORT alone does not establish isolation. Open `/api/docs` on that backend. The OpenAPI server `/` targets the same origin; paths already include `/api/v1`.
+Use an independently provisioned disposable database and a backend connected exclusively to it. Confirm the actual backend database configuration; changing PORT alone does not establish isolation. Open `/api/docs` on that backend. The OpenAPI server `/` targets the same origin; use each path as published, including its prefix.
 
 Prepare locally provisioned, enabled ADMIN, VERIFIER and VIEWER test accounts, and a fresh PENDING VillageName or NameOrigin linked to valid village/source fixtures. Keep credentials private. Do not use the shared or primary administrator for write demonstrations. Do not export populated Postman environments or screenshots containing credentials/tokens. Postman remains a separate testing tool; its write gates do not execute in Swagger.
 
@@ -31,4 +31,4 @@ A record can be reviewed only once, so provision a fresh PENDING record for anot
 
 ## Scope and evidence
 
-The contract covers eight operations across Authentication, Users and Verification. A Palestinian-inspired presentation uses local CSS; there are no external fonts or replacement API definitions. Build and all 161 Jest tests across 19 suites passed on 2026-11-19. The isolated Postman run passed 76 requests and 248 assertions; 66 actual responses covering all eight documented operations matched their OpenAPI response schemas and documented HTTP statuses. Negative cases intentionally include 400, 401, 403, 404 and 409. No forced 500 fault was tested, and other team modules and real rollback failure behavior are outside this evidence.
+The original demonstration covered eight operations across Authentication, Users and Verification. A Palestinian-inspired presentation uses local CSS; there are no external fonts or replacement API definitions. Build and all 161 Jest tests across 19 suites passed on 2026-11-19. The isolated Postman run passed 76 requests and 248 assertions; 66 actual responses covering all eight documented operations matched their OpenAPI response schemas and documented HTTP statuses. Negative cases intentionally include 400, 401, 403, 404 and 409. No forced 500 fault was tested, and other team modules and real rollback failure behavior are outside this evidence.
