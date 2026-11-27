@@ -1,0 +1,56 @@
+{
+  "startedAt": "2026-11-27T11:02:42.255Z",
+  "scope": "NestJS + isolated PostgreSQL + k6 authenticated reads",
+  "checks": [
+    {
+      "name": "Owned cluster verified before CREATE DATABASE",
+      "status": "PASS"
+    },
+    {
+      "name": "Disposable database and cluster identity verified before application startup",
+      "status": "PASS"
+    },
+    {
+      "name": "Actual NestJS build ready after migrations on isolated database only",
+      "status": "PASS"
+    },
+    {
+      "name": "Verified isolated P3 database before seeding",
+      "status": "PASS"
+    },
+    {
+      "name": "P3 fixture villages verified",
+      "status": "PASS"
+    },
+    {
+      "name": "P3 village identifiers verified",
+      "status": "PASS"
+    },
+    {
+      "name": "P3 smoke benchmark passed",
+      "status": "PASS"
+    },
+    {
+      "name": "P3 read benchmark passed",
+      "status": "PASS"
+    }
+  ],
+  "cleanup": {
+    "apiStopped": true,
+    "runnerStopped": true,
+    "postgresStopped": true,
+    "ownedTemporaryDirectoryRemoved": true
+  },
+  "reportDirectory": "C:\\Users\\Zain\\Downloads\\Qaryati_Performance_Reviewed\\Qaryati_Project-main\\.tmp\\validation\\frontend-integration-89TTLx",
+  "performance": {
+    "workload": "P3 authenticated read benchmark",
+    "profiles": [
+      "smoke",
+      "read"
+    ],
+    "villages": 201,
+    "productionClaim": false
+  },
+  "finishedAt": "2026-11-27T11:06:26.410Z",
+  "status": "PASS"
+}
