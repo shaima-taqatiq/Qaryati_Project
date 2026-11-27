@@ -99,7 +99,7 @@ Both jobs completed successfully on commit `11b67a3e3b3392640b593c603b7e2a418286
 
 The failure-only startup diagnostic step is skipped on successful runs; no test or required validation step was skipped. The earlier unsuccessful runs are retained, e.g. [initial PR run](https://github.com/shaima-taqatiq/Qaryati_Project/actions/runs/45967281466), followed by diagnostic run45967648155. Their real cause was the system socket directory, not an application defect. No test assertion was removed or weakened and no timeout was increased. Final jobs succeeded after using an owned private socket directory, without changing any application/test/runner file.
 
-Only aggregate counts and public run links are recorded here; no raw logs, disposable credentials, database data, populated client environments or k6 exports are included. The full Jest count belongs to the merged team project, not a claim that every test was authored individually by Diala. The earlier1456-test preparation count remains historical. Local rerun on the merged project also passed1745 tests/73 suites, both builds, OpenAPI and24 report-output tests.
+Only aggregate counts and public run links are recorded here; no raw logs, disposable credentials, database data, populated client environments or k6 exports are included. The full Jest count belongs to the merged team project, not a claim that every test was authored individually by Diala Samer Bakeer. The earlier1456-test preparation count remains historical. Local rerun on the merged project also passed1745 tests/73 suites, both builds, OpenAPI and24 report-output tests.
 
 ### Individual requirements cross-check
 
