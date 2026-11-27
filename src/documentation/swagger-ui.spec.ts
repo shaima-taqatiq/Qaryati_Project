@@ -23,12 +23,14 @@ class DocumentationTestModule {}
 describe('Swagger UI using the checked-in OpenAPI contract', () => {
   let app: INestApplication;
   const original = readFileSync(
-    resolve(
-      __dirname,
-      '../../docs/authentication-users-verification.openapi.json',
-    ),
+    resolve(__dirname, '../../docs/qaryati.openapi.json'),
     'utf8',
   );
+
+  const authPaths = Object.keys(JSON.parse(readFileSync(
+    resolve(__dirname, '../../docs/authentication-users-verification.openapi.json'), 'utf8',
+  )).paths);
+  const authErrorRef = '#/components/schemas/AuthenticationUsersVerificationApiError';
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -60,7 +62,7 @@ describe('Swagger UI using the checked-in OpenAPI contract', () => {
     const document = JSON.parse(original);
     expect(response.text).toContain('aria-label="API sections"');
     expect(response.text).toContain('id="api-reference"');
-    expect(response.text).toContain('16</strong> documented operations');
+    expect(response.text).toContain('84</strong> documented operations');
     for (const tag of document.tags) {
       expect(response.text).toContain(
         'href="#/' + encodeURIComponent(tag.name) + '"',
@@ -88,10 +90,8 @@ describe('Swagger UI using the checked-in OpenAPI contract', () => {
     expect(response.body.openapi).toBe('3.0.3');
     expect(response.body.servers[0].url).toBe('/');
     expect(
-      Object.keys(response.body.paths).every((path) =>
-        path.startsWith('/api/v1/'),
-      ),
-    ).toBe(true);
+      Object.keys(response.body.paths).filter((path) => !path.startsWith('/api/v1/')).sort(),
+    ).toEqual(['/', '/governorates', '/governorates/{id}', '/local-authorities', '/local-authorities/{id}']);
   });
 
   it('retains JWT authorization, roles, examples and status codes from the contract', async () => {
@@ -104,13 +104,14 @@ describe('Swagger UI using the checked-in OpenAPI contract', () => {
       bearerFormat: 'JWT',
     });
     const operations = Object.values(document.paths).flatMap((path) =>
-      Object.values(path as object),
+      Object.entries(path as object).filter(([method]) => /^(get|post|put|patch|delete)$/.test(method)).map(([, operation]) => operation),
     );
-    expect(operations).toHaveLength(16);
+    expect(operations).toHaveLength(84);
     for (const operation of operations as {
       responses: Record<string, unknown>;
     }[]) {
-      expect(operation).toHaveProperty('x-required-roles');
+      expect(operation).toHaveProperty('security');
+      expect(operation).toHaveProperty('tags');
       expect(
         Object.keys(operation.responses).some((status) =>
           /^2\d\d$/.test(status),
@@ -166,7 +167,7 @@ describe('Swagger UI using the checked-in OpenAPI contract', () => {
     expect(document.components.schemas.AuditLogView.properties.id.type).toBe(
       'string',
     );
-    expect(document.components.schemas.ApiError.properties.code.enum).toContain(
+    expect(document.components.schemas.AuthenticationUsersVerificationApiError.allOf[1].properties.code.enum).toContain(
       operation.responses['400'].content['application/json'].example.code,
     );
   });
@@ -193,9 +194,9 @@ describe('Swagger UI using the checked-in OpenAPI contract', () => {
     const document = JSON.parse(original);
     const response = document.paths['/api/v1/auth/login'].post.responses['429'];
     const media = response.content['application/json'];
-    const schema = document.components.schemas.ApiError;
+    const schema = document.components.schemas.AuthenticationUsersVerificationApiError.allOf[1];
     const example = media.example;
-    expect(media.schema.$ref).toBe('#/components/schemas/ApiError');
+    expect(media.schema.$ref).toBe(authErrorRef);
     expect(example.statusCode).toBe(429);
     expect(example.code).toBe('TOO_MANY_REQUESTS');
     for (const required of schema.required) {
@@ -321,8 +322,8 @@ describe('Swagger UI using the checked-in OpenAPI contract', () => {
         );
       }
     }
-    const documented = Object.entries(document.paths).flatMap(([path, item]) =>
-      Object.keys(item as object).map((method) => method + ' ' + path),
+    const documented = authPaths.flatMap((path) =>
+      Object.keys(document.paths[path]).map((method) => method + ' ' + path),
     );
     expect(documented.sort()).toEqual(actual.sort());
   });
@@ -394,15 +395,15 @@ describe('Swagger UI using the checked-in OpenAPI contract', () => {
       code: 'UNSUPPORTED_MEDIA_TYPE',
       message: 'JSON required',
     });
-    expect(document.components.schemas.ApiError.properties.code.enum).toContain(
+    expect(document.components.schemas.AuthenticationUsersVerificationApiError.allOf[1].properties.code.enum).toContain(
       'UNSUPPORTED_MEDIA_TYPE',
     );
-    for (const item of Object.values(document.paths) as any[]) {
+    for (const item of authPaths.map((path) => document.paths[path])) {
       for (const operation of Object.values(item) as any[]) {
         const response = operation.responses?.['415'];
         if (!response) continue;
         expect(response.content['application/json'].schema.$ref).toBe(
-          '#/components/schemas/ApiError',
+          authErrorRef,
         );
         expect(response.content['application/json'].example).toMatchObject({
           statusCode: 415,

@@ -210,11 +210,25 @@ npm.cmd run start:dev
 
 Open [Swagger UI](http://localhost:3000/api/docs) (use your configured PORT if different). The downloadable contract is at [OpenAPI JSON](http://localhost:3000/api/docs/openapi.json). All UI assets are served locally. Documentation is public and read-only; actual API operations keep their existing authentication and authorization.
 
-The UI loads only `docs/authentication-users-verification.openapi.json`; it does not generate a second contract from decorators. The relative server URL uses the same backend origin, and operation paths already contain `/api/v1`. Do not add another API prefix. This scoped contract covers Authentication, Users, Verification and Audit, including the optional browser authentication flow; other team modules remain outside its scope. Postman and its isolated-write protections remain available and unchanged.
+The UI serves the checked-in [team contract](docs/qaryati.openapi.json). The 12 module specifications share the same backend origin. Paths include their complete prefixes, including the unprefixed root, governorate and local-authority routes.
+
+### Generate and verify the team contract
+
+Edit the relevant module specification, then run these commands from the repository root:
+
+```shell
+node scripts/build-team-openapi.cjs
+node scripts/build-team-openapi.cjs --check
+node scripts/check-team-openapi-coverage.cjs
+node --test scripts/team-openapi.test.cjs
+npm test -- --runInBand --runTestsByPath src/documentation/swagger-ui.spec.ts
+```
+
+The builder checks component compatibility, operation IDs and local references. The coverage checker compares method/path pairs to registered NestJS controllers and exits unsuccessfully for missing or extra operations. Both checks run without a database. See the [API reference](docs/api-reference.md) for the verified counts and known limitations.
 
 ### Architecture and security
 
-Swagger is presentation middleware mounted at the absolute `/api/docs` path. Both the UI and JSON download use the single checked-in OpenAPI contract; no controller decorators generate a competing document. A relative server origin preserves the current backend port and existing `/api/v1` paths. Palestinian-inspired branding is isolated in `src/documentation/swagger-theme.css`, copied to the build by Nest assets; method and response colors remain native. A small server-rendered semantic shell adds navigation derived from the same contract tags; the native Swagger mount and hash routing remain intact. The pinned HTML template mount is checked at startup, and integration tests cover the navigation and single mount. No client-side DOM rewriting or additional UI framework is used. All fonts use the local system stack and all Swagger assets are local. A low-opacity, locally embedded SVG fishnet-and-knot motif decorates the sidebar without scripts, remote images or animation. Each operation description states its Required Roles in plain language while retaining x-required-roles; these labels are documentation, and NestJS Guards remain responsible for enforcement. Error descriptions and synthetic examples are specific to the statuses applicable to each route.
+Swagger is presentation middleware mounted at the absolute `/api/docs` path. Both the UI and JSON download use the single checked-in OpenAPI contract; no controller decorators generate a competing document. A relative server origin preserves the current backend port and existing `/api/v1` paths. Palestinian-inspired branding is isolated in `src/documentation/swagger-theme.css`, copied to the build by Nest assets; method and response colors remain native. A small server-rendered semantic shell adds navigation derived from the same contract tags; the native Swagger mount and hash routing remain intact. The pinned HTML template mount is checked at startup, and integration tests cover the navigation and single mount. No client-side DOM rewriting or additional UI framework is used. All fonts use the local system stack and all Swagger assets are local. A low-opacity, locally embedded SVG fishnet-and-knot motif decorates the sidebar without scripts, remote images or animation. Role restrictions appear in operation descriptions or role extensions. NestJS guards enforce access at runtime. Error descriptions and synthetic examples are specific to the statuses applicable to each route.
 
 Documentation is intentionally public; it does not bypass authentication on API controllers. JWTs remain in the page session, are not preconfigured and are cleared on refresh. The remote specification validator is disabled. Write requests still require an isolated disposable backend; Swagger does not provide Postman write guards. Deployment packaging must include the contract and built CSS.
 
@@ -231,7 +245,7 @@ Verified locally on 2026-11-19: build and 161 Jest tests across 19 suites passed
 
 **Try it out sends real API requests.** Swagger does not execute Postman's safety scripts. Use reads for shared-database demonstrations. Any write demonstration must target an independently provisioned disposable database/backend with disposable accounts; a different port alone is not proof of isolation.
 
-For a production build, run `npm.cmd run build` and `npm.cmd run start:prod` from the repository root. Deployment packages must retain `docs/authentication-users-verification.openapi.json` alongside `dist` and production dependencies; startup fails clearly if it is missing or invalid. Public documentation exposure in a deployed environment should be agreed with the team. The Swagger integration itself adds no API behavior; the subsequent backend security work adds login-only throttling, documented below.
+For a production build, run `npm.cmd run build` and `npm.cmd run start:prod` from the repository root. Deployment packages must retain `docs/qaryati.openapi.json` alongside `dist` and production dependencies; startup fails clearly if it is missing or invalid. Public documentation exposure in a deployed environment should be agreed with the team. The Swagger integration itself adds no API behavior; the subsequent backend security work adds login-only throttling, documented below.
 
 ## Team Development Workflow
 
@@ -284,7 +298,7 @@ This builds the app, provisions and verifies its own database, executes the comp
 Browser authentication is **disabled by default**. Existing `POST /api/v1/auth/login` and the Bearer Postman workflow retain their response contracts. The optional HTTPS browser flow uses HttpOnly cookies, exact trusted Origins and signed session-bound CSRF; it never returns its JWT in JSON. The future React frontend is not part of this repository. Browser logout revokes the current registered session before clearing cookies. Bearer logout revokes its current session; logout-all revokes all sessions for the authenticated user. Account deactivation revokes sessions atomically with the status change and Audit, and reactivation does not restore them. Requests already authorized may finish; later requests using a revoked JWT are rejected. There is no refresh token.
 
 - [Authentication architecture, configuration and engineering decisions](docs/authentication-architecture.md).
-- [Current HTTP/OpenAPI reference](docs/authentication-users-verification-api.md): 15 documented operations; Swagger uses the same contract and intentionally omits cookies.
+- [Authentication, users and verification reference](docs/authentication-users-verification-api.md). The team Swagger UI includes this module and omits cookies on outgoing requests.
 - [Phase D executed security evidence and limitations](docs/browser-auth-security-evidence.md).
 - [ADR 004: dual transports](docs/adr/004-dual-authentication-transports.md), [ADR 005: cookies/CSRF/Origin](docs/adr/005-browser-cookie-csrf-origin.md), [ADR 006: original session lifecycle, superseded locally](docs/adr/006-browser-session-lifecycle.md); its replacement decision is documented in [Access Session Management](docs/access-session-management.md).
 

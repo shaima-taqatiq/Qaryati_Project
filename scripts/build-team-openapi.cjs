@@ -11,6 +11,13 @@ const sources = [
   ['facilities', 'Facilities'],
   ['geocoding', 'Geocoding'],
   ['landmarks', 'Landmarks'],
+  ['villages', 'Villages'],
+  ['history', 'History'],
+  ['geography', 'Geography'],
+  ['population', 'Population'],
+  ['cultural-elements', 'Cultural Elements'],
+  ['sources', 'Sources'],
+  ['application', 'Application'],
 ];
 const methods = new Set(['get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'trace']);
 
