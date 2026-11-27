@@ -1,0 +1,37 @@
+{
+  "startedAt": "2026-11-27T10:47:02.261Z",
+  "scope": "Real React + NestJS + isolated PostgreSQL + Chrome HTTPS",
+  "checks": [
+    {
+      "name": "Owned cluster verified before CREATE DATABASE",
+      "status": "PASS"
+    },
+    {
+      "name": "Disposable database and cluster identity verified before application startup",
+      "status": "PASS"
+    },
+    {
+      "name": "Actual NestJS build ready after migrations on isolated database only",
+      "status": "PASS"
+    },
+    {
+      "name": "Owned bounded authenticated k6 read/write workload passed",
+      "status": "PASS"
+    }
+  ],
+  "cleanup": {
+    "apiStopped": true,
+    "runnerStopped": true,
+    "postgresStopped": true,
+    "ownedTemporaryDirectoryRemoved": true
+  },
+  "reportDirectory": "C:\\Users\\Zain\\Downloads\\Qaryati_Performance_Reviewed\\Qaryati_Project-main\\.tmp\\validation\\frontend-integration-kJUztD",
+  "performance": {
+    "workload": "100 authenticated reads; 20 create-and-deactivate iterations",
+    "loginPolicy": "5/60 unchanged",
+    "summary": "k6-summary.json",
+    "productionClaim": false
+  },
+  "finishedAt": "2026-11-27T10:47:47.870Z",
+  "status": "PASS"
+}
