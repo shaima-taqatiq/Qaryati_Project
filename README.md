@@ -78,37 +78,74 @@ The existing `scripts/run-postman-regression.cjs` provisions a disposable ADMIN 
 
 **Unresolved setup gap:** a normal installation still needs an approved, private operator provisioning procedure. This documentation does not invent a seed, publish credentials or authorize manual writes to a database. Agree the target database, operator access and credential handling before separately approving that procedure. Application startup can succeed with valid configuration, but an empty user table cannot provide an ADMIN login.
 
-### 4. Start PostgreSQL with Docker
+### 4. Run the Application with Docker Compose
+
+Docker Compose starts both the PostgreSQL database and the NestJS API.
+
+Before starting, create your local environment file from the example only if it does not already exist.
+
+On Windows PowerShell:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+On Linux/macOS:
+
+```bash
+cp -n .env.example .env
+```
+
+If `.env` already exists, do not overwrite it. Update its values in place if needed.
+
+Configure your own local values, especially:
+
+- `DB_PASSWORD`: a secure local database password.
+- `JWT_SECRET`: a secure secret containing at least 32 characters.
+
+Do not commit `.env` or share its credentials.
+
+Build and start the services:
+
+```bash
+docker compose up --build -d
+```
+
+Check the service status:
+
+```bash
+docker compose ps
+```
+
+View API logs:
+
+```bash
+docker compose logs -f api
+```
+
+The API will be available at:
+
+- API: `http://localhost:3000`
+- Swagger documentation: `http://localhost:3000/api/docs`
+- OpenAPI JSON: `http://localhost:3000/api/docs/openapi.json`
+
+PostgreSQL is exposed on port `5433` on the host. The API connects to PostgreSQL internally through the Docker Compose service.
+
+### 5. Stop the Application
+
+Stop the containers without deleting the persistent database volume:
+
+```bash
+docker compose down
+```
+
+To start the existing setup again:
 
 ```bash
 docker compose up -d
 ```
 
-To verify that the database container is running:
-
-```bash
-docker ps
-```
-
-### 5. Run the application
-
-Development mode:
-
-```bash
-npm run start:dev
-```
-
-The API will be available at:
-
-```text
-http://localhost:3000
-```
-
-## Stop the Database
-
-```bash
-docker compose down
-```
+**Note:** PostgreSQL data is stored in a Docker volume and remains available after `docker compose down`. Do not use `docker compose down -v` unless you intentionally want to delete the database volume.
 
 ## Tests
 
