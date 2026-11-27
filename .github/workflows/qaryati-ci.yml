@@ -1,0 +1,85 @@
+name: Qaryati CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/diala-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qaryati-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application-quality:
+    name: TypeScript, builds, Jest and API contracts
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out reviewed source
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+      - name: Install locked backend dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install locked frontend dependencies
+        run: npm ci --prefix frontend --no-audit --no-fund
+      - name: Check backend TypeScript
+        run: node node_modules/typescript/bin/tsc --noEmit --incremental false
+      - name: Build backend
+        run: npm run build
+      - name: Check frontend TypeScript and build
+        run: npm run build --prefix frontend
+      - name: Run complete database-independent Jest suite
+        run: npm test -- --runInBand
+      - name: Check non-overwriting report output
+        run: node --test test/security/report-output.test.cjs
+      - name: Validate compiled API contracts and documentation
+        run: npm run validate:openapi
+      - name: Confirm tracked source was not rewritten
+        run: git diff --exit-code
+
+  postgres-integrity:
+    name: Owned PostgreSQL transaction and security regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out reviewed source
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+      - name: Install locked backend dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build backend
+        run: npm run build
+      - name: Locate installed PostgreSQL tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_bin="$(pg_config --bindir)"
+          for tool in initdb postgres pg_ctl; do
+            test -x "$pg_bin/$tool"
+          done
+          "$pg_bin/postgres" --version
+          printf 'QARYATI_TEST_PG_BIN=%s\n' "$pg_bin" >> "$GITHUB_ENV"
+      - name: Run existing owned-cluster regression
+        run: npm run test:rollback
+      - name: Confirm tracked source was not rewritten
+        run: git diff --exit-code
