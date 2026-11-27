@@ -21,6 +21,9 @@ DELETE FROM source WHERE title LIKE 'k6-p3-source-%';
 -- Audit rows of the benchmark user (e.g. failed logins) reference app_user.
 DELETE FROM audit_log
  WHERE user_id IN (SELECT id FROM app_user WHERE username LIKE 'k6-p3-%');
+-- Every k6 login registers an auth_session row (user_id has no ON DELETE rule).
+DELETE FROM auth_session
+ WHERE user_id IN (SELECT id FROM app_user WHERE username LIKE 'k6-p3-%');
 DELETE FROM app_user WHERE username LIKE 'k6-p3-%';
 
 COMMIT;
