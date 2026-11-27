@@ -1,56 +1,111 @@
 # Qaryati – Palestinian Villages Knowledge Platform
 
-## Integrated authentication and administration workspace
+Qaryati is a REST API (plus an optional web frontend) for structured, sourced information about Palestinian villages: identity and administration, names and name origins, geography, population, history, landmarks, cultural elements, facilities, economic activities and data sources. Content is reviewed through a verification workflow, every change is audited, and access is role-based (ADMIN, EDITOR, VERIFIER, VIEWER).
 
-The approved frontend uses real APIs, secure browser sessions and PostgreSQL-backed roles. Start the existing local installation from the repository root with `npm.cmd run local:preflight:source` then `npm.cmd run local:start`; open `https://localhost:52517/`. Do not reinitialize an existing installation or use the original database for validation.
+> Status (2026-11-27, `main` at `f2aad0d`): backend, Docker, Swagger and team performance work are merged. Open items with owners are listed under [Known open items](#known-open-items) and in [final integration fixes](docs/final-integration-fixes.md).
 
-See [startup and recovery](docs/LOCAL-HANDOVER.md), [current executed evidence](docs/final-integration-evidence.md), [isolated VERIFIER discussion](docs/verification-demonstration.md), [endpoint coverage](frontend/INTEGRATION.md) and [team integration/delivery](docs/final-integration-delivery.md). Earlier test tables remain dated historical snapshots. Public deployment, Docker, team-wide load coverage and shared migration review remain separate integration conditions.
+## Contents
 
-Qaryati is a backend API for managing structured information about Palestinian villages, including village identity, administration, names, geography, population, history, heritage, economy, facilities, and data sources.
+- [Technology stack](#technology-stack)
+- [Project structure](#project-structure)
+- [Quick start with Docker](#quick-start-with-docker)
+- [Run with npm (without the API container)](#run-with-npm-without-the-api-container)
+- [Environment variables](#environment-variables)
+- [First ADMIN account](#first-admin-account)
+- [API and Swagger UI](#api-and-swagger-ui)
+- [Tests](#tests)
+- [Frontend (optional)](#frontend-optional)
+- [Known open items](#known-open-items)
+- [Architecture decision records](#architecture-decision-records)
+- [Documentation index](#documentation-index)
+- [Team workflow](#team-workflow)
 
-## Technology Stack
+## Technology stack
 
-- NestJS
-- TypeScript
-- PostgreSQL
-- TypeORM
-- Docker
+| Area | Technology |
+|---|---|
+| Runtime / framework | Node.js 24, NestJS 12, TypeScript 6 |
+| Persistence | PostgreSQL 16 (Docker), TypeORM 1.1 with explicit migrations (`synchronize: false`) |
+| Security | JWT Bearer (`@nestjs/jwt`) with a PostgreSQL session registry, Argon2id, role guards, login throttling, optional HttpOnly-cookie + CSRF browser flow |
+| Validation | class-validator / class-transformer through a global `ValidationPipe` |
+| API docs | OpenAPI 3.0.3 team contract served by `swagger-ui-express` at `/api/docs` |
+| Tests | Jest 30, node:test, Newman (Postman), k6, oxlint |
+| Packaging | Docker multi-stage image + Docker Compose |
+| Frontend | React 19, Vite 7, Tailwind 4, Playwright (separate package in `frontend/`) |
 
-The existing stack supports the scoped authentication, authorization, users, verification and audit backend through NestJS dependency injection, TypeScript contracts, TypeORM transactions and PostgreSQL integrity constraints. See the [technology choices and trade-offs](docs/authentication-architecture.md#technology-choices-and-trade-offs) for implementation-based reasoning, alternatives and limitations; this explanation does not claim a team-wide framework comparison or measured performance advantage.
+Why this stack: [technology choices and trade-offs](docs/authentication-architecture.md#technology-choices-and-trade-offs). Architecture overview with diagrams: [docs/architecture.md](docs/architecture.md).
 
-## Project Setup
+## Project structure
 
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/shaima-taqatiq/Qaryati_Project.git
-cd Qaryati_Project
+```text
+src/
+  main.ts                 bootstrap: global filter, ValidationPipe, Swagger, listen
+  app.module.ts           TypeORM root, migrations list, feature modules
+  auth/  users/  audit/  verification/        security, accounts, audit, review
+  village/  source/  population/  geography/  history/
+  landmark/  cultural-element/  facility/  economic-activity/  geocoding/
+  common/                 guards, decorators, errors, filter, logging, request id
+  database/migrations/    TypeORM migrations (+ sql/V1..V6)
+  documentation/          Swagger UI mount, shell and theme
+test/                     legacy e2e, P3 PostgreSQL integration, security and live tests
+tests/performance/        k6 scripts, seed/cleanup SQL, results
+scripts/                  OpenAPI builder/validator, isolated runners, local runtime
+postman/                  Postman collections and environments (placeholders only)
+docs/                     architecture, ERD, API reference, OpenAPI, ADRs, evidence
+frontend/                 optional React frontend
+Dockerfile, docker-compose.yml
 ```
 
-### 2. Install dependencies
+Each feature module has controllers, services, DTOs, entities and mappers. Some also have policies and facades. See [layers and dependency direction](docs/architecture.md#3-layers-and-dependency-direction).
 
-```bash
-npm install
-```
+## Quick start with Docker
 
-### 3. Configure environment variables
+Requirements: Docker Desktop (or Docker Engine) with Compose v2.
 
-Create a `.env` file in the project root based on `.env.example`:
+1. Create `.env` from the example, but only if it does not exist yet:
 
-```env
-DB_HOST=127.0.0.1
-DB_PORT=5433
-DB_USERNAME=qaryati
-DB_PASSWORD=qaryati
-DB_DATABASE=qaryati
-JWT_SECRET=REPLACE_LOCALLY
-```
+   ```powershell
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }   # Windows PowerShell
+   ```
 
-The database values above are local-development examples. Verify the target database before starting the backend: AppModule runs migrations at startup. `.env.example` deliberately contains a short, nonfunctional JWT placeholder; startup rejects it. Keep real configuration in the ignored, private `.env` file.
+   ```bash
+   cp -n .env.example .env                                     # Linux/macOS
+   ```
 
-### Local JWT secret generation
+2. Edit `.env`. Set `DB_PASSWORD` to a private local password and generate `JWT_SECRET` ([below](#generate-jwt_secret)). Never commit or share `.env`.
 
-From the repository root, create `.env` from `.env.example` only if `.env` does not already exist. Preserve existing private configuration. For a new configuration, the PowerShell command below replaces exactly one unchanged placeholder with 48 cryptographically random bytes encoded as hex (96 characters). It does not print the key, contact a database, or place the key in shell history. It refuses to replace an existing key or a configuration with duplicate JWT_SECRET entries.
+3. Build and start PostgreSQL and the API:
+
+   ```bash
+   docker compose up --build -d
+   docker compose ps          # postgres "healthy", api "running"
+   docker compose logs -f api # wait for "Nest application successfully started"
+   ```
+
+   On startup the API applies all 8 migrations to the empty database.
+
+4. Open:
+   - API: `http://localhost:3000/api/v1/...`
+   - Swagger UI: `http://localhost:3000/api/docs`
+   - OpenAPI JSON: `http://localhost:3000/api/docs/openapi.json`
+   - PostgreSQL from the host: `127.0.0.1:5433` (inside Compose the API uses `postgres:5432`)
+
+5. Stop with `docker compose down`. Data stays in the `qaryati_postgres_data` volume. `docker compose down -v` deletes the database volume permanently. Use it only when you really want an empty database.
+
+A fresh database has no users. Read [First ADMIN account](#first-admin-account) before you try to log in.
+
+### Upgrading from the earlier Compose setup
+
+The earlier Compose file created a container named `qaryati-postgres` whose data lives in an anonymous volume. **That data is not migrated.** The current setup starts with a new, empty named volume (`<project>_qaryati_postgres_data`).
+
+The old container carries this project's Compose labels (project name = folder name, service `postgres`). Running `docker compose up` from the same folder therefore replaces that container with the new service definition. Running `docker compose down -v` also deletes its anonymous volume. To keep the old database untouched, either:
+
+- start the new stack under another project name, for example `docker compose -p qaryati_v2 up --build -d` (and use the same `-p` for `ps`, `logs`, `exec` and `down`), and keep the old container stopped because both use host port 5433; or
+- back the old database up first (`pg_dump` from the old container).
+
+### Generate JWT_SECRET
+
+Run once from the repository root after creating `.env`. It replaces the unchanged `REPLACE_LOCALLY` placeholder with 48 random bytes (96 hex characters). It does not print the key and refuses to touch an existing key. Startup rejects secrets shorter than 32 characters.
 
 ```powershell
 @'
@@ -68,242 +123,255 @@ fs.writeFileSync(file, text.replace(placeholder, () =>
 '@ | node
 ```
 
-Do not print, export, screenshot or commit the resulting key. Protect `.env` with local account permissions; Git ignore rules are not encryption. This is a new-configuration step, not an automatic rotation procedure: replacing an existing signing key invalidates tokens signed with it. Browser authentication stays disabled by default; its separate configuration requirements are documented in the [authentication architecture](docs/authentication-architecture.md#configuration-and-transport-boundary).
+On Linux/macOS, pipe the same script into `node` with a quoted heredoc (`node <<'EOF' ... EOF`). Replacing an existing key invalidates every token signed with it.
 
-### First ADMIN provisioning: supported scope and remaining gap
+## Run with npm (without the API container)
 
-The normal migrations create the user table and seed governorates; they do **not** create an ADMIN. `POST /api/v1/users` already requires an authenticated, enabled ADMIN, so it cannot bootstrap the first administrator. There is no normal-environment bootstrap command or public bootstrap endpoint in this repository.
-
-The existing `scripts/run-postman-regression.cjs` provisions a disposable ADMIN only inside its own independently verified temporary PostgreSQL cluster. It uses runtime-only credentials (a generated password in CLI mode, or a hidden prompt in `--serve` mode), hashes the password with Argon2id and uses a parameterized insert. Its `--allow-test-writes` opt-in is mandatory. The CLI regression workflow cleans up that account with the owned cluster; the `--serve` mode is for the documented temporary Postman workflow. This test fixture mechanism is not an approved way to initialize an existing or shared database. See [isolated test setup](docs/postman-test-safety.md).
-
-**Unresolved setup gap:** a normal installation still needs an approved, private operator provisioning procedure. This documentation does not invent a seed, publish credentials or authorize manual writes to a database. Agree the target database, operator access and credential handling before separately approving that procedure. Application startup can succeed with valid configuration, but an empty user table cannot provide an ADMIN login.
-
-### 4. Run the Application with Docker Compose
-
-Docker Compose starts both the PostgreSQL database and the NestJS API.
-
-Before starting, create your local environment file from the example only if it does not already exist.
-
-On Windows PowerShell:
-
-```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-```
-
-On Linux/macOS:
+Requirements: Node.js 24 and a reachable PostgreSQL. The simplest option is the Compose database: `docker compose up -d postgres`.
 
 ```bash
-cp -n .env.example .env
+npm ci
+npm run start:dev          # watch mode, http://localhost:3000
+npm run build && npm run start:prod
 ```
 
-If `.env` already exists, do not overwrite it. Update its values in place if needed.
+With `DB_HOST=127.0.0.1` and `DB_PORT=5433` in `.env`, the API uses the Compose database. **The API runs migrations on whatever database `.env` points to**, so check the target first (`DB_RUN_MIGRATIONS=false` disables this). A production build needs `docs/qaryati.openapi.json` next to `dist/`. Startup fails clearly without it.
 
-Configure your own local values, especially:
+Integrated local installation (HTTPS frontend + backend + owned PostgreSQL cluster): `npm run local:preflight:source`, then `npm run local:start`, then open `https://localhost:52517/`. See [local runtime](docs/local-runtime.md) and [local handover](docs/LOCAL-HANDOVER.md). Do not reinitialize an existing installation.
 
-- `DB_PASSWORD`: a secure local database password.
-- `JWT_SECRET`: a secure secret containing at least 32 characters.
+On Windows PowerShell, use `npm.cmd` if script execution blocks `npm`.
 
-Do not commit `.env` or share its credentials.
+## Environment variables
 
-Build and start the services:
+| Variable | Required | Default / notes |
+|---|---|---|
+| `DB_PASSWORD` | yes | Compose refuses to start without it. |
+| `JWT_SECRET` | yes | At least 32 characters; see [Generate JWT_SECRET](#generate-jwt_secret). |
+| `DB_USERNAME`, `DB_DATABASE` | no | `qaryati` / `qaryati` |
+| `DB_HOST`, `DB_PORT` | no | `127.0.0.1` / `5433` for npm. Compose overrides them inside the API container (`postgres` / `5432`). `DB_PORT` is also the host port of the Compose database. |
+| `PORT` | no | `3000` (fixed to 3000 in Compose) |
+| `DB_RUN_MIGRATIONS` | no | `true`; `false` skips startup migrations |
+| `LOGIN_RATE_LIMIT`, `LOGIN_RATE_LIMIT_WINDOW_MS` | no | `5` requests per `60000` ms per client IP per process |
+| `NOMINATIM_SEARCH_URL`, `NOMINATIM_USER_AGENT`, `NOMINATIM_LANGUAGE`, `NOMINATIM_ALLOW_PUBLIC`, `GEOCODING_*` | no | Geocoding is disabled while `NOMINATIM_SEARCH_URL` is empty. See `.env.example`. |
+| `BROWSER_AUTH_ENABLED` and `BROWSER_AUTH_*` | no | Browser cookie authentication, `false` by default. See [configuration and transport boundary](docs/authentication-architecture.md#configuration-and-transport-boundary). |
+| `APP_HOST` | no | Optional bind address, loopback only |
+| `QARYATI_TEST_PG_BIN`, `QARYATI_TEST_K6`, `TEST_DB_NAME` | tests only | PostgreSQL bin directory and k6 path for isolated runners; integration test database name (default `qaryati_test`) |
+
+`.env.example` lists every variable that Docker needs. `.env` is git-ignored and Docker-ignored.
+
+## First ADMIN account
+
+**Known gap (open item F5): there is no documented, team-approved way to create the first ADMIN in a Docker (or any normal) installation.**
+
+- Migrations create the tables and seed governorates, but no users.
+- `POST /api/v1/users` requires an authenticated ADMIN, so it cannot create the first one.
+- `npm run local:bootstrap-admin -- --approve-first-admin` exists, but it works only on the [local runtime](docs/local-runtime.md#first-real-admin--separate-approval-required)'s own PostgreSQL cluster (interactive, confirmation `CREATE FIRST ADMIN`). It does not target the Docker database.
+- The isolated test runners (Postman, k6, rollback) create disposable ADMINs only inside their own temporary clusters.
+
+Until the owners agree on a procedure (see [F5](docs/final-integration-fixes.md#f5-first-admin-in-docker)), creating the first ADMIN is a manual operator step. Never publish the credentials. After that, create every other account through `POST /api/v1/users` as ADMIN.
+
+## API and Swagger UI
+
+- Base path `/api/v1/...`; `GET /` is the protected application root.
+- Every route requires `Authorization: Bearer <access_token>` except `POST /api/v1/auth/login` and the optional browser-login routes.
+- Tokens live 900 s, there is no refresh token, and logout revokes the registered session ([access sessions](docs/access-session-management.md)).
+- Login is limited to **5 requests per 60 s per client IP per backend process** and returns `429` with `Retry-After` beyond that.
+- Errors use one envelope: `statusCode`, `code`, `message`, `requestId`, `timestamp`, `path`, `fieldErrors` ([error model](docs/error-model.md)).
+
+**Swagger UI** at `http://localhost:3000/api/docs` serves the checked-in team contract [`docs/qaryati.openapi.json`](docs/qaryati.openapi.json): 84 operations in 20 tags, generated from 12 module specifications. The documentation itself is public and read-only, and every operation keeps its own authentication.
+
+Try JWT authentication:
+
+1. Expand `POST /api/v1/auth/login`, select **Try it out**, enter your own local test account and select **Execute**.
+2. Copy only `access_token`, select **Authorize** and paste it into `bearerAuth` without the `Bearer ` prefix.
+3. `GET /api/v1/users` as an enabled ADMIN returns 200. Without a token it returns 401; a non-ADMIN gets 403. Role requirements appear per operation (`x-required-roles`).
+4. Select **Remove authorization** when finished. Authorization is not persisted across page refreshes.
+
+**Try it out sends real requests.** Use reads against shared data. Write demonstrations need a disposable database and accounts. Live demo script: [swagger-discussion-demo](docs/swagger-discussion-demo.md).
+
+After editing a module specification, regenerate and verify the contract:
 
 ```bash
-docker compose up --build -d
+node scripts/build-team-openapi.cjs            # rewrites docs/qaryati.openapi.json
+node scripts/build-team-openapi.cjs --check    # fails if the contract is stale
+node scripts/check-team-openapi-coverage.cjs   # contract vs registered controllers
+node --test scripts/team-openapi.test.cjs
 ```
-
-Check the service status:
-
-```bash
-docker compose ps
-```
-
-View API logs:
-
-```bash
-docker compose logs -f api
-```
-
-The API will be available at:
-
-- API: `http://localhost:3000`
-- Swagger documentation: `http://localhost:3000/api/docs`
-- OpenAPI JSON: `http://localhost:3000/api/docs/openapi.json`
-
-PostgreSQL is exposed on port `5433` on the host. The API connects to PostgreSQL internally through the Docker Compose service.
-
-### 5. Stop the Application
-
-Stop the containers without deleting the persistent database volume:
-
-```bash
-docker compose down
-```
-
-To start the existing setup again:
-
-```bash
-docker compose up -d
-```
-
-**Note:** PostgreSQL data is stored in a Docker volume and remains available after `docker compose down`. Do not use `docker compose down -v` unless you intentionally want to delete the database volume.
 
 ## Tests
 
-See [Backend testing prerequisites and reproducibility](docs/testing-reproducibility.md) for the portable OpenAPI tool, optional Chrome/HTTPS runner, safe preflight commands and isolated-resource requirements. The tooling packaging phase does not rerun or replace historical evidence.
+| What | Command | Needs |
+|---|---|---|
+| Type check | `npx tsc --noEmit -p tsconfig.json` | nothing |
+| Unit / HTTP guard tests (Jest) | `npm test -- --runInBand` | nothing (no database) |
+| Coverage | `npm run test:cov` | nothing |
+| Lint | `npm run lint` | nothing. Currently fails on teammates' test scripts, see [F1](docs/final-integration-fixes.md#f1-lint-errors-in-test-scripts) |
+| OpenAPI | the four commands above, plus `npm run build && npm run validate:openapi` | nothing |
+| Local-runtime safety | `npm run test:local-safety` | nothing |
+| P3 PostgreSQL integration | see below | local `qaryati_test` database |
+| PostgreSQL rollback / atomicity | `npm run test:rollback` | PostgreSQL server binaries (`QARYATI_TEST_PG_BIN`); creates its own temporary cluster |
+| Legacy e2e | `npm run test:e2e -- --runInBand` | **only** against a disposable `*_test` database (it runs migrations). Currently failing, see [F3](docs/final-integration-fixes.md#f3-legacy-e2e-suite) |
+| k6 read smoke | [performance-p3.md](docs/performance-p3.md#procedure-current-docker-setup) steps 1–6 with `PROFILE=smoke` | Docker (`grafana/k6:2.2.0`), seeded `qaryati_test` |
+| k6 team write | `node frontend/scripts/run-team-write-isolated.cjs --allow-test-writes --k6` | native k6 (`QARYATI_TEST_K6`), PostgreSQL binaries; own temporary cluster |
 
-Run unit tests:
+**P3 integration suites.** Create the test database once (with Compose: `docker compose exec postgres psql -U qaryati -d postgres -c "CREATE DATABASE qaryati_test"`). The helper connects with the `DB_*` values from `.env`, accepts only a local host and a name ending in `_test`, and never uses `DB_DATABASE`. Run the suites one at a time, with the schema suite last:
 
 ```bash
-npm run test
+node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-geography.json  --runInBand --runTestsByPath test/geography/geography.int-spec.ts
+node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-history.json    --runInBand --runTestsByPath test/history/history.int-spec.ts
+node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-population.json --runInBand --runTestsByPath test/population/population-workflow.int-spec.ts
+node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-population.json --runInBand --runTestsByPath test/population/population-schema.int-spec.ts
 ```
 
-**Legacy end-to-end command: not approved for execution until database isolation is established.** The existing `test:e2e` script includes tests that import AppModule and may load local database configuration and run startup migrations. Its historical setup flag is not an isolation check. Some expectations also predate the current JWT guards. Do not run it against the shared database or assume it is part of the database-free Jest suite. AppModule, migrations and the legacy tests are unchanged; isolation and updated expectations require a coordinated review.
+Details and isolation rules: [P3 test evidence](docs/test-evidence-p3.md). k6 fixtures are removed with `tests/performance/p3-cleanup.sql` (only on `qaryati_test`).
 
-For authentication, user-management, verification and audit database regression, use only the separately documented `test:rollback` or Postman provisioning harness after explicit approval for disposable test writes. These runners verify their own temporary database identity and never fall back to the shared database. No database tests were executed during this documentation update.
+**Approval-gated suites** (they create disposable accounts and write data in their own temporary clusters): `npm run test:postman -- --allow-test-writes`, `npm run test:chrome:opt-in -- --allow-test-writes`, `npm run benchmark:auth:opt-in -- --allow-test-writes` and `npm run test:local-runtime:opt-in`. They were not re-run in the final integration; the evidence was committed by their owner, see the [validation index](docs/backend-validation-index.md) and [testing reproducibility](docs/testing-reproducibility.md). Each has a `--preflight-only` mode.
 
-Run test coverage:
+Latest results of the final integration run: [final integration fixes](docs/final-integration-fixes.md#final-verification-run).
 
-```bash
-npm run test:cov
-```
+## Frontend (optional)
 
-## Project Structure
+`frontend/` is a separate npm package: `cd frontend && npm ci && npm run dev` serves it on `http://127.0.0.1:5173`. Against the real backend it is used through the integrated local installation above, which serves `frontend/dist` over HTTPS with browser cookie authentication. See [frontend README](frontend/README.md) and [integration coverage](frontend/INTEGRATION.md).
 
-The backend follows a modular NestJS architecture. Each major domain is organized into its own module with controllers, services, DTOs, and database entities where appropriate.
+## Known open items
 
-## Database Documentation
+| ID | Item | Owner |
+|---|---|---|
+| F1 | `npm run lint` fails: 53 `no-floating-promises` errors in `test/**/*.cjs` node:test scripts | Diala (9 files in `test/security/`), Ahmad (`test/live/landmark-*.cjs`) |
+| F3 | Legacy e2e: 10/10 suites fail (guard dependencies missing in test modules, `auth_session` FK in cleanup, `GET /` expects 200) | Ahmad (6 module suites), Shaima (3 village suites + `app.e2e-spec.ts`) |
+| F5 | No approved first-ADMIN procedure for Docker / normal installations | Shaima (Docker) with Diala (bootstrap code) |
 
-- [Entity Relationship Diagram (ERD)](docs/erd.md) — documents the approved database entities, attributes, and relationships.
+The other findings and their status are in [final integration fixes](docs/final-integration-fixes.md).
 
-## API Versioning
+## Architecture decision records
 
-REST endpoints use the following versioning convention:
+| ADR | Decision | Status |
+|---|---|---|
+| [001](docs/adr/001-database-migrations.md) | Schema managed by explicit migrations | Accepted |
+| [002](docs/adr/002-layered-architecture.md) | Layered backend architecture | Accepted |
+| [003](docs/adr/003-optimistic-concurrency.md) | Optimistic concurrency with `version` | Accepted |
+| [004](docs/adr/004-raw-sql-historical-timeline.md) | Raw SQL for the historical event timeline | Accepted |
+| [005](docs/adr/005-population-concurrency-and-consistency.md) | Population concurrency and consistency | Accepted |
+| [006](docs/adr/006-defer-historical-timeline-index.md) | Defer the historical timeline index | Superseded by 008 |
+| [007](docs/adr/007-history-review-workflow.md) | History review workflow | Accepted |
+| [008](docs/adr/008-historical-timeline-index.md) | Add the historical timeline index | Accepted, supersedes 006 |
+| [009](docs/adr/009-dual-authentication-transports.md) | Dual Bearer JWT and browser cookie authentication (formerly 004) | Accepted |
+| [010](docs/adr/010-browser-cookie-csrf-origin.md) | Browser cookie, CSRF and Origin protection (formerly 005) | Accepted |
+| [011](docs/adr/011-browser-session-lifecycle.md) | Browser session lifetime and deferred revocation (formerly 006) | Superseded by the [access session registry](docs/access-session-management.md) |
 
-```text
-/api/v1/...
-```
+Proposed but not written (need their owners): stack choice NestJS + TypeORM + PostgreSQL, JWT Bearer with the access-session registry (would supersede 011), Docker Compose packaging. See [final integration fixes](docs/final-integration-fixes.md#adr-numbering).
 
-## Landmark API documentation
+## Documentation index
 
-- [Landmark API reference](docs/landmarks-api.md)
-- [Landmark OpenAPI 3.0.3 specification](docs/landmarks.openapi.json)
+**Start here:** [architecture](docs/architecture.md) · [ERD](docs/erd.md) · [API reference](docs/api-reference.md) · [team OpenAPI contract](docs/qaryati.openapi.json) · [final integration fixes](docs/final-integration-fixes.md)
 
-## Authentication, Users and Verification API documentation
+### Architecture and design
 
-- [Authentication, Users and Verification API reference](docs/authentication-users-verification-api.md): implemented endpoints, roles, request/response schemas, examples, errors and limitations.
-- [OpenAPI 3.0.3 specification](docs/authentication-users-verification.openapi.json): load in Swagger UI or import into a compatible documentation tool. No documentation server or external publication is required by this change.
-- [Diala's implementation and security overview](docs/authentication-authorization-verification.md).
-- [Dated scoped backend validation index](docs/backend-validation-index.md): results, evidence boundaries and local-report availability.
-- [Postman isolated-environment configuration and cleanup](docs/postman-test-safety.md).
-- [Sanitized isolated API test evidence](docs/postman-isolated-remediation-results.json).
+| Document | Content |
+|---|---|
+| [architecture.md](docs/architecture.md) | Runtime, module and layer diagrams; cross-cutting concerns; containers |
+| [decisions.md](docs/decisions.md) | Numbered project decisions (error model, slugs, verification, passwords...) |
+| [adr/](docs/adr/) | Architecture decision records 001–011 ([index](#architecture-decision-records)) |
+| [authentication-architecture.md](docs/authentication-architecture.md) | Auth design, configuration, technology trade-offs |
+| [error-model.md](docs/error-model.md) | Error response fields and codes |
+| [security-threat-model.md](docs/security-threat-model.md) | Threat model and risk assessment |
+| [future-refactoring.md](docs/future-refactoring.md) | Proposed future improvements (item 1 predates JWT auth) |
 
-Examples contain placeholders only. Never share .env, real credentials, live JWTs, or a populated Postman environment. Validation results and team-integration limits are dated in the API reference.
+### Database
 
-## Interactive Swagger UI
+| Document | Content |
+|---|---|
+| [erd.md](docs/erd.md) | Entities, attributes, relationships, migration notes |
+| [auth-database-profiling.md](docs/auth-database-profiling.md) | Auth/users/audit query profiling and migration validation |
+| [audit-request-id-index-experiment.md](docs/audit-request-id-index-experiment.md) | Audit request-id index before/after |
+| [verification-data-integrity.md](docs/verification-data-integrity.md) | Verification integrity and concurrency |
 
-Run the backend with your existing private local configuration:
+### API reference
 
-```powershell
-npm.cmd install
-npm.cmd run start:dev
-```
+| Document | Content |
+|---|---|
+| [api-reference.md](docs/api-reference.md) | Villages, lookups, names, sources, population, geography, history |
+| [landmarks-api.md](docs/landmarks-api.md) | Landmarks |
+| [authentication-users-verification-api.md](docs/authentication-users-verification-api.md) | Auth, users, verification, audit HTTP contract |
+| [audit-log-viewer.md](docs/audit-log-viewer.md) | `GET /api/v1/audit-logs` |
+| [users-pagination.md](docs/users-pagination.md) | Paginated user management |
+| [access-session-management.md](docs/access-session-management.md) | Session registry, logout, revocation |
+| [swagger-discussion-demo.md](docs/swagger-discussion-demo.md) | Swagger presentation script |
 
-Open [Swagger UI](http://localhost:3000/api/docs) (use your configured PORT if different). The downloadable contract is at [OpenAPI JSON](http://localhost:3000/api/docs/openapi.json). All UI assets are served locally. Documentation is public and read-only; actual API operations keep their existing authentication and authorization.
+### OpenAPI specifications
 
-The UI serves the checked-in [team contract](docs/qaryati.openapi.json). The 12 module specifications share the same backend origin. Paths include their complete prefixes, including the unprefixed root, governorate and local-authority routes.
+[qaryati.openapi.json](docs/qaryati.openapi.json) is the generated team contract served by Swagger. Its module sources are [application](docs/application.openapi.json), [authentication-users-verification](docs/authentication-users-verification.openapi.json), [villages](docs/villages.openapi.json), [sources](docs/sources.openapi.json), [population](docs/population.openapi.json), [geography](docs/geography.openapi.json), [history](docs/history.openapi.json), [landmarks](docs/landmarks.openapi.json), [cultural-elements](docs/cultural-elements.openapi.json), [facilities](docs/facilities.openapi.json), [economic-activities](docs/economic-activities.openapi.json) and [geocoding](docs/geocoding.openapi.json).
 
-### Generate and verify the team contract
+### Security
 
-Edit the relevant module specification, then run these commands from the repository root:
+| Document | Content |
+|---|---|
+| [authentication-authorization-verification.md](docs/authentication-authorization-verification.md) | Auth, RBAC, users, verification and audit overview |
+| [backend-security-validation.md](docs/backend-security-validation.md) | How to run the security validation safely |
+| [advanced-auth-security-validation.md](docs/advanced-auth-security-validation.md) | Concurrency and advanced auth coverage |
+| [browser-auth-security-evidence.md](docs/browser-auth-security-evidence.md) | Browser auth evidence (historical Phase D/E) |
+| [final-security-validation.md](docs/final-security-validation.md) | Final auth/users/verification/audit validation |
+| [jwt-temporal-validation.md](docs/jwt-temporal-validation.md) | Token time-claim validation |
+| [login-timing-mitigation.md](docs/login-timing-mitigation.md) | Login credential-work timing mitigation |
+| [operational-logging.md](docs/operational-logging.md) | Structured operational logging (F19) |
 
-```shell
-node scripts/build-team-openapi.cjs
-node scripts/build-team-openapi.cjs --check
-node scripts/check-team-openapi-coverage.cjs
-node --test scripts/team-openapi.test.cjs
-npm test -- --runInBand --runTestsByPath src/documentation/swagger-ui.spec.ts
-```
+### Testing and evidence
 
-The builder checks component compatibility, operation IDs and local references. The coverage checker compares method/path pairs to registered NestJS controllers and exits unsuccessfully for missing or extra operations. Both checks run without a database. See the [API reference](docs/api-reference.md) for the verified counts and known limitations.
+| Document | Content |
+|---|---|
+| [testing-reproducibility.md](docs/testing-reproducibility.md) | Prerequisites, preflight modes, report locations |
+| [backend-validation-index.md](docs/backend-validation-index.md) | Dated index of backend validation runs |
+| [test-evidence-p3.md](docs/test-evidence-p3.md) | Population, geography, history test evidence (2026-11-01) |
+| [final-integration-evidence.md](docs/final-integration-evidence.md) · [final-integration-results.json](docs/final-integration-results.json) | Integrated validation, 2026-11-23 |
+| [verification-demonstration.md](docs/verification-demonstration.md) | Verification acceptance and isolated demo |
+| [postman-test-safety.md](docs/postman-test-safety.md) | Isolated Postman regression and safety |
+| [postman-api-testing.md](docs/postman-api-testing.md) | Postman testing guide (Arabic) |
+| Postman results | [execution](docs/postman-execution-results.json), [isolated remediation](docs/postman-isolated-remediation-results.json), [landmark](docs/landmark-postman-results.json), [cultural element](docs/cultural-element-postman-results.json), [economic activity](docs/economic-activity-postman-results.json), [facility](docs/facility-postman-results.json), [source](docs/source-postman-results.json), [external API](docs/external-api-postman-results.json), [desktop screenshot](docs/images/diala-postman-desktop-2026-10-30.png) |
+| [final-integration-fixes.md](docs/final-integration-fixes.md) | Final integration findings, fixes and verification (2026-11-27) |
 
-### Architecture and security
+### Performance
 
-Swagger is presentation middleware mounted at the absolute `/api/docs` path. Both the UI and JSON download use the single checked-in OpenAPI contract; no controller decorators generate a competing document. A relative server origin preserves the current backend port and existing `/api/v1` paths. Palestinian-inspired branding is isolated in `src/documentation/swagger-theme.css`, copied to the build by Nest assets; method and response colors remain native. A small server-rendered semantic shell adds navigation derived from the same contract tags; the native Swagger mount and hash routing remain intact. The pinned HTML template mount is checked at startup, and integration tests cover the navigation and single mount. No client-side DOM rewriting or additional UI framework is used. All fonts use the local system stack and all Swagger assets are local. A low-opacity, locally embedded SVG fishnet-and-knot motif decorates the sidebar without scripts, remote images or animation. Role restrictions appear in operation descriptions or role extensions. NestJS guards enforce access at runtime. Error descriptions and synthetic examples are specific to the statuses applicable to each route.
+| Document | Content |
+|---|---|
+| [team-performance-report.md](docs/team-performance-report.md) | Team read/write k6 validation (2026-11-27) |
+| [performance-p3.md](docs/performance-p3.md) | P3 read benchmark, timeline index before/after, reproduction steps |
+| [performance-baseline.md](docs/performance-baseline.md) | Villages list baseline (k6) |
+| [authentication-performance.md](docs/authentication-performance.md) | Auth and access-session performance |
+| [individual-performance-validation.md](docs/individual-performance-validation.md) | Auth and audit performance provenance |
+| [k6-authenticated-validation.md](docs/k6-authenticated-validation.md) · [json](docs/k6-authenticated-validation.json) | Authenticated users k6 run |
+| [tests/performance/results/](tests/performance/results/) | Raw k6 summaries |
 
-Documentation is intentionally public; it does not bypass authentication on API controllers. JWTs remain in the page session, are not preconfigured and are cleared on refresh. The remote specification validator is disabled. Write requests still require an isolated disposable backend; Swagger does not provide Postman write guards. Deployment packaging must include the contract and built CSS.
+### Local runtime, handover and delivery
 
-For a short live presentation, follow the [safe discussion demonstration](docs/swagger-discussion-demo.md): Login → JWT Authorize → Authorized Request → Unauthorized/Forbidden Request → Verification.
+| Document | Content |
+|---|---|
+| [LOCAL-HANDOVER.md](docs/LOCAL-HANDOVER.md) | Start, stop and recovery of the integrated local installation |
+| [local-runtime.md](docs/local-runtime.md) | Persistent local runtime, first ADMIN on the owned cluster |
+| [final-integration-delivery.md](docs/final-integration-delivery.md) | Integrated contribution delivery |
+| [backend-delivery-manifest.md](docs/backend-delivery-manifest.md) | Backend delivery manifest |
+| [delivery/](docs/delivery/) | [File inventory](docs/delivery/current-file-inventory.md), traceability updates (JSON) and the traceability workbook (xlsx) |
 
-Verified locally on 2026-11-19: build and 161 Jest tests across 19 suites passed. The final CSS rebuild passed all seven documentation integration tests. Desktop, tablet and mobile browser checks covered the layout, long paths, code/schema display, Authorize and visible keyboard focus, with no horizontal page overflow in the checked states. Browser login/Authorize produced an authenticated 200 and an unauthenticated 401. An independent temporary PostgreSQL run passed the unchanged Postman collection (76 requests, 248 assertions) and validated 66 actual responses across all eight documented operations against OpenAPI. This is not a full accessibility audit, deployment certification, or forced-500/rollback test.
+### Team items and contributions
 
-### Try JWT authentication
+| Document | Content |
+|---|---|
+| [team-items-p3.md](docs/team-items-p3.md) | Issues found during P3 in shared or other members' code |
+| [diala-backend-contribution.md](docs/diala-backend-contribution.md) | Backend, authentication and security contribution |
+| [diala-source-comment-inventory.md](docs/diala-source-comment-inventory.md) | Source comment review inventory |
 
-1. Expand `POST /api/v1/auth/login`, select **Try it out**, replace the example placeholders with your locally provisioned test account, and select **Execute**.
-2. Copy only `access_token` from a successful response. Select **Authorize**, paste the token into `bearerAuth` without the `Bearer ` prefix, then authorize and close the dialog.
-3. Try `GET /api/v1/users` with an enabled ADMIN account: expect 200. Without authorization expect 401; an authenticated non-ADMIN receives 403. Role requirements are described per operation and shown through `x-required-roles`.
-4. Use **Remove authorization** in the authorization dialog when finished. Authorization is not persisted across refreshes. Do not share tokens, screenshots containing credentials, response exports, or populated environments.
+### Frontend
 
-**Try it out sends real API requests.** Swagger does not execute Postman's safety scripts. Use reads for shared-database demonstrations. Any write demonstration must target an independently provisioned disposable database/backend with disposable accounts; a different port alone is not proof of isolation.
+[frontend/README.md](frontend/README.md) · [frontend/INTEGRATION.md](frontend/INTEGRATION.md) · [frontend/VALIDATION.md](frontend/VALIDATION.md)
 
-For a production build, run `npm.cmd run build` and `npm.cmd run start:prod` from the repository root. Deployment packages must retain `docs/qaryati.openapi.json` alongside `dist` and production dependencies; startup fails clearly if it is missing or invalid. Public documentation exposure in a deployed environment should be agreed with the team. The Swagger integration itself adds no API behavior; the subsequent backend security work adds login-only throttling, documented below.
+## Team workflow
 
-## Team Development Workflow
+1. Work on your own branch.
+2. Commit, push and open a pull request to `main`.
+3. Another team member reviews it.
+4. Merge after approval.
 
-Each team member works on their own Git branch.
-
-1. Create or switch to your branch.
-2. Implement your changes.
-3. Commit the changes.
-4. Push the branch to GitHub.
-5. Open a Pull Request to `main`.
-6. Another team member reviews the Pull Request.
-7. The Pull Request is merged into `main`.
+Never commit `.env`, real credentials, live JWTs or populated Postman environments.
 
 ## License
 
-This project is developed as a university software engineering project.
-
-### Contract scope and presentation
-
-Implemented Authentication, Users, Verification and ADMIN-only read-only Audit endpoints. Examples are synthetic documentation placeholders and are not database fixtures or usable credentials. This contract describes the local remediation working tree; it does not claim a merged or deployed release.
-
-The full contract name is retained as compact specification metadata below the portal title. The short overview introduces the API; detailed scope and validation limitations belong in this README and the API reference.
-
-## Backend security checks
-
-See the [scoped backend validation evidence index](docs/backend-validation-index.md) for the latest completed runs dated 2026-11-21: the Audit Request ID index regression (836 Jest tests, 175 isolated PostgreSQL tests and build) and the earlier access-session API/Chrome/HTTPS validation are separate executions. Newman and Chrome were not rerun after the latest index migration. The index distinguishes complete Jest, isolated PostgreSQL, Newman, Chrome/cache, F19 and OpenAPI results, and labels ignored local-only report links. Earlier reports below retain their historical results. This documentation correction does not claim any new test execution or team integration/deployment approval.
-
-Run `npm.cmd test -- --runInBand` for the default database-free suite, including actual JWT/RBAC Guards over HTTP and login throttling. Run `npm.cmd run test:rollback` separately for real PostgreSQL atomicity tests; its runner creates and verifies a new loopback-only cluster, never uses the shared database, and removes only its owned temporary files afterward. PostgreSQL tools must already be installed; see the [security validation guide](docs/backend-security-validation.md).
-
-Bearer and browser login share **5 requests per 60000 ms per client IP per backend process**, returning **429 TOO_MANY_REQUESTS** with **Retry-After** when blocked. Configure LOGIN_RATE_LIMIT and LOGIN_RATE_LIMIT_WINDOW_MS privately; invalid values fail startup. JWT-protected reads are unaffected by login quota exhaustion. The limiter uses process-local memory, so trusted-proxy and multi-replica policies remain team deployment decisions.
-
-An earlier security-phase snapshot passed **218 tests across 21 suites** and **8 PostgreSQL tests** (historical, not current totals). The verified TASK 6 Phase D results are **464 Jest tests, 50 PostgreSQL tests, 109 Newman requests / 702 assertions, 117 additional audit checks and 61 real Chrome/HTTPS checks**, with production build passing. See [historical Phase D/E evidence](docs/browser-auth-security-evidence.md). Guard tests use production wiring and real cryptographic JWT checks with mocked persistence; the rollback tests use real PostgreSQL, TypeORM and AuditService. Earlier live-probe results and their limitations remain in historical sanitized security evidence (historical local evidence; not distributed in this branch); use the validation index for the later dated runs and the safety guide for current isolated execution instructions. No passwords, signing secrets, runtime JWTs or populated Postman environments are included.
-
-## Automated security and administration regression
-
-Run the existing Postman collection with explicit write opt-in against an independently verified disposable PostgreSQL cluster:
-
-```powershell
-npm.cmd run test:postman -- --allow-test-writes
-```
-
-This builds the app, provisions and verifies its own database, executes the complete collection with the unchanged 5-per-minute login limit, checks correlated CREATE/UPDATE/review audit records, and tears down only its owned resources. No shared database or `.env` is used. See [Postman Runner setup and safety](docs/postman-test-safety.md) for the one-click UI workflow (`--serve`), prerequisites, intentional pacing, secret handling and honest skip reporting. New sanitized execution results are written exclusively to `.tmp/validation/postman-<UUID>/newman-results.json`; the runner prints the exact location. The former `docs/postman-automated-regression-results.json` is historical evidence, not the current output destination. Generated reports are ignored local artifacts; publication requires separate review and approval.
-
-### ADMIN audit inspection
-
-[Audit Log Viewer contract, privacy and limits](docs/audit-log-viewer.md) describes `GET /api/v1/audit-logs`, its filters, pagination and exact string BIGINT IDs. The same endpoint is available in Swagger and the existing isolated Postman regression workflow. See the [current dated validation index](docs/backend-validation-index.md); the Audit Viewer implementation-stage report (historical local evidence; not distributed in this branch) remains historical evidence.
-
-## Browser authentication architecture and evidence
-
-Browser authentication is **disabled by default**. Existing `POST /api/v1/auth/login` and the Bearer Postman workflow retain their response contracts. The optional HTTPS browser flow uses HttpOnly cookies, exact trusted Origins and signed session-bound CSRF; it never returns its JWT in JSON. The future React frontend is not part of this repository. Browser logout revokes the current registered session before clearing cookies. Bearer logout revokes its current session; logout-all revokes all sessions for the authenticated user. Account deactivation revokes sessions atomically with the status change and Audit, and reactivation does not restore them. Requests already authorized may finish; later requests using a revoked JWT are rejected. There is no refresh token.
-
-- [Authentication architecture, configuration and engineering decisions](docs/authentication-architecture.md).
-- [Authentication, users and verification reference](docs/authentication-users-verification-api.md). The team Swagger UI includes this module and omits cookies on outgoing requests.
-- [Phase D executed security evidence and limitations](docs/browser-auth-security-evidence.md).
-- [ADR 004: dual transports](docs/adr/004-dual-authentication-transports.md), [ADR 005: cookies/CSRF/Origin](docs/adr/005-browser-cookie-csrf-origin.md), [ADR 006: original session lifecycle, superseded locally](docs/adr/006-browser-session-lifecycle.md); its replacement decision is documented in [Access Session Management](docs/access-session-management.md).
-
-Read the configuration and isolation requirements before enabling browser auth anywhere. Documentation does not enable it, configure a production proxy/certificate, or authorize writes against the shared database. Phase E documentation validation is recorded separately from Phase D live execution.
-
-### Access-session revocation
-
-[Access Session Management](docs/access-session-management.md) describes PostgreSQL-backed revocation, logout/logout-all, account deactivation and the required coordinated legacy-token cutover. This is local work pending team review. Do not start this build against an existing database before team approval of the automatically registered session-registry and Audit Request ID index migrations. See [migration validation and deployment limits](docs/auth-database-profiling.md#local-implementation-and-migration-validation) and the [local delivery manifest](docs/backend-delivery-manifest.md).
+University software engineering project.
