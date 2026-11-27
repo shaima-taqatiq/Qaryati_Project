@@ -189,9 +189,9 @@ Do not submit `.env`, `.env.*.local`, runtime credentials/JWTs, populated Postma
 | M      | [postman/Qaryati_API_Tests.postman_collection.json](../postman/Qaryati_API_Tests.postman_collection.json)     |
 | M      | [postman/Qaryati_Local.postman_environment.json](../postman/Qaryati_Local.postman_environment.json)           |
 | ??     | [docs/access-session-management.md](../docs/access-session-management.md)                                     |
-| ??     | [docs/adr/004-dual-authentication-transports.md](../docs/adr/004-dual-authentication-transports.md)           |
-| ??     | [docs/adr/005-browser-cookie-csrf-origin.md](../docs/adr/005-browser-cookie-csrf-origin.md)                   |
-| ??     | [docs/adr/006-browser-session-lifecycle.md](../docs/adr/006-browser-session-lifecycle.md)                     |
+| ??     | [docs/adr/009-dual-authentication-transports.md](../docs/adr/009-dual-authentication-transports.md)           |
+| ??     | [docs/adr/010-browser-cookie-csrf-origin.md](../docs/adr/010-browser-cookie-csrf-origin.md)                   |
+| ??     | [docs/adr/011-browser-session-lifecycle.md](../docs/adr/011-browser-session-lifecycle.md)                     |
 | ??     | [docs/advanced-auth-security-validation.md](../docs/advanced-auth-security-validation.md)                     |
 | ??     | [docs/audit-log-viewer.md](../docs/audit-log-viewer.md)                                                       |
 | ??     | [docs/audit-request-id-index-experiment.md](../docs/audit-request-id-index-experiment.md)                     |

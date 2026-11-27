@@ -1,6 +1,8 @@
-# ADR 004: Dual Bearer JWT and Browser Cookie Authentication
+# ADR 009: Dual Bearer JWT and Browser Cookie Authentication
 
 ## Status
+
+_Renumbered from ADR 004 on 2026-11-27: the number 004 was also used by a P3 ADR. Content unchanged._
 Accepted. Implemented and validated locally; browser authentication remains disabled by default. This is not a deployment or merge claim.
 
 ## Context

@@ -49,7 +49,7 @@ The earlier session-stage PostgreSQL total was 157. Subsequent targeted security
 
 ## Current security semantics and evidence limits
 
-- Logout revokes the current registered session; browser logout then clears cookies. Logout-all and account deactivation revoke all relevant sessions; reactivation does not restore them. Copied revoked JWTs fail later registry validation. Requests already authorized may finish. See [current session contract](access-session-management.md); [ADR 006](adr/006-browser-session-lifecycle.md) is superseded for this local implementation.
+- Logout revokes the current registered session; browser logout then clears cookies. Logout-all and account deactivation revoke all relevant sessions; reactivation does not restore them. Copied revoked JWTs fail later registry validation. Requests already authorized may finish. See [current session contract](access-session-management.md); [ADR 011](adr/011-browser-session-lifecycle.md) is superseded for this local implementation.
 - Browser authentication remains disabled by default. Chrome/local pinned HTTPS does not certify other browsers, public PKI, production proxies or React integration. Rate limits are process-local; operational logging is best-effort.
 - Last-enabled-ADMIN protection and the new migrations remain local work pending team integration/deployment approval. Direct SQL writers can bypass application transaction protocols. No existing/shared database was inspected or migrated for this cleanup.
 - Reading a report and matching saved hashes verifies internal consistency, not an independent rerun, third-party certification or proof of current deployed behavior. The original test counts are not coverage percentages.

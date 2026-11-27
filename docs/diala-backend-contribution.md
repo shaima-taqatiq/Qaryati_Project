@@ -268,9 +268,9 @@ This justified one non-unique reversible index, not a claim all APIs became fast
 | [ADR 001](adr/001-database-migrations.md)                | Existing shared explicit migrations instead of synchronize=true; no new authorship claimed |
 | [ADR 002](adr/002-layered-architecture.md)               | Existing shared layered-module architecture                                                |
 | [ADR 003](adr/003-optimistic-concurrency.md)             | Team Village-edit optimistic version context; Verification uses its documented row locks   |
-| [ADR 004](adr/004-dual-authentication-transports.md)     | Bearer compatibility plus separate Browser transport                                       |
-| [ADR 005](adr/005-browser-cookie-csrf-origin.md)         | Cookie, exact Origin and signed session-CSRF strategy                                      |
-| [ADR 006](adr/006-browser-session-lifecycle.md)          | Historical deferred-revocation decision, superseded locally without deleting reasoning     |
+| [ADR 009](adr/009-dual-authentication-transports.md)     | Bearer compatibility plus separate Browser transport                                       |
+| [ADR 010](adr/010-browser-cookie-csrf-origin.md)         | Cookie, exact Origin and signed session-CSRF strategy                                      |
+| [ADR 011](adr/011-browser-session-lifecycle.md)          | Historical deferred-revocation decision, superseded locally without deleting reasoning     |
 | [Current session decision](access-session-management.md) | PostgreSQL registry without Refresh Tokens, with explicit availability/rollout trade-offs  |
 
 Other choices are allowlisted Audit projection, fail-closed session lookup, no positive authorization cache, scoped text-ID fixes instead of a global parser change, and measured indexing. The [STRIDE threat model](security-threat-model.md) documents boundaries/residual risks, not production certification.

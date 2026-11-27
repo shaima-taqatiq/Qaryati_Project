@@ -1,6 +1,8 @@
-# ADR 006: Browser Session Lifetime and Deferred JWT Revocation
+# ADR 011: Browser Session Lifetime and Deferred JWT Revocation
 
 ## Status
+
+_Renumbered from ADR 006 on 2026-11-27: the number 006 was also used by a P3 ADR. Content unchanged._
 
 **Superseded for the current local implementation — 2026-11-21.** The replacement decision is the PostgreSQL-backed Access Session Registry documented in [Access Session Management](../access-session-management.md). Team integration and deployment approval remain pending.
 

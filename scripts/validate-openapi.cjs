@@ -386,9 +386,9 @@ const mdFiles = [
   'docs/authentication-users-verification-api.md',
   'docs/authentication-architecture.md',
   'docs/browser-auth-security-evidence.md',
-  'docs/adr/004-dual-authentication-transports.md',
-  'docs/adr/005-browser-cookie-csrf-origin.md',
-  'docs/adr/006-browser-session-lifecycle.md',
+  'docs/adr/009-dual-authentication-transports.md',
+  'docs/adr/010-browser-cookie-csrf-origin.md',
+  'docs/adr/011-browser-session-lifecycle.md',
 ];
 let links = 0;
 for (const file of mdFiles)

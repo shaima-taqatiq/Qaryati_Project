@@ -1,6 +1,8 @@
-# ADR 005: Browser Cookie, CSRF and Origin Protection
+# ADR 010: Browser Cookie, CSRF and Origin Protection
 
 ## Status
+
+_Renumbered from ADR 005 on 2026-11-27: the number 005 was also used by a P3 ADR. Content unchanged._
 Accepted. Browser authentication remains opt-in and is not enabled in the repository's default configuration.
 
 ## Context

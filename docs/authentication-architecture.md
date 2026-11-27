@@ -25,7 +25,7 @@ Security comes from the implemented controls, not the stack names: Argon2id, str
 
 For development efficiency, one language and existing framework conventions reduce repeated adapter and wiring code within these modules. For scalability, modular boundaries and server-side pagination provide a useful foundation, but no throughput or comparative benchmark is claimed here. Database contention, Argon2 CPU cost, connection limits and the process-local login limiter still need deployment-specific measurement and configuration; multiple instances do not automatically share rate-limit counters.
 
-Implementation references: [AuthModule](../src/auth/auth.module.ts), [AuthService](../src/auth/auth.service.ts), [UsersService](../src/users/users.service.ts), [VerificationService](../src/verification/verification.service.ts) and [AuditService](../src/audit/audit.service.ts). Existing decisions remain in [ADR 001: migrations](adr/001-database-migrations.md), [ADR 002: layered architecture](adr/002-layered-architecture.md) and [ADR 004: authentication transports](adr/004-dual-authentication-transports.md). This rationale does not change those decisions or other team modules.
+Implementation references: [AuthModule](../src/auth/auth.module.ts), [AuthService](../src/auth/auth.service.ts), [UsersService](../src/users/users.service.ts), [VerificationService](../src/verification/verification.service.ts) and [AuditService](../src/audit/audit.service.ts). Existing decisions remain in [ADR 001: migrations](adr/001-database-migrations.md), [ADR 002: layered architecture](adr/002-layered-architecture.md) and [ADR 009: authentication transports](adr/009-dual-authentication-transports.md). This rationale does not change those decisions or other team modules.
 
 ## Components and dependency direction
 
@@ -166,7 +166,7 @@ These are integration contracts for the authentication, user-management, verific
 
 HttpOnly prevents JavaScript cookie reads; it does not hide JWTs in developer tools or stop same-origin XSS from sending requests. CSRF does not solve XSS. Logout now revokes its registered session before clearing cookies. Account deactivation revokes all sessions atomically; reactivation does not restore them. No React integration, public-certificate/proxy deployment, multi-instance limiter or cross-browser certification is claimed. Bootstrap does not have a separate new rate budget; only the two login attempts share login throttling. Existing global BIGINT precision limitations outside the Audit Viewer remain unchanged.
 
-See [ADR 004](adr/004-dual-authentication-transports.md), [ADR 005](adr/005-browser-cookie-csrf-origin.md), [ADR 006](adr/006-browser-session-lifecycle.md), [Phase D evidence](browser-auth-security-evidence.md), and [HTTP API reference](authentication-users-verification-api.md).
+See [ADR 009](adr/009-dual-authentication-transports.md), [ADR 010](adr/010-browser-cookie-csrf-origin.md), [ADR 011](adr/011-browser-session-lifecycle.md), [Phase D evidence](browser-auth-security-evidence.md), and [HTTP API reference](authentication-users-verification-api.md).
 
 ## Access-session registry extension
 
