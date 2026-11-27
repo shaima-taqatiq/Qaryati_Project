@@ -13,7 +13,7 @@ Two required-by-design jobs fail normally when a command fails. No `continue-on-
 | Windows application quality | Locked root/frontend installs, strict backend TypeScript, both production builds, complete standard Jest suite, report-output tests and compiled OpenAPI validation |
 | Ubuntu PostgreSQL integrity | Locked root install, backend build, installed PostgreSQL binary verification and the existing isolated rollback/security regression runner                          |
 
-Node24.21.0 matches the recorded local validation runtime. Official checkout/setup-node actions are pinned by full release commit SHA. Dependency changes are not performed: `npm ci` uses the existing lockfiles. A changed hosted image or missing PostgreSQL binary causes a preflight failure rather than an unsafe fallback. The first hosted run must verify the Linux path/permission behavior; previous Windows database results do not prove Linux execution.
+Node24.21.0 matches the recorded local validation runtime. Official checkout/setup-node actions are pinned by full release commit SHA. Dependency changes are not performed: `npm ci` uses the existing lockfiles. A changed hosted image or missing PostgreSQL binary causes a preflight failure rather than an unsafe fallback. The first hosted run exposed a Linux socket-permission difference; the workflow-only correction and actual successful Ubuntu execution are recorded below. Historical Windows results were not used as proof of Linux execution.
 
 ## Security and database isolation
 
@@ -64,7 +64,7 @@ Local logs remain ignored under `.tmp/validation/qaryati-ci-preparation-aa21ef29
 
 The hosted Ubuntu24.04 image documents PostgreSQL tools as installed. This workflow does **not** start that image's default PostgreSQL service; it uses only the binary directory and lets the existing runner create its own verified cluster. See [the official runner image inventory](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md). Hosted images evolve, so the binary preflight deliberately fails if assumptions cease to hold.
 
-Before treating CI as delivered bonus evidence, obtain separate approval to commit/push the workflow, confirm the PR run's actual status and counts, and link that run. Local preparation is complete; GitHub execution and any repository-owner approval/billing/branch-protection settings are not claimed complete.
+Before treating CI as delivered bonus evidence, obtain separate approval to commit/push the workflow, confirm the PR run's actual status and counts, and link that run. This paragraph records the initial preparation boundary. Actual successful hosted execution is recorded below; repository-owner branch-protection settings remain outside this change.
 
 ## CI branch integration
 
@@ -75,3 +75,45 @@ PR #19 was already merged before this bonus delivery. This work is based on curr
 The first hosted runs failed before any integration test: PostgreSQL attempted to create `/var/run/postgresql/.s.PGSQL.<ephemeral-port>.lock` and received `Permission denied`. The original runner suppresses server stderr, so a workflow-only executable adapter exposed the startup diagnostic in the job log. It then supplies PostgreSQL's `-k` option with a private0700 socket directory under `RUNNER_TEMP`. The actual installed binary is executed; initdb/pg_ctl remain direct symlinks to installed tools. No application runner, test, database identity check, password policy or timeout is changed. No sudo, system-directory permission expansion or existing PostgreSQL service is used. The adapter ends with exec, preserving process ownership and shutdown behavior. TCP remains loopback-only and SCRAM-protected. A failed job prints classified PostgreSQL startup errors only; no raw artifact is uploaded.
 
 Initial failed runs are retained as evidence rather than hidden or relabeled. Final results are recorded only after both hosted jobs complete successfully.
+
+## Actual GitHub Actions evidence — 27 November 2026
+
+Both jobs completed successfully on commit `11b67a3e3b3392640b593c603b7e2a418286cbe4`, with the unchanged existing application/tests from merged main `ddc36f6`:
+
+- [PR validation run 45967835601](https://github.com/shaima-taqatiq/Qaryati_Project/actions/runs/45967835601): **success**.
+- [Push validation run 45967826235](https://github.com/shaima-taqatiq/Qaryati_Project/actions/runs/45967826235): **success**.
+- [Independent CI review PR #24](https://github.com/shaima-taqatiq/Qaryati_Project/pull/24): targets main; no merge performed.
+
+| Hosted check                                       | Actual outcome                                                                             |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Windows Node24.21.0, locked root/frontend installs | PASS                                                                                       |
+| Backend TypeScript                                 | PASS                                                                                       |
+| Backend production build                           | PASS                                                                                       |
+| Frontend TypeScript and production build           | PASS                                                                                       |
+| Complete Jest on merged project                    | **1745 tests /73 suites passed**, zero failures/skips                                      |
+| Report-output validation                           | **24 passed**, zero failures/skips                                                         |
+| Compiled OpenAPI/controller match                  | **16 operations**, 165 examples, 96 cache policies; PASS                                   |
+| Ubuntu24.04 PostgreSQL16.16                        | **175 integration tests passed**, zero failures/skips                                      |
+| Owned PostgreSQL teardown                          | Stopped, temporary files removed, preserved files unchanged; no shared database connection |
+| Tracked-source immutability check                  | PASS in both jobs                                                                          |
+
+The failure-only startup diagnostic step is skipped on successful runs; no test or required validation step was skipped. The earlier unsuccessful runs are retained, e.g. [initial PR run](https://github.com/shaima-taqatiq/Qaryati_Project/actions/runs/45967281466), followed by diagnostic run45967648155. Their real cause was the system socket directory, not an application defect. No test assertion was removed or weakened and no timeout was increased. Final jobs succeeded after using an owned private socket directory, without changing any application/test/runner file.
+
+Only aggregate counts and public run links are recorded here; no raw logs, disposable credentials, database data, populated client environments or k6 exports are included. The full Jest count belongs to the merged team project, not a claim that every test was authored individually by Diala. The earlier1456-test preparation count remains historical. Local rerun on the merged project also passed1745 tests/73 suites, both builds, OpenAPI and24 report-output tests.
+
+### Individual requirements cross-check
+
+The official course requirements (authentication/permissions/auditable changes/security and configuration; pages3–4) and the existing team traceability map the following directly to this contribution. Their implementations are unchanged from the approved submitted backend. CI adds repeatable checks, not substitute functionality or new completion claims.
+
+| Requirement / feature | Existing implementation                                                                                   | Evidence checked                                                                                        | Status                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| R16 / F16             | `src/common/auth/jwt-auth.guard.ts:99`, `src/common/auth/roles.guard.ts:14`, controller role policies     | Current-account role/status enforcement; HTTP security, unit and PostgreSQL regression                  | COMPLETE within assigned scope          |
+| R17 / F17             | `src/audit/audit.service.ts:22`, Users/Verification transactions, AuditReader allowlist                   | Actor/target/before-after/correlation and rollback tests                                                | COMPLETE                                |
+| R18 / F15             | `src/auth/auth.service.ts:45`, `src/auth/access-token.service.ts`, registered sessions                    | Argon2id, strict JWT, current-session validation and disabled-account rejection                         | COMPLETE                                |
+| R32 / F22 / F29       | `.gitignore`, safe environment example, private runtime and `docs/delivery/traceability-r32-closure.json` | Previously approved sanitized delivery; this workflow introduces no secret and uploads no raw artifacts | COMPLETE for reviewed delivery          |
+| F19 / R26             | `src/common/logging/operational-logger.service.ts:54`, request context/completion                         | Structured schema, correlation, redaction and output-failure tests in Jest                              | COMPLETE                                |
+| F22 / R26             | `src/auth/login-rate-limit.config.ts:26`, BrowserAuthConfig, CORS in main                                 | Shared login budget, isolated relaxation gates, Origin/CSRF/CORS/security cases                         | COMPLETE for documented local/API scope |
+
+The original external workbook is not edited by CI. Current traceability and R32 closure remain in the submitted repository. No new mandatory individual gap was found in this cross-check. Public deployment certification, complete Docker/team workloads, all-browser validation and shared merge approval are not established by these two jobs. Historical browser/Newman/k6 evidence remains separate; those suites are not silently advertised as executed by CI.
+
+All CI commits use the authorized author and committer **Diala Bakeer <s12219578@stu.najah.edu>**, associated with GitHub account `dialabakeer`; prior authorship/global Git settings are preserved. The original worktree and verified copies of the two initial files remain untouched.
