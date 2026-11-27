@@ -4,7 +4,7 @@ Developer: **Diala Samer Bakeer**
 
 ## Scope
 
-The workflow `.github/workflows/qaryati-ci.yml` checks pull requests targeting `main`, pushes to `main` or `feature/diala-ci`, and explicit manual dispatches. It does not deploy, merge, create accounts or access the persistent local installation. This is separate bonus engineering work; the previously submitted implementation and evidence remain unchanged.
+The workflow `.github/workflows/qaryati-ci.yml` checks pull requests targeting `main`, pushes to `main` or `feature/diala-ci`, and explicit manual dispatches. It does not deploy, merge, create accounts or access the persistent local installation. This is a separate engineering contribution; the previously submitted implementation and evidence remain unchanged.
 
 Two required-by-design jobs fail normally when a command fails. No `continue-on-error`, test-count substitution or `--passWithNoTests` is used:
 
@@ -48,7 +48,7 @@ The local preparation does not constitute a successful GitHub Actions execution.
 - [Existing isolated testing safeguards](testing-reproducibility.md)
 - [Previously executed integration evidence](final-integration-evidence.md)
 
-## Local preparation validation — 27 November 2026
+## Local preparation validation â€” 27 November 2026
 
 Executed locally after adding these two files:
 
@@ -64,11 +64,11 @@ Local logs remain ignored under `.tmp/validation/qaryati-ci-preparation-aa21ef29
 
 The hosted Ubuntu24.04 image documents PostgreSQL tools as installed. This workflow does **not** start that image's default PostgreSQL service; it uses only the binary directory and lets the existing runner create its own verified cluster. See [the official runner image inventory](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md). Hosted images evolve, so the binary preflight deliberately fails if assumptions cease to hold.
 
-Before treating CI as delivered bonus evidence, obtain separate approval to commit/push the workflow, confirm the PR run's actual status and counts, and link that run. This paragraph records the initial preparation boundary. Actual successful hosted execution is recorded below; repository-owner branch-protection settings remain outside this change.
+Before treating CI as delivered engineering evidence, obtain separate approval to commit/push the workflow, confirm the PR run's actual status and counts, and link that run. This paragraph records the initial preparation boundary. Actual successful hosted execution is recorded below; repository-owner branch-protection settings remain outside this change.
 
 ## CI branch integration
 
-PR #19 was already merged before this bonus delivery. This work is based on current `origin/main` at `ddc36f6a1f4725dcc649ac0201fc6ebed5541e65`, on the independent `feature/diala-ci` branch. Only the workflow and this document are changed. Existing application modules, migrations, manifests and tests are preserved, including teammates' merged contributions. Historical local preparation counts below must not be substituted for this newer merged-project execution.
+PR #19 was already merged before this CI contribution. This work is based on current `origin/main` at `ddc36f6a1f4725dcc649ac0201fc6ebed5541e65`, on the independent `feature/diala-ci` branch. The initial CI delivery changed only the workflow and this document. The approved documentation follow-up also updates README.md and docs/authentication-users-verification-api.md; no application or test file is changed. Existing application modules, migrations, manifests and tests are preserved, including teammates' merged contributions. Historical local preparation counts above must not be substituted for this newer merged-project execution.
 
 ## Ubuntu startup diagnosis and bounded CI correction
 
@@ -76,7 +76,14 @@ The first hosted runs failed before any integration test: PostgreSQL attempted t
 
 Initial failed runs are retained as evidence rather than hidden or relabeled. Final results are recorded only after both hosted jobs complete successfully.
 
-## Actual GitHub Actions evidence — 27 November 2026
+## Actual GitHub Actions evidence â€” 27 November 2026
+
+The latest verified documentation commit `a868a27287052b8f1f3d558eef35209323c2fe93` completed both jobs successfully:
+
+- [PR validation run 45968905320](https://github.com/shaima-taqatiq/Qaryati_Project/actions/runs/45968905320): **success**.
+- [Push validation run 45968893126](https://github.com/shaima-taqatiq/Qaryati_Project/actions/runs/45968893126): **success**.
+
+These links identify that verified commit, not a claim that a later documentation commit has already executed. Inspect PR #24 checks for subsequent commits. The counts below also match this verified execution. Earlier successful execution is retained as historical evidence:
 
 Both jobs completed successfully on commit `11b67a3e3b3392640b593c603b7e2a418286cbe4`, with the unchanged existing application/tests from merged main `ddc36f6`:
 
@@ -103,17 +110,17 @@ Only aggregate counts and public run links are recorded here; no raw logs, dispo
 
 ### Individual requirements cross-check
 
-The official course requirements (authentication/permissions/auditable changes/security and configuration; pages3–4) and the existing team traceability map the following directly to this contribution. Their implementations are unchanged from the approved submitted backend. CI adds repeatable checks, not substitute functionality or new completion claims.
+The official course requirements (authentication/permissions/auditable changes/security and configuration; pages3â€“4) and the existing team traceability map the following directly to this contribution. Their implementations are unchanged from the approved submitted backend. CI adds repeatable checks, not substitute functionality or new completion claims.
 
 | Requirement / feature | Existing implementation                                                                                   | Evidence checked                                                                                        | Status                                  |
 | --------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | R16 / F16             | `src/common/auth/jwt-auth.guard.ts:99`, `src/common/auth/roles.guard.ts:14`, controller role policies     | Current-account role/status enforcement; HTTP security, unit and PostgreSQL regression                  | COMPLETE within assigned scope          |
 | R17 / F17             | `src/audit/audit.service.ts:22`, Users/Verification transactions, AuditReader allowlist                   | Actor/target/before-after/correlation and rollback tests                                                | COMPLETE                                |
 | R18 / F15             | `src/auth/auth.service.ts:45`, `src/auth/access-token.service.ts`, registered sessions                    | Argon2id, strict JWT, current-session validation and disabled-account rejection                         | COMPLETE                                |
-| R32 / F22 / F29       | `.gitignore`, safe environment example, private runtime and `docs/delivery/traceability-r32-closure.json` | Previously approved sanitized delivery; this workflow introduces no secret and uploads no raw artifacts | COMPLETE for reviewed delivery          |
+| R32                   | `.gitignore`, safe environment example, private runtime and `docs/delivery/traceability-r32-closure.json` | Previously approved sanitized delivery; this workflow introduces no secret and uploads no raw artifacts | Reviewed delivery; Docker credential usage confirmation pending |
 | F19 / R26             | `src/common/logging/operational-logger.service.ts:54`, request context/completion                         | Structured schema, correlation, redaction and output-failure tests in Jest                              | COMPLETE                                |
 | F22 / R26             | `src/auth/login-rate-limit.config.ts:26`, BrowserAuthConfig, CORS in main                                 | Shared login budget, isolated relaxation gates, Origin/CSRF/CORS/security cases                         | COMPLETE for documented local/API scope |
 
-The original external workbook is not edited by CI. Current traceability and R32 closure remain in the submitted repository. No new mandatory individual gap was found in this cross-check. Public deployment certification, complete Docker/team workloads, all-browser validation and shared merge approval are not established by these two jobs. Historical browser/Newman/k6 evidence remains separate; those suites are not silently advertised as executed by CI.
+The original external workbook is not edited by CI. Current traceability and R32 closure remain in the submitted repository. Feature IDs follow the original traceability: F15 = JWT & Argon2id, F16 = RBAC, F17 = Audit Logging, F19 = Structured Logging, and F22 = Security Configuration. R32 is not a blanket certification that every historical configuration value is non-sensitive: a published Docker development password also appears in historical environment examples. Its actual use must be confirmed with the Docker owner; no credential value is reproduced here. If used in a real environment, coordinate authorized credential rotation. No Docker configuration, credentials or Git history are changed by this documentation. No new mandatory individual programming gap was found in this cross-check. Public deployment certification, complete Docker/team workloads, all-browser validation and shared merge approval are not established by these two jobs. Historical browser/Newman/k6 evidence remains separate; those suites are not silently advertised as executed by CI.
 
 All CI commits use the authorized author and committer **Diala Bakeer <s12219578@stu.najah.edu>**, associated with GitHub account `dialabakeer`; prior authorship/global Git settings are preserved. The original worktree and verified copies of the two initial files remain untouched.
