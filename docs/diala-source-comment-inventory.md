@@ -74,8 +74,8 @@ No remaining comments.
 
 ## `src/auth/login-rate-limit.config.ts`
 
-- [Line 36](../src/auth/login-rate-limit.config.ts#L36): `// This verifies an explicit configuration profile, not physical database ownership.` — Documents isolation, ownership or safe filesystem/environment handling.
-- [Line 37](../src/auth/login-rate-limit.config.ts#L37): `// The disposable provisioning harness must independently verify its PostgreSQL cluster.` — Documents isolation, ownership or safe filesystem/environment handling.
+- [Line 52](../src/auth/login-rate-limit.config.ts#L52): `// This verifies an explicit configuration profile, not physical database ownership.` — Documents isolation, ownership or safe filesystem/environment handling.
+- [Line 53](../src/auth/login-rate-limit.config.ts#L53): `// The disposable provisioning harness must independently verify its PostgreSQL cluster.` — Documents isolation, ownership or safe filesystem/environment handling.
 
 ## `src/auth/login-rate-limit.guard.ts`
 
@@ -235,11 +235,7 @@ No remaining comments.
 
 ## `src/verification/verification.service.ts`
 
-- [Line 71](../src/verification/verification.service.ts#L71): `// Never use a hydrated/rounded entity identity in a persistence operation.` — Preserves the rationale for exact PostgreSQL BIGINT handling before numeric hydration.
-
-## `src/common/auth/auth.config.ts`
-
-No remaining comments.
+- [Line 80](../src/verification/verification.service.ts#L80): `// Never use a hydrated/rounded entity identity in a persistence operation.` — Preserves the rationale for exact PostgreSQL BIGINT handling before numeric hydration.
 
 ## `src/common/auth/jwt-auth.guard.ts`
 

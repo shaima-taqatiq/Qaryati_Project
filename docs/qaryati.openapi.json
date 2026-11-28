@@ -84,7 +84,7 @@
           "Authentication"
         ],
         "summary": "Log in with email and password",
-        "description": "**Required Roles:** None (public endpoint; no JWT required).\n\nPublic endpoint. Wrong password, unknown user and disabled account all return 401 with Invalid credentials. Login does not create an audit record.\n\nBearer and browser login share one per-client-IP budget within this backend process: 5 requests per 60000 ms by default, counting successful and failed attempts. Exceeding the budget returns 429 and Retry-After in seconds. The deployment may configure LOGIN_RATE_LIMIT and LOGIN_RATE_LIMIT_WINDOW_MS. The default is shared across both routes, not five attempts per route. Relaxed limits require the existing explicit isolated-test configuration. This endpoint never sets authentication cookies.",
+        "description": "**Required Roles:** None (public endpoint; no JWT required).\n\nPublic endpoint. Wrong password, unknown user and disabled account all return 401 with Invalid credentials. Login does not create an audit record.\n\nBearer and browser login share two budgets within this backend process, counting successful and failed attempts: 5 requests per 60000 ms per client IP and normalized email (trimmed, lower-case), and 20 requests per 60000 ms per client IP across all emails. Exceeding either budget returns 429 and Retry-After in seconds. The deployment may configure LOGIN_RATE_LIMIT, LOGIN_RATE_LIMIT_PER_IP and LOGIN_RATE_LIMIT_WINDOW_MS. The budgets are shared across both routes, not counted per route. Relaxed limits require the existing explicit isolated-test configuration. This endpoint never sets authentication cookies.",
         "security": [],
         "x-required-roles": [],
         "responses": {
@@ -1648,6 +1648,32 @@
               }
             }
           },
+          "422": {
+            "description": "The reviewer created or last edited the record; an independent reviewer is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationUsersVerificationApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "The reviewer must differ from the creator of the record",
+                  "requestId": "example-request-id",
+                  "timestamp": "2026-11-12T12:00:00.000Z",
+                  "path": "/api/v1/verification/village-names/101/status"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/SensitiveCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/LegacyNoCache"
+              }
+            }
+          },
           "500": {
             "description": "Unexpected server errors use the shared error envelope without internal exception details.",
             "content": {
@@ -1914,6 +1940,32 @@
                   "requestId": "example-request-id",
                   "timestamp": "2026-11-20T10:00:00.000Z",
                   "path": "/api/v1/verification/name-origins/42/status"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/SensitiveCacheControl"
+              },
+              "Pragma": {
+                "$ref": "#/components/headers/LegacyNoCache"
+              }
+            }
+          },
+          "422": {
+            "description": "The reviewer created or last edited the record; an independent reviewer is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationUsersVerificationApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "The reviewer must differ from the creator of the record",
+                  "requestId": "example-request-id",
+                  "timestamp": "2026-11-12T12:00:00.000Z",
+                  "path": "/api/v1/verification/name-origins/101/status"
                 }
               }
             },
@@ -2805,7 +2857,7 @@
             }
           },
           "429": {
-            "description": "One shared per-IP budget across Bearer and browser login: 5 requests per 60 seconds per backend process by default. Successful and failed attempts count. The rate guard runs first, so 429 can precede CSRF, availability or credential checks.",
+            "description": "Shared across Bearer and browser login, per backend process: by default 5 requests per 60 seconds per client IP and email, and 20 per client IP across all emails. Successful and failed attempts count. The rate guard runs first, so 429 can precede CSRF, availability or credential checks.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds until the current block expires.",

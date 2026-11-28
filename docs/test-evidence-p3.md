@@ -24,9 +24,9 @@ node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/j
 |---|---|---|
 | `test/geography/geography.int-spec.ts` | 17 | passed |
 | `test/history/history.int-spec.ts` | 17 | passed (includes V5 and V6 down/up) |
-| `test/population/population-workflow.int-spec.ts` | 14 | passed |
+| `test/population/population-workflow.int-spec.ts` | 15 | passed (2026-11-28: adds a village id beyond INTEGER) |
 | `test/population/population-schema.int-spec.ts` | 11 | passed (run last and on its own: undoes V6–V3 and re-applies them) |
-| **Total** | **59** | **passed** |
+| **Total** | **60** | **passed** |
 
 `population-schema.int-spec.ts` rolls migrations back and forward, so it is never part of a pattern run. That is why the population specs are always run by path.
 

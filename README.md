@@ -318,6 +318,35 @@ The JWT signing secret must satisfy the application configuration requirements.
 
 Do not overwrite existing private configuration.
 
+### Existing Installations: Old Containers Are Not Reused
+
+The Compose project name is fixed as `qaryati` (top-level `name:` in `docker-compose.yml`). Earlier setups ran under the folder-derived project name `qaryati_project`, for example a container named `qaryati-postgres`.
+
+The current stack does **not** reuse that container or its volume. It starts with its own empty volume (`qaryati_qaryati_postgres_data`), applies the migrations, and needs a new first administrator. It also leaves the old container untouched. The old container may publish host port 5433 on all interfaces, so do not run it at the same time as the new stack.
+
+To keep the old data, dump it **before** starting the new stack. Use the `DB_USERNAME` and `DB_DATABASE` values that the old container was created with:
+
+```bash
+docker ps -a --filter label=com.docker.compose.project=qaryati_project
+docker start qaryati-postgres
+docker exec qaryati-postgres pg_dump -U <old-user> -d <old-database> --format=custom --file=/tmp/qaryati-old.dump
+docker cp qaryati-postgres:/tmp/qaryati-old.dump ./qaryati-old.dump
+docker stop qaryati-postgres
+```
+
+The dump is written inside the container and copied out with `docker cp`. Redirecting `pg_dump` output with `>` in Windows PowerShell 5.1 corrupts binary dumps. In Git Bash on Windows, prefix these commands with `MSYS_NO_PATHCONV=1` so container paths such as `/tmp/...` are not rewritten into Windows paths.
+
+Then start the new stack, restore the dump, and restart the API so any newer migrations run against the restored data:
+
+```bash
+docker compose up --build -d
+docker compose cp ./qaryati-old.dump postgres:/tmp/qaryati-old.dump
+docker compose exec postgres pg_restore -U qaryati -d qaryati --clean --if-exists --no-owner /tmp/qaryati-old.dump
+docker compose restart api
+```
+
+Keep `qaryati-old.dump` private: it contains account data and password hashes. Remove the old container and volume only after the restored data has been checked.
+
 ### Build and Start
 
 ```bash
@@ -356,7 +385,7 @@ After verifying the intended container environment, database identity, and succe
 docker compose exec api npm run bootstrap:admin -- --approve-first-admin
 ```
 
-This container-level provisioning procedure remains subject to Docker integration validation.
+Validated on November 28, 2026. The command needs an interactive terminal. It stops without creating an account when the approval flag or a terminal is missing, the confirmation phrase is wrong, the passwords differ, or an ADMIN already exists.
 
 ### Stop Services
 
@@ -376,9 +405,15 @@ Do not execute `docker compose down -v` unless permanent deletion of the databas
 
 ### Docker Validation Status
 
-Docker configuration is available in the repository.
+Validated on November 28, 2026 (Docker 29.9.2, Compose v5.6.1) in a throwaway Compose project started from an empty volume and deleted afterwards:
 
-Docker was unavailable in the November 28, 2026 validation environment. Therefore, container-level execution and administrator provisioning inside Docker remain unverified in that execution.
+- Clean `up --build`: all 8 migrations applied, 19 tables, 16 governorates, no accounts.
+- First administrator created with the command above; invalid attempts were refused.
+- Login 200, Swagger UI and its local assets 200, OpenAPI JSON 200 (84 operations).
+- 69/69 API checks across every module (CRUD, RBAC 401/403, 400/404/409 error format, verification, audit viewer, logout, login rate limit 429).
+- `docker compose down` (without `-v`) and `up`: migrations not re-applied; accounts, village data, population and audit rows kept; login still worked.
+- After the Batch 1 fixes, a second clean startup passed 31/31 checks: one write per module, security headers, village CREATE/UPDATE audit rows with the acting user, the reviewer-independence 422, and per-account login budgets.
+- The API container runs as the non-root `node` user, and published ports are bound to 127.0.0.1.
 
 ## Project Architecture
 
@@ -701,14 +736,16 @@ Production HTTPS certificates and proxy configuration require separate deploymen
 
 ## Login Rate Limiting
 
-Bearer and browser login share a default limit of:
+Bearer and browser login share two default budgets per backend process:
 
 ```text
-5 requests per 60000 milliseconds
-per client IP per backend process
+5 requests per 60000 milliseconds per client IP and email
+20 requests per 60000 milliseconds per client IP, across all emails
 ```
 
-Requests exceeding the configured limit receive:
+The email is normalized (trimmed, lower-case) before keying, so one account locked out by failed attempts does not block other accounts logging in from the same machine, while the per-IP cap still stops one client from guessing across many accounts.
+
+Requests exceeding either budget receive:
 
 ```text
 429 TOO_MANY_REQUESTS
@@ -720,8 +757,11 @@ Configuration variables:
 
 ```env
 LOGIN_RATE_LIMIT=5
+LOGIN_RATE_LIMIT_PER_IP=20
 LOGIN_RATE_LIMIT_WINDOW_MS=60000
 ```
+
+`LOGIN_RATE_LIMIT_PER_IP` defaults to four times `LOGIN_RATE_LIMIT` and must not be lower than it. Values above the defaults (more than 5 per account, more than 20 per IP, or a window under 60000 ms) are accepted only by the explicit isolated-test profile.
 
 Invalid configuration values fail application startup.
 
@@ -1027,7 +1067,7 @@ Seven additional test suites introduce 163 automated tests.
 
 | Metric             | Previous | Current | Improvement |
 | ------------------ | -------: | ------: | ----------: |
-| Passing tests      |    1,875 |   2,584 |        +163 |
+| Passing tests      |    1,875 |   2,584 |        +709 |
 | Statement coverage |   85.09% |  89.57% |    +4.48 pp |
 | Branch coverage    |   79.73% |  83.54% |    +3.81 pp |
 | Function coverage  |   78.53% |  86.36% |    +7.83 pp |
@@ -1101,7 +1141,7 @@ Earlier security validation included:
 
 These figures represent separate historical executions.
 
-The latest Jest regression total is 2,584 passing tests across 92 suites.
+The latest Jest regression total, after the November 28, 2026 Batch 1 review fixes, is 2,628 passing tests across 93 suites (coverage run: 89.62% statements, 83.60% branches, 86.52% functions, 90.07% lines).
 
 The historical 175-test PostgreSQL rollback result is not presented as a newly executed November 28 result.
 
@@ -1122,7 +1162,7 @@ The following requirements remain subject to further team coordination:
 
 | Requirement                   | Current Status                                            |
 | ----------------------------- | --------------------------------------------------------- |
-| Docker integration            | Pending container-level validation                        |
+| Docker integration            | Validated November 28, 2026 (see Docker Validation Status) |
 | Additional frontend workflows | Requires module-specific review                           |
 | Additional API scenarios      | Requires remaining end-to-end and business-service review |
 | Distributed rate limiting     | Not implemented in the current update                     |
@@ -1131,7 +1171,7 @@ The following requirements remain subject to further team coordination:
 | Final CI integration          | Deferred until remaining team changes are complete        |
 | Final project regression      | Required after final team integration                     |
 
-Docker was not available in the latest validation environment.
+Docker Compose was validated on November 28, 2026; see Docker Validation Status.
 
 The current login rate limiter remains process-local.
 
@@ -1365,7 +1405,6 @@ Generated execution reports remain local under `.tmp/validation/` unless separat
 
 ### Remaining Team Requirements
 
-- Docker Compose integration and container-level validation.
 - Additional module-specific frontend workflows if required.
 - Additional API end-to-end scenarios where required.
 - Distributed rate limiting.
@@ -1374,7 +1413,7 @@ Generated execution reports remain local under `.tmp/validation/` unless separat
 - Final CI integration.
 - Final regression against the completed shared project version.
 
-Docker was unavailable in the local validation environment and container-level execution remains unverified.
+Docker Compose startup, migrations, first administrator provisioning, login, Swagger and restart persistence were validated on November 28, 2026.
 
 The current login rate limiter remains process-local.
 
