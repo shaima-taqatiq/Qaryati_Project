@@ -1,15 +1,21 @@
 # Environment files and secrets
 .env
 .env.*
+**/.env
+**/.env.*
 
 # Local dependencies and generated output
-node_modules
-dist
-coverage
-*.tsbuildinfo
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+
+# Local validation and tool configuration
+.tmp
+.config
 
 # Git metadata
 .git
 
-# Compose files are not needed inside the image build context
+# Compose files
 docker-compose*

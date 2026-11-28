@@ -356,7 +356,7 @@ After verifying the intended container environment, database identity, and succe
 docker compose exec api npm run bootstrap:admin -- --approve-first-admin
 ```
 
-This container-level provisioning procedure remains subject to Docker integration validation.
+This container-level provisioning procedure was successfully validated inside Docker.
 
 ### Stop Services
 
@@ -1122,7 +1122,7 @@ The following requirements remain subject to further team coordination:
 
 | Requirement                   | Current Status                                            |
 | ----------------------------- | --------------------------------------------------------- |
-| Docker integration            | Pending container-level validation                        |
+| Docker integration            | Completed - 146/146 Docker checks passed                        |
 | Additional frontend workflows | Requires module-specific review                           |
 | Additional API scenarios      | Requires remaining end-to-end and business-service review |
 | Distributed rate limiting     | Not implemented in the current update                     |
@@ -1381,3 +1381,25 @@ The current login rate limiter remains process-local.
 The reported results establish successful local validation within the documented scope, not complete production deployment certification.
 
 Final CI integration is deferred until the remaining team changes are completed.
+
+
+## Project-Wide Docker Integration
+
+Completed on November 28, 2026 by Diala Samer Bakeer.
+
+- Real Docker Compose backend and PostgreSQL integration: PASS.
+- Core Docker integration: 60/60 checks passed.
+- Extended team modules: 86/86 checks passed.
+- Total: 146/146 checks passed, zero failures.
+- Database migrations: 8/8.
+- Container restart and recreation persistence: PASS.
+- Final local regression: 2584 tests across 92 suites passed.
+- Scope: representative integration across the collective backend, not only individual authentication modules.
+- Limitations: partial geography and verification coverage; external geocoding provider and production deployment not validated. Frontend is not a Docker service.
+- CI integration remains deferred until team completion.
+
+Full report: docs/docker-integration.md
+
+Evidence: docs/validation/docker-core-results.json and docs/validation/docker-team-modules-results.json.
+
+Runners: scripts/run-docker-integration.cjs and scripts/run-docker-modules.cjs.

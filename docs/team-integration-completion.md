@@ -655,4 +655,26 @@ Backend validation, authorization and automated testing improvements extend acro
 
 The results represent successful local validation within the documented scope. They do not establish complete end-to-end coverage of every API operation or production deployment certification.
 
-Docker integration remains unverified locally. Final CI integration is deferred until the remaining team changes are completed.
+Project-wide Docker integration has been validated locally with 146/146 checks passed. Final CI integration is deferred until the remaining team changes are completed.
+
+
+## Project-Wide Docker Integration
+
+Completed on November 28, 2026 by Diala Samer Bakeer.
+
+- Real Docker Compose backend and PostgreSQL integration: PASS.
+- Core Docker integration: 60/60 checks passed.
+- Extended team modules: 86/86 checks passed.
+- Total: 146/146 checks passed, zero failures.
+- Database migrations: 8/8.
+- Container restart and recreation persistence: PASS.
+- Final local regression: 2584 tests across 92 suites passed.
+- Scope: representative integration across the collective backend, not only individual authentication modules.
+- Limitations: partial geography and verification coverage; external geocoding provider and production deployment not validated. Frontend is not a Docker service.
+- CI integration remains deferred until team completion.
+
+Full report: docs/docker-integration.md
+
+Evidence: docs/validation/docker-core-results.json and docs/validation/docker-team-modules-results.json.
+
+Runners: scripts/run-docker-integration.cjs and scripts/run-docker-modules.cjs.
