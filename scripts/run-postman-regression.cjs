@@ -283,6 +283,7 @@ async function main() {
     if (process.env[key]) env[key] = process.env[key];
   Object.assign(env, {
     NODE_ENV: 'test',
+    DB_RUN_MIGRATIONS: 'true',
     DB_HOST: '127.0.0.1',
     DB_PORT: String(pgPort),
     DB_USERNAME: config.user,
@@ -453,12 +454,14 @@ async function main() {
   const skippedAssertions = assertions.filter(
     (assertion) => assertion.skipped,
   ).length;
+
   const successfulMutations = completed.filter((execution) => {
     const p = execution.request.url.getPath(),
       method = execution.request.method;
     return (
       (method === 'POST' &&
-        p === '/api/v1/users' &&
+        (p === '/api/v1/users' ||
+          /^\/api\/v1\/villages\/[^/]+\/(names|name-origins)$/.test(p)) &&
         execution.response.code === 201) ||
       (method === 'PATCH' &&
         /^\/api\/v1\/(users\/[^/]+\/(role|status)|verification\/(village-names|name-origins)\/[^/]+\/status)$/.test(
@@ -520,11 +523,20 @@ async function main() {
       body = execution.response.json();
     const creating = execution.request.method === 'POST';
     const review = p.startsWith('/api/v1/verification/');
-    const entityType = review
-      ? p.includes('/village-names/')
+
+    const villageRecordCreation =
+      creating && /^\/api\/v1\/villages\/[^/]+\/(names|name-origins)$/.test(p);
+
+    const entityType = villageRecordCreation
+      ? p.endsWith('/names')
         ? 'VillageName'
         : 'NameOrigin'
-      : 'AppUser';
+      : review
+        ? p.includes('/village-names/')
+          ? 'VillageName'
+          : 'NameOrigin'
+        : 'AppUser';
+
     const action = creating
       ? 'CREATE'
       : review
@@ -543,13 +555,48 @@ async function main() {
         row.action === action,
       'Audit actor/entity/action mismatch.',
     );
-    const allowed = creating
-      ? ['role', 'enabled']
-      : review
-        ? ['dataStatus', 'verifiedBy', 'verifiedAt']
-        : p.endsWith('/role')
-          ? ['role']
-          : ['enabled'];
+
+    const allowed = villageRecordCreation
+      ? entityType === 'VillageName'
+        ? [
+            'id',
+            'villageId',
+            'name',
+            'language',
+            'nameType',
+            'periodFrom',
+            'periodTo',
+            'sourceId',
+            'dataStatus',
+            'createdBy',
+            'createdAt',
+            'updatedAt',
+            'verifiedBy',
+            'verifiedAt',
+            'version',
+          ]
+        : [
+            'id',
+            'villageId',
+            'meaning',
+            'explanation',
+            'sourceId',
+            'dataStatus',
+            'createdBy',
+            'createdAt',
+            'updatedAt',
+            'verifiedBy',
+            'verifiedAt',
+            'version',
+          ]
+      : creating
+        ? ['role', 'enabled']
+        : review
+          ? ['dataStatus', 'verifiedBy', 'verifiedAt']
+          : p.endsWith('/role')
+            ? ['role']
+            : ['enabled'];
+
     check(
       Object.keys(row.new_value || {}).length === allowed.length &&
         Object.keys(row.new_value || {}).every((key) => allowed.includes(key)),
@@ -599,6 +646,7 @@ async function main() {
       persistenceChecks++;
     }
   }
+
   check(
     audits.length === successfulMutations.length,
     'Unexpected extra/missing audit records.',

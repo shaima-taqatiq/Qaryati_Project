@@ -277,6 +277,7 @@ async function main() {
     if (process.env[k]) env[k] = process.env[k];
   Object.assign(env, {
     NODE_ENV: 'test',
+    DB_RUN_MIGRATIONS: 'true',
     QARYATI_ISOLATED_TESTS: 'true',
     DB_HOST: '127.0.0.1',
     DB_PORT: String(pgPort),
