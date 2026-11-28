@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -16,6 +17,7 @@ import type { Response } from 'express';
 import { VillageNameService } from '../services/names/village-name.service';
 import { CreateVillageNameDto } from '../dto/names/create-village-name.dto';
 import { UpdateVillageNameDto } from '../dto/names/update-village-name.dto';
+import { DeleteVillageNameQueryDto } from '../dto/names/delete-village-name-query.dto';
 import { PageQueryDto } from '../../common/dto/page-query.dto';
 import { DataStatus } from '../../common/verification/data-status.enum';
 import { NameType } from '../entities/names/name-type.enum';
@@ -47,9 +49,10 @@ export class VillageNameController {
   async create(
     @Param('villageId', ParseIntPipe) villageId: number,
     @Body() dto: CreateVillageNameDto,
+    @Req() request: { user: { id: string } },
     @Res({ passthrough: true }) response: Response,
   ) {
-    const name = await this.villageNameService.create(villageId, dto);
+    const name = await this.villageNameService.create(villageId, dto, request.user.id);
     response.setHeader(
       'Location',
       `/api/v1/villages/${villageId}/names/${name.id}`,
@@ -63,8 +66,9 @@ export class VillageNameController {
     @Param('villageId', ParseIntPipe) villageId: number,
     @Param('nameId', ParseIntPipe) nameId: number,
     @Body() dto: UpdateVillageNameDto,
+    @Req() request: { user: { id: string } },
   ) {
-    return this.villageNameService.update(villageId, nameId, dto);
+    return this.villageNameService.update(villageId, nameId, dto, request.user.id);
   }
 
   @Delete(':nameId')
@@ -73,7 +77,14 @@ export class VillageNameController {
   async delete(
     @Param('villageId', ParseIntPipe) villageId: number,
     @Param('nameId', ParseIntPipe) nameId: number,
+    @Query() query: DeleteVillageNameQueryDto,
+    @Req() request: { user: { id: string } },
   ): Promise<void> {
-    await this.villageNameService.delete(villageId, nameId);
+    await this.villageNameService.delete(
+      villageId,
+      nameId,
+      query.version,
+      request.user.id,
+    );
   }
 }
