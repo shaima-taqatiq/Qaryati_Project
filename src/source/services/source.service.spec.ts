@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { requestContext } from '../../common/context/request-context';
 import { AuditService } from '../../audit/audit.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Source, SourceType } from '../entities/source.entity';
@@ -119,4 +120,157 @@ describe('SourceService', () => {
     });
     expect(page.content[0]).not.toHaveProperty('createdBy');
   });
+
+  describe('SourceService additional coverage', () => {
+  it('rejects an outdated version before executing the update', async () => {
+    updates.findOneBy.mockResolvedValue(old);
+
+    await expect(
+      service.update(7, { ...replacement, version: 1 }, '2'),
+    ).rejects.toMatchObject({ status: 409 });
+
+    expect(updates.update).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('rejects updating a source that does not exist', async () => {
+    updates.findOneBy.mockResolvedValue(null);
+
+    await expect(
+      service.update(99, replacement, '2'),
+    ).rejects.toBeInstanceOf(ResourceNotFoundException);
+
+    expect(updates.update).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('includes the request ID in the creation audit record', async () => {
+    const dto = { title: 'Atlas', sourceType: SourceType.BOOK };
+    const entity = {
+      ...dto,
+      createdBy: '2',
+      author: null,
+      publisher: null,
+      url: null,
+      publicationYear: null,
+    };
+    const saved = {
+      ...entity,
+      id: 8,
+      version: 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    manager.create.mockReturnValue(entity);
+    manager.save.mockResolvedValue(saved);
+
+    await requestContext.run({ requestId: 'source-create-123' }, async () => {
+      await service.create(dto, '2');
+    });
+
+    expect(audit.record).toHaveBeenCalledWith(
+      manager,
+      expect.objectContaining({ requestId: 'source-create-123' }),
+    );
+  });
+
+  it('includes the request ID in the update audit record', async () => {
+    const next = { ...old, ...replacement, version: 1, updatedAt: new Date(1) };
+
+    updates.findOneBy.mockResolvedValue(old);
+    updates.update.mockResolvedValue({ affected: 1 });
+    updates.findOneByOrFail.mockResolvedValue(next);
+
+    await requestContext.run({ requestId: 'source-update-123' }, async () => {
+      await service.update(7, replacement, '2');
+    });
+
+    expect(audit.record).toHaveBeenCalledWith(
+      manager,
+      expect.objectContaining({ requestId: 'source-update-123' }),
+    );
+  });
+
+  it('rejects a request ID longer than 64 characters before starting a transaction', async () => {
+    await requestContext.run({ requestId: 'a'.repeat(65) }, async () => {
+      await expect(
+        service.create(
+          { title: 'Atlas', sourceType: SourceType.BOOK },
+          '2',
+        ),
+      ).rejects.toMatchObject({ status: 400 });
+    });
+
+    expect(repository.manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'name,asc',
+    'id,sideways',
+    'title,asc,extra',
+    ',asc',
+    'publicationYear,desc,extra',
+  ])('rejects invalid sort expression: %s', async (sort) => {
+    await expect(
+      service.findAll({ page: 1, size: 10, sort }),
+    ).rejects.toMatchObject({ status: 400 });
+
+    expect(repository.findAndCount).not.toHaveBeenCalled();
+  });
+
+  it('rejects a page offset outside the safe integer range', async () => {
+    await expect(
+      service.findAll({
+        page: Number.MAX_SAFE_INTEGER,
+        size: 100,
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+
+    expect(repository.findAndCount).not.toHaveBeenCalled();
+  });
+
+  it('returns an empty page with zero total pages', async () => {
+    repository.findAndCount.mockResolvedValue([[], 0]);
+
+    await expect(
+      service.findAll({ page: 1, size: 20 }),
+    ).resolves.toEqual({
+      content: [],
+      page: 1,
+      size: 20,
+      totalElements: 0,
+      totalPages: 0,
+    });
+  });
+
+  it('propagates an audit failure during creation', async () => {
+    const entity = {
+      title: 'Atlas',
+      sourceType: SourceType.BOOK,
+      author: null,
+      publisher: null,
+      publicationYear: null,
+      url: null,
+      createdBy: '2',
+    };
+
+    manager.create.mockReturnValue(entity);
+    manager.save.mockResolvedValue({
+      ...entity,
+      id: 8,
+      version: 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    audit.record.mockRejectedValue(new Error('Audit database failure'));
+
+    await expect(
+      service.create(
+        { title: 'Atlas', sourceType: SourceType.BOOK },
+        '2',
+      ),
+    ).rejects.toThrow('Audit database failure');
+  });
+});
 });

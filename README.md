@@ -41,7 +41,7 @@ Create a `.env` file in the project root based on `.env.example`:
 DB_HOST=127.0.0.1
 DB_PORT=5433
 DB_USERNAME=qaryati
-DB_PASSWORD=qaryati
+DB_PASSWORD=REPLACE_LOCALLY
 DB_DATABASE=qaryati
 JWT_SECRET=REPLACE_LOCALLY
 ```

@@ -41,6 +41,21 @@ export class SourceService {
     };
   }
 
+  private auditSnapshot(response: SourceResponseDto) {
+    return {
+      id: response.id,
+      title: response.title,
+      sourceType: response.sourceType,
+      author: response.author,
+      publisher: response.publisher,
+      publicationYear: response.publicationYear,
+      url: response.url,
+      createdAt: response.createdAt,
+      updatedAt: response.updatedAt,
+      version: response.version,
+    };
+  }
+
   async create(dto: CreateSourceDto, userId: string): Promise<SourceResponseDto> {
     const requestId = this.auditRequestId();
     return this.repository.manager.transaction(async (manager) => {
@@ -55,7 +70,7 @@ export class SourceService {
         entityType: 'Source',
         entityId: String(saved.id),
         userId,
-        newValue: { ...response },
+        newValue: this.auditSnapshot(response),
         requestId,
       });
       return response;
@@ -90,8 +105,8 @@ export class SourceService {
         entityType: 'Source',
         entityId: String(id),
         userId,
-        oldValue: { ...SourceMapper.toResponse(current) },
-        newValue: { ...updated },
+        oldValue: this.auditSnapshot(SourceMapper.toResponse(current)),
+        newValue: this.auditSnapshot(updated),
         requestId,
       });
       return updated;
@@ -118,7 +133,7 @@ export class SourceService {
       take: size,
     });
     return {
-      content: sources.map(SourceMapper.toResponse),
+      content: sources.map((source) => SourceMapper.toResponse(source)),
       page,
       size,
       totalElements,

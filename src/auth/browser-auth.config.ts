@@ -23,6 +23,26 @@ export class BrowserAuthConfig {
     this.origins = [];
     this.trustedProxies = [];
     this.csrfSecret = '';
+    const proxies = String(config.get('BROWSER_AUTH_TRUSTED_PROXIES') ?? '')
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    for (const proxy of proxies) {
+      const [address, bits, extra] = proxy.split('/');
+      const version = isIP(address);
+      if (
+        !version ||
+        extra !== undefined ||
+        (bits !== undefined &&
+          (!/^[0-9]+$/.test(bits) ||
+            Number(bits) < 1 ||
+            Number(bits) > (version === 4 ? 32 : 128)))
+      )
+        throw new Error(
+          'Trusted proxies must be explicit IP addresses or restricted CIDRs',
+        );
+    }
+    this.trustedProxies = proxies;
     if (!this.enabled) return;
     if (
       !this.secure &&
@@ -64,28 +84,8 @@ export class BrowserAuthConfig {
         'An independent CSRF secret of at least 32 characters is required',
       );
     this.csrfSecret = secret;
-    const proxies = String(config.get('BROWSER_AUTH_TRUSTED_PROXIES') ?? '')
-      .split(',')
-      .map((x) => x.trim())
-      .filter(Boolean);
     if (!this.secure && proxies.length)
       throw new Error('Local HTTP mode does not allow trusted proxies');
-    for (const proxy of proxies) {
-      const [address, bits, extra] = proxy.split('/');
-      const version = isIP(address);
-      if (
-        !version ||
-        extra !== undefined ||
-        (bits !== undefined &&
-          (!/^[0-9]+$/.test(bits) ||
-            Number(bits) < 1 ||
-            Number(bits) > (version === 4 ? 32 : 128)))
-      )
-        throw new Error(
-          'Trusted proxies must be explicit IP addresses or restricted CIDRs',
-        );
-    }
-    this.trustedProxies = proxies;
   }
   assertRoute(request: Request) {
     if (!this.enabled) throw new NotFoundException('Resource not found');

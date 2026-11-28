@@ -9,7 +9,7 @@ import { Type } from 'class-transformer';
 
 export class UpdateNameOriginDto {
   @IsInt()
-  @Min(0)
+  @Min(1)
   version: number;
 
   @IsOptional()

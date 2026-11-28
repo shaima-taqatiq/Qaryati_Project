@@ -1,4 +1,4 @@
-﻿FROM node:24-bookworm-slim AS builder
+FROM node:24-bookworm-slim AS builder
 
 WORKDIR /app
 
@@ -22,5 +22,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/docs ./docs
 
 EXPOSE 3000
+
+USER node
 
 CMD ["node", "dist/main"]

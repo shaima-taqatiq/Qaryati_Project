@@ -13,12 +13,12 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   const browser = app.get(BrowserAuthConfig);
+  if (browser.trustedProxies.length)
+    app
+      .getHttpAdapter()
+      .getInstance()
+      .set('trust proxy', browser.trustedProxies);
   if (browser.enabled) {
-    if (browser.trustedProxies.length)
-      app
-        .getHttpAdapter()
-        .getInstance()
-        .set('trust proxy', browser.trustedProxies);
     app.enableCors({
       origin: browser.origins,
       credentials: true,
