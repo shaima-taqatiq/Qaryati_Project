@@ -77,16 +77,16 @@ describe('EconomicActivityController service forwarding', () => {
     expect(service.create).toHaveBeenCalledWith(7, dto, '9');
   });
 
-  it('forwards replace IDs, DTO, and authenticated user ID', () => {
+  it('forwards replace IDs, DTO, and authenticated user ID', async () => {
     const dto = { name: 'Olives', version: 0 };
 
-    controller.replace('7', '5', dto as never, { user: { id: '9' } });
+    await controller.replace('7', '5', dto as never, { user: { id: '9' } });
 
     expect(service.replace).toHaveBeenCalledWith(7, 5, dto, '9');
   });
 
-  it('forwards remove IDs, version, and authenticated user ID', () => {
-    controller.remove('7', '5', { version: 0 }, { user: { id: '9' } });
+  it('forwards remove IDs, version, and authenticated user ID', async () => {
+    await controller.remove('7', '5', { version: 0 }, { user: { id: '9' } });
 
     expect(service.remove).toHaveBeenCalledWith(7, 5, 0, '9');
   });
@@ -102,16 +102,16 @@ describe('EconomicActivityController service forwarding', () => {
     expect(service.remove).not.toHaveBeenCalled();
   });
 
-  it('forwards list query', () => {
+  it('forwards list query', async () => {
     const query = { page: 1, size: 10 };
 
-    controller.findAll('7', query as never);
+    await controller.findAll('7', query as never);
 
     expect(service.findAll).toHaveBeenCalledWith(7, query);
   });
 
-  it('forwards IDs for a single economic activity', () => {
-    controller.findOne('7', '5');
+  it('forwards IDs for a single economic activity', async () => {
+    await controller.findOne('7', '5');
 
     expect(service.findOne).toHaveBeenCalledWith(7, 5);
   });

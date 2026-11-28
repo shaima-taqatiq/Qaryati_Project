@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { setTimeout: delay } = require('node:timers/promises');
 const { withLandmarkDatabase } = require('./landmark-fixture.cjs');
 
-test('Landmark PUT over HTTP with isolated PostgreSQL', async () => {
+void test('Landmark PUT over HTTP with isolated PostgreSQL', async () => {
   await withLandmarkDatabase(async ({ sql, http, accounts, list, initial, sourceIds }) => {
     const created = await http('POST', list, accounts.ADMIN.token, initial);
     assert.equal(created.status, 201);

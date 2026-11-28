@@ -45,7 +45,7 @@ function load(root, source, overrides = {}) {
 }
 for (const [kind, relative, filename] of runners) {
   const source = fs.readFileSync(path.join(root, relative), 'utf8');
-  test(`${kind}: repeated runs allocate distinct ignored directories`, (t) => {
+  void test(`${kind}: repeated runs allocate distinct ignored directories`, (t) => {
     const repo = fixture(t),
       c = load(repo, source);
     const outputs = Array.from({ length: 20 }, () =>
@@ -66,7 +66,7 @@ for (const [kind, relative, filename] of runners) {
       /^\.tmp\r?$/m,
     );
   });
-  test(`${kind}: historical and existing report files are preserved`, (t) => {
+  void test(`${kind}: historical and existing report files are preserved`, (t) => {
     const repo = fixture(t),
       c = load(repo, source);
     fs.mkdirSync(path.join(repo, 'docs', 'evidence'), { recursive: true });
@@ -81,7 +81,7 @@ for (const [kind, relative, filename] of runners) {
     assert.deepEqual(fs.readFileSync(output.file), previous);
     assert.equal(fs.readFileSync(history, 'utf8'), 'historical bytes');
   });
-  test(`${kind}: directory collision fails without reusing or deleting it`, (t) => {
+  void test(`${kind}: directory collision fails without reusing or deleting it`, (t) => {
     const repo = fixture(t),
       c = load(repo, source, { crypto: { randomUUID: () => 'collision' } });
     const output = c.createReportOutput(kind, filename);
@@ -98,7 +98,7 @@ for (const [kind, relative, filename] of runners) {
     );
   });
   for (const ancestor of ['.tmp', '.tmp/validation']) {
-    test(`${kind}: rejects file at ${ancestor}`, (t) => {
+    void test(`${kind}: rejects file at ${ancestor}`, (t) => {
       const repo = fixture(t),
         c = load(repo, source),
         target = path.join(repo, ancestor);
@@ -111,7 +111,7 @@ for (const [kind, relative, filename] of runners) {
       assert.equal(fs.readFileSync(target, 'utf8'), 'preserve');
     });
   }
-  test(`${kind}: rejects linked output ancestors`, (t) => {
+  void test(`${kind}: rejects linked output ancestors`, (t) => {
     const repo = fixture(t),
       external = fixture(t),
       c = load(repo, source);
@@ -127,7 +127,7 @@ for (const [kind, relative, filename] of runners) {
     assert.deepEqual(fs.readdirSync(external), []);
     fs.unlinkSync(path.join(repo, '.tmp'));
   });
-  test(`${kind}: rejects replacement of an allocated directory with a link`, (t) => {
+  void test(`${kind}: rejects replacement of an allocated directory with a link`, (t) => {
     const repo = fixture(t),
       external = fixture(t),
       c = load(repo, source);
@@ -142,7 +142,7 @@ for (const [kind, relative, filename] of runners) {
     assert.deepEqual(fs.readdirSync(external), []);
     fs.unlinkSync(output.directory);
   });
-  test(`${kind}: failed writes remove only their own partial file`, (t) => {
+  void test(`${kind}: failed writes remove only their own partial file`, (t) => {
     const repo = fixture(t),
       injected = {
         ...fs,
@@ -162,7 +162,7 @@ for (const [kind, relative, filename] of runners) {
     assert.equal(fs.existsSync(output.file), false);
     assert.equal(fs.readFileSync(sibling, 'utf8'), 'untouched');
   });
-  test(`${kind}: serialization failure creates no incomplete report`, (t) => {
+  void test(`${kind}: serialization failure creates no incomplete report`, (t) => {
     const repo = fixture(t),
       c = load(repo, source),
       output = c.createReportOutput(kind, filename);
@@ -171,7 +171,7 @@ for (const [kind, relative, filename] of runners) {
     assert.throws(() => c.writeReportOutput(output, circular), /circular/i);
     assert.deepEqual(fs.readdirSync(output.directory), []);
   });
-  test(`${kind}: report allocation precedes infrastructure setup`, () => {
+  void test(`${kind}: report allocation precedes infrastructure setup`, () => {
     const main = source.slice(source.indexOf('async function main() {'));
     assert.ok(
       main.indexOf('createReportOutput(') < main.indexOf('fs.mkdtempSync('),
@@ -183,7 +183,7 @@ for (const [kind, relative, filename] of runners) {
     assert.doesNotMatch(source, /fs\.writeFileSync\(reportFile/);
   });
   for (const writeFails of [false, true]) {
-    test(`${kind}: actual cleanup orchestration survives failed run${writeFails ? ' and report write' : ''}`, async (t) => {
+    void test(`${kind}: actual cleanup orchestration survives failed run${writeFails ? ' and report write' : ''}`, async (t) => {
       const repo = fixture(t),
         logs = [],
         prefix =

@@ -111,22 +111,22 @@ function manifest(overrides = {}) {
   fs.writeFileSync(file, JSON.stringify(value));
   return file;
 }
-test('original baseline backup remains accepted with verified snapshot hashes', () => {
+void test('original baseline backup remains accepted with verified snapshot hashes', () => {
   const file = manifest({ head: baseline.sourceCommit });
   assert.equal(runtime.verifyBackup(file), safety.hash(fs.readFileSync(file)));
 });
-test('real existing descendant commit is accepted without Git writes or baseline changes', () => {
+void test('real existing descendant commit is accepted without Git writes or baseline changes', () => {
   assert.equal(git(['cat-file', '-t', descendant]), 'commit');
   assert.equal(runtime.verifyBackup(manifest()).length, 64);
 });
-test('older commit outside the baseline descendant chain is rejected', () => {
+void test('older commit outside the baseline descendant chain is rejected', () => {
   const older = git(['rev-parse', baseline.sourceCommit + '^']);
   assert.throws(
     () => runtime.verifyBackup(manifest({ head: older })),
     /does not descend/,
   );
 });
-test('missing Git object and non-commit Git object are rejected', () => {
+void test('missing Git object and non-commit Git object are rejected', () => {
   assert.throws(
     () => runtime.verifyBackup(manifest({ head: '0'.repeat(40) })),
     /missing/,
@@ -137,14 +137,14 @@ test('missing Git object and non-commit Git object are rejected', () => {
     /missing/,
   );
 });
-test('abbreviated IDs, refs and option-like commit values are rejected', () => {
+void test('abbreviated IDs, refs and option-like commit values are rejected', () => {
   for (const head of [descendant.slice(0, 8), 'HEAD', '--all', null])
     assert.throws(
       () => runtime.verifyBackup(manifest({ head })),
       /Invalid backup commit/,
     );
 });
-test('coverage comes from recorded newer commit including newly tracked files', () => {
+void test('coverage comes from recorded newer commit including newly tracked files', () => {
   const original = childProcess.execFileSync;
   try {
     childProcess.execFileSync = function (command, args, options) {
@@ -165,7 +165,7 @@ test('coverage comes from recorded newer commit including newly tracked files', 
     childProcess.execFileSync = original;
   }
 });
-test('missing tracked snapshot entry is rejected', () => {
+void test('missing tracked snapshot entry is rejected', () => {
   const omitted = entries.slice(1);
   assert.throws(
     () =>
@@ -175,7 +175,7 @@ test('missing tracked snapshot entry is rejected', () => {
     /omits tracked source/,
   );
 });
-test('tampered snapshot bytes are rejected even with a valid newer commit', () => {
+void test('tampered snapshot bytes are rejected even with a valid newer commit', () => {
   const file = path.join(snapshot, entries[0].path);
   const saved = fs.readFileSync(file);
   try {
@@ -188,7 +188,7 @@ test('tampered snapshot bytes are rejected even with a valid newer commit', () =
     fs.writeFileSync(file, saved);
   }
 });
-test('foreign workspace and incomplete verification remain rejected', () => {
+void test('foreign workspace and incomplete verification remain rejected', () => {
   assert.throws(
     () => runtime.verifyBackup(manifest({ source: os.tmpdir() })),
     /another workspace/,
@@ -202,7 +202,7 @@ test('foreign workspace and incomplete verification remain rejected', () => {
     /Incomplete/,
   );
 });
-test('snapshot traversal remains rejected without reading outside its owned directory', () => {
+void test('snapshot traversal remains rejected without reading outside its owned directory', () => {
   const extra = [...entries, { path: '../outside', sha256: '0'.repeat(64) }];
   assert.throws(
     () =>

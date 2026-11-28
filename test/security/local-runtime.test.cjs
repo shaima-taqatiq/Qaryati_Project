@@ -37,12 +37,12 @@ function configuration() {
     csrfSecret: 'e'.repeat(96),
   };
 }
-test('trusted baseline covers all 8 migrations and 14 source/SQL files', () => {
+void test('trusted baseline covers all 8 migrations and 14 source/SQL files', () => {
   const b = verifyBaseline();
   assert.equal(b.entries.length, 14);
   assert.equal(b.registration.length, 8);
 });
-test('altered source is rejected against Git without editing a migration', () => {
+void test('altered source is rejected against Git without editing a migration', () => {
   const original = fs.readFileSync;
   try {
     fs.readFileSync = function (file, ...args) {
@@ -62,13 +62,13 @@ test('altered source is rejected against Git without editing a migration', () =>
     fs.readFileSync = original;
   }
 });
-test('registered verified source loads all migrations without executing SQL', () => {
+void test('registered verified source loads all migrations without executing SQL', () => {
   assert.deepEqual(
     safety.migrationClasses().map((x) => x.name),
     verifyBaseline().registration,
   );
 });
-test('valid isolated configuration accepted', () => {
+void test('valid isolated configuration accepted', () => {
   assert.equal(validateConfig(configuration()).database, 'qaryati_local_app');
 });
 for (const [label, change] of [
@@ -85,12 +85,12 @@ for (const [label, change] of [
   ['HTTP Origin', (c) => (c.origin = 'http://localhost:15443')],
   ['unknown installation', (c) => (c.installationId = 'unknown')],
 ])
-  test('rejects ' + label, () => {
+  void test('rejects ' + label, () => {
     const c = configuration();
     change(c);
     assert.throws(() => validateConfig(c));
   });
-test('runtime environment preserves production policy and ignores ambient database overrides', () => {
+void test('runtime environment preserves production policy and ignores ambient database overrides', () => {
   const env = appEnvironment(configuration());
   assert.equal(env.DB_DATABASE, 'qaryati_local_app');
   assert.equal(env.DB_RUN_MIGRATIONS, 'false');
@@ -103,7 +103,7 @@ test('runtime environment preserves production policy and ignores ambient databa
   assert.equal(env.BROWSER_AUTH_ALLOW_LOCAL_HTTP, undefined);
   assert.equal(env.BROWSER_AUTH_TRUSTED_PROXIES, '127.0.0.1');
 });
-test('identity failure executes only read-only transaction and rolls back before any write', async () => {
+void test('identity failure executes only read-only transaction and rolls back before any write', async () => {
   const queries = [];
   const fake = {
     query: async (sql) => {
@@ -126,7 +126,7 @@ test('identity failure executes only read-only transaction and rolls back before
     false,
   );
 });
-test('bootstrap CLI without explicit approval rejects before opening database', () => {
+void test('bootstrap CLI without explicit approval rejects before opening database', () => {
   const { spawnSync } = require('node:child_process');
   const r = spawnSync(
     process.execPath,

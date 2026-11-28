@@ -20,7 +20,7 @@ const {
 } = require('../../dist/users/users.service.js');
 const { root } = safety;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-test(
+void test(
   'owned local runtime: initialization, read-only safety, migrations, bootstrap, HTTPS, restart and recovery',
   { timeout: 180000 },
   async () => {

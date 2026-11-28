@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { setTimeout: delay } = require('node:timers/promises');
 const { withLandmarkDatabase } = require('./landmark-fixture.cjs');
 
-test('Landmark DELETE over HTTP with isolated PostgreSQL', async t => {
+void test('Landmark DELETE over HTTP with isolated PostgreSQL', async t => {
   await withLandmarkDatabase(async ({ sql, http, accounts, list, initial }) => {
     async function create() {
       const res = await http('POST', list, accounts.EDITOR.token, initial);

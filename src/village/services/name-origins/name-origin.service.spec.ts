@@ -103,7 +103,7 @@ describe('NameOriginService', () => {
     };
 
     const manager = createManager(
-      new Map([
+      new Map<unknown, Record<string, jest.Mock>>([
         [NameOrigin, originRepository],
         [Village, villageRepository],
       ]),
@@ -164,7 +164,7 @@ describe('NameOriginService', () => {
     };
 
     const manager = createManager(
-      new Map([
+      new Map<unknown, Record<string, jest.Mock>>([
         [NameOrigin, originRepository],
         [Village, villageRepository],
       ]),
@@ -202,7 +202,7 @@ describe('NameOriginService', () => {
     };
 
     const manager = createManager(
-      new Map([
+      new Map<unknown, Record<string, jest.Mock>>([
         [NameOrigin, originRepository],
         [Village, villageRepository],
       ]),
@@ -401,7 +401,7 @@ describe('NameOriginService', () => {
     };
 
     const manager = createManager(
-      new Map([
+      new Map<unknown, Record<string, jest.Mock>>([
         [NameOrigin, originRepository],
         [Village, villageRepository],
       ]),
