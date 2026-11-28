@@ -1,25 +1,21 @@
-import { ConflictException, UnprocessableEntityException } from '@nestjs/common';
+﻿import { ConflictException, UnprocessableEntityException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 
 import { VillageService } from './village.service';
-import { AuditService } from '../../audit/audit.service';
-import { AuditAction } from '../../audit/entities/audit-log.entity';
 import { Village } from '../entities/village.entity';
 import { Governorate } from '../entities/governorate.entity';
 
 describe('VillageService', () => {
   let service: VillageService;
   let dataSource: { transaction: jest.Mock };
-  let auditService: { record: jest.Mock };
   let villageRepository: Partial<Record<keyof Repository<Village>, jest.Mock>>;
 
   beforeEach(async () => {
     dataSource = {
       transaction: jest.fn(),
     };
-    auditService = { record: jest.fn() };
 
     villageRepository = {
       findOne: jest.fn(),
@@ -31,7 +27,6 @@ describe('VillageService', () => {
         VillageService,
         { provide: DataSource, useValue: dataSource },
         { provide: getRepositoryToken(Village), useValue: villageRepository },
-        { provide: AuditService, useValue: auditService },
       ],
     }).compile();
 
@@ -96,81 +91,5 @@ describe('VillageService', () => {
         version: 1,
       }),
     ).rejects.toBeInstanceOf(ConflictException);
-  });
-  it('deletes a village and records the audit', async () => {
-    const village = {
-      id: 1,
-      slug: 'beit-wazan',
-      nameAr: 'بيت وزن',
-      nameEn: 'Beit Wazan',
-      governorateId: 3,
-      localAuthorityId: 4,
-      version: 2,
-    };
-
-    const villageRepositoryForTransaction = {
-      findOne: jest.fn().mockResolvedValue(village),
-      delete: jest.fn().mockResolvedValue({ affected: 1 }),
-    };
-
-    const manager = {
-      getRepository: jest.fn((entity) => {
-        if (entity === Village) return villageRepositoryForTransaction;
-        throw new Error('Unexpected repository');
-      }),
-    };
-
-    dataSource.transaction.mockImplementation((callback) => callback(manager));
-
-    await service.delete(1, 'admin-1');
-
-    expect(villageRepositoryForTransaction.delete).toHaveBeenCalledWith(1);
-    expect(auditService.record).toHaveBeenCalledWith(manager, {
-      action: AuditAction.DELETE,
-      entityType: 'Village',
-      entityId: '1',
-      userId: 'admin-1',
-      oldValue: {
-        id: 1,
-        slug: 'beit-wazan',
-        nameAr: 'بيت وزن',
-        nameEn: 'Beit Wazan',
-        governorateId: 3,
-        localAuthorityId: 4,
-        version: 2,
-      },
-      newValue: null,
-    });
-  });
-
-  it('propagates audit failure during village deletion', async () => {
-    const villageRepositoryForTransaction = {
-      findOne: jest.fn().mockResolvedValue({
-        id: 1,
-        slug: 'beit-wazan',
-        nameAr: 'بيت وزن',
-        nameEn: 'Beit Wazan',
-        governorateId: 3,
-        localAuthorityId: 4,
-        version: 2,
-      }),
-      delete: jest.fn().mockResolvedValue({ affected: 1 }),
-    };
-
-    const manager = {
-      getRepository: jest.fn((entity) => {
-        if (entity === Village) return villageRepositoryForTransaction;
-        throw new Error('Unexpected repository');
-      }),
-    };
-
-    const auditError = new Error('Audit database failure');
-    auditService.record.mockRejectedValue(auditError);
-    dataSource.transaction.mockImplementation((callback) => callback(manager));
-
-    await expect(service.delete(1, 'admin-1')).rejects.toThrow('Audit database failure');
-
-    expect(villageRepositoryForTransaction.delete).toHaveBeenCalledWith(1);
-    expect(auditService.record).toHaveBeenCalled();
   });
 });

@@ -17,8 +17,6 @@ import { VillageMapper } from '../mappers/village.mapper';
 import { VillagePolicy } from '../policies/village.policy';
 import { escapeLike } from '../../common/utils/escape-like';
 import { PageResponse } from '../../common/dto/page-response.dto';
-import { AuditService } from '../../audit/audit.service';
-import { AuditAction } from '../../audit/entities/audit-log.entity';
 
 @Injectable()
 export class VillageService {
@@ -26,7 +24,6 @@ export class VillageService {
     private readonly dataSource: DataSource,
     @InjectRepository(Village)
     private readonly villageRepository: Repository<Village>,
-    private readonly audit: AuditService,
   ) {}
 
   async create(dto: CreateVillageDto) {
@@ -272,7 +269,7 @@ export class VillageService {
     });
   }
 
-  async delete(id: number, userId: string): Promise<void> {
+  async delete(id: number): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Village);
       const village = await repo.findOne({ where: { id } });
@@ -281,26 +278,7 @@ export class VillageService {
         throw new NotFoundException('Village not found');
       }
 
-      const before: Record<string, unknown> = {
-        id: village.id,
-        slug: village.slug,
-        nameAr: village.nameAr,
-        nameEn: village.nameEn,
-        governorateId: village.governorateId,
-        localAuthorityId: village.localAuthorityId,
-        version: village.version,
-      };
-
       await repo.delete(id);
-
-      await this.audit.record(manager, {
-        action: AuditAction.DELETE,
-        entityType: 'Village',
-        entityId: String(id),
-        userId,
-        oldValue: before,
-        newValue: null,
-      });
     });
   }
 

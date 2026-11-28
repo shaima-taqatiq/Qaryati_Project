@@ -51,23 +51,6 @@ describe('Browser authentication configuration', () => {
   ])('fails closed for invalid configuration %#', (overrides) => {
     expect(() => config(overrides)).toThrow();
   });
-  it('applies trusted proxy configuration when browser authentication is disabled', () => {
-    const settings = config({
-      BROWSER_AUTH_ENABLED: 'false',
-      BROWSER_AUTH_TRUSTED_PROXIES: '127.0.0.1,10.2.3.0/24',
-    });
-    expect(settings.enabled).toBe(false);
-    expect(settings.trustedProxies).toEqual(['127.0.0.1', '10.2.3.0/24']);
-  });
-
-  it('rejects invalid trusted proxy configuration when browser authentication is disabled', () => {
-    expect(() =>
-      config({
-        BROWSER_AUTH_ENABLED: 'false',
-        BROWSER_AUTH_TRUSTED_PROXIES: 'true',
-      }),
-    ).toThrow();
-  });
   it('accepts only explicit secure Origins and exact trusted proxies', () => {
     const settings = config({
       BROWSER_AUTH_TRUSTED_PROXIES: '127.0.0.1,10.2.3.0/24',

@@ -114,7 +114,7 @@ Swagger UI reads the same OpenAPI JSON and sends actual requests; it does not en
 ## Remaining deployment limits
 
 - Storage is in memory per application process and resets on restart. Multiple replicas need an agreed shared storage/edge policy; this is not a distributed brute-force defense.
-- The application does not enable blanket trust proxy. Arbitrary X-Forwarded-For cannot change the client key unless the request comes through an explicitly configured trusted proxy. BROWSER_AUTH_TRUSTED_PROXIES configures Express trust for both Bearer and Browser routes, even when Browser Auth is disabled. Configure only known proxy IP/CIDR entries with the team; otherwise clients may share the proxy's budget. NAT clients can share a budget. The library also normalizes IPv6 addresses.
+- The application does not enable blanket trust proxy. Arbitrary X-Forwarded-For cannot change the client key under this configuration. Behind a proxy, configure only known trusted proxy addresses with the team; otherwise clients may share the proxy's budget. NAT clients can share a budget. The library also normalizes IPv6 addresses.
 - No account lockout, CAPTCHA, multi-factor login, refresh token, CORS policy, load test or general endpoint rate limiting is added here.
 - The global PostgreSQL BIGINT-to-Number precision limitation is unchanged.
 - A database constraint error during audit persistence is tested. Process crashes, network partitions, concurrent row-lock races and distributed failures are not covered by these rollback cases.

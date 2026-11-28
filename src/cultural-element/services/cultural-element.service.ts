@@ -75,8 +75,8 @@ export class CulturalElementService {
       const scope = { villageId, id };
       const current = await repo.findOneBy(scope);
       if (!current) throw new ResourceNotFoundException('Cultural element not found');
-      if (String(current.version) !== String(dto.version)) throw new ConflictException('Cultural element was modified; reload and retry');
-      if (Number(current.version) === Number.MAX_SAFE_INTEGER) throw new ConflictException('Version cannot be incremented safely');
+      if (current.version !== dto.version) throw new ConflictException('Cultural element was modified; reload and retry');
+      if (current.version === Number.MAX_SAFE_INTEGER) throw new ConflictException('Version cannot be incremented safely');
       if (!sourceExists) throw new BusinessRuleViolationException('Source does not exist');
 
       const before = CulturalElementMapper.toResponse(current);
@@ -111,7 +111,7 @@ export class CulturalElementService {
       const scope = { villageId, id };
       const current = await repo.findOneBy(scope);
       if (!current) throw new ResourceNotFoundException('Cultural element not found');
-      if (String(current.version) !== String(version)) throw new ConflictException('Cultural element was modified; reload and retry');
+      if (current.version !== version) throw new ConflictException('Cultural element was modified; reload and retry');
 
       const before = CulturalElementMapper.toResponse(current);
       const result = await repo.delete({ ...scope, version });

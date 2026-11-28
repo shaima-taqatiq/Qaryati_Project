@@ -9,7 +9,6 @@ import {
   Post,
   Put,
   Query,
-  Req,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -59,10 +58,7 @@ export class VillageController {
   @Delete(':id')
   @Roles(Role.ADMIN)
   @HttpCode(204)
-  async delete(
-    @Param('id', ParseIntPipe) id: number,
-    @Req() request: { user: { id: string } },
-  ): Promise<void> {
-    await this.villageService.delete(id, request.user.id);
+  async delete(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    await this.villageService.delete(id);
   }
 }

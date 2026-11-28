@@ -1,4 +1,4 @@
-services:
+﻿services:
   postgres:
     image: postgres:16
     restart: unless-stopped
@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
       POSTGRES_DB: ${DB_DATABASE:-qaryati}
     ports:
-      - "127.0.0.1:${DB_PORT:-5433}:5432"
+      - "${DB_PORT:-5433}:5432"
     volumes:
       - qaryati_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -29,7 +29,7 @@ services:
       DB_RUN_MIGRATIONS: "true"
       PORT: "3000"
     ports:
-      - "127.0.0.1:3000:3000"
+      - "3000:3000"
     depends_on:
       postgres:
         condition: service_healthy

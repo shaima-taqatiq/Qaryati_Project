@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { SourceModule } from '../source/source.module';
-import { AuditModule } from '../audit/audit.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { GovernorateController } from './controllers/governorate.controller';
@@ -27,7 +26,6 @@ import { VillageFacade, VillageFacadeService } from './facades/village.facade';
   imports: [
     TypeOrmModule.forFeature([Governorate, LocalAuthority, Village, VillageName, NameOrigin]),
     SourceModule,
-    AuditModule,
   ],
   controllers: [
     GovernorateController,
