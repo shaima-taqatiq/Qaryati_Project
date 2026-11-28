@@ -1,0 +1,436 @@
+{
+  "startedAt": "2026-11-28T17:26:18.597Z",
+  "database": "village_postman_6df22d6b8a7eb4e8",
+  "isolation": "fresh private loopback PostgreSQL cluster",
+  "collectionSha256": "00f1ff678fa992d973c0cae6164957764be0e26e094a5b35d9df0ca65a205274",
+  "newmanVersion": "6.2.1",
+  "planned": 22,
+  "requests": [
+    {
+      "name": "Setup - Login admin",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "admin login succeeds",
+          "passed": true
+        },
+        {
+          "name": "admin token received",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Setup - Login editor",
+      "method": "POST",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "editor login succeeds",
+          "passed": true
+        },
+        {
+          "name": "editor token received",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get All Villages",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get All Villages: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get All Villages: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Returns a village page",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Villages - Page 1",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get Villages - Page 1: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get Villages - Page 1: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Page number and size are correct",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Villages - Page 2",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get Villages - Page 2: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get Villages - Page 2: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Second page returned",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Villages - Search",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get Villages - Search: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get Villages - Search: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Search returns page data",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Villages - Filter by Governorate",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get Villages - Filter by Governorate: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get Villages - Filter by Governorate: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Governorate filter returns page data",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Villages - Filter by Local Authority",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get Villages - Filter by Local Authority: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get Villages - Filter by Local Authority: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Authority filter returns page data",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Villages - Combined Filters",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get Villages - Combined Filters: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get Villages - Combined Filters: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Combined filters return page data",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Villages - Sort by Name",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get Villages - Sort by Name: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get Villages - Sort by Name: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Ascending sort accepted",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Villages - Sort by Name Desc",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get Villages - Sort by Name Desc: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get Villages - Sort by Name Desc: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Descending sort accepted",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Village by ID",
+      "method": "GET",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Get Village by ID: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Get Village by ID: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Correct fixture returned",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Village - Not Found",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "Get Village - Not Found: HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Get Village - Not Found: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Not found error returned",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Create Village - Valid Data",
+      "method": "POST",
+      "status": 201,
+      "assertions": [
+        {
+          "name": "Create Village - Valid Data: HTTP 201",
+          "passed": true
+        },
+        {
+          "name": "Create Village - Valid Data: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Created village ID saved",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Create Village - Invalid Slug",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "Create Village - Invalid Slug: HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Create Village - Invalid Slug: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Validation error returned",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Create Village - Missing Arabic Name",
+      "method": "POST",
+      "status": 400,
+      "assertions": [
+        {
+          "name": "Create Village - Missing Arabic Name: HTTP 400",
+          "passed": true
+        },
+        {
+          "name": "Create Village - Missing Arabic Name: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Required field validation returned",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Create Village - Invalid Governorate ID",
+      "method": "POST",
+      "status": 422,
+      "assertions": [
+        {
+          "name": "Create Village - Invalid Governorate ID: HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Create Village - Invalid Governorate ID: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Business rule error returned",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Create Village - Invalid Local Authority",
+      "method": "POST",
+      "status": 422,
+      "assertions": [
+        {
+          "name": "Create Village - Invalid Local Authority: HTTP 422",
+          "passed": true
+        },
+        {
+          "name": "Create Village - Invalid Local Authority: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Invalid authority rejected",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Update Village - Valid Data",
+      "method": "PUT",
+      "status": 200,
+      "assertions": [
+        {
+          "name": "Update Village - Valid Data: HTTP 200",
+          "passed": true
+        },
+        {
+          "name": "Update Village - Valid Data: response is valid",
+          "passed": true
+        },
+        {
+          "name": "Updated village version increased",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Delete Village - Test Village",
+      "method": "DELETE",
+      "status": 204,
+      "assertions": [
+        {
+          "name": "Delete Village - Test Village: HTTP 204",
+          "passed": true
+        },
+        {
+          "name": "Delete Village - Test Village: response is valid",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Deleted Village - Not Found",
+      "method": "GET",
+      "status": 404,
+      "assertions": [
+        {
+          "name": "Get Deleted Village - Not Found: HTTP 404",
+          "passed": true
+        },
+        {
+          "name": "Get Deleted Village - Not Found: response is valid",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "Get Villages - Unauthorized",
+      "method": "GET",
+      "status": 401,
+      "assertions": [
+        {
+          "name": "Get Villages - Unauthorized: HTTP 401",
+          "passed": true
+        },
+        {
+          "name": "Get Villages - Unauthorized: response is valid",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "failures": [],
+  "cleanup": {
+    "applicationStopped": true,
+    "databaseRemoved": true,
+    "clusterRemoved": true
+  },
+  "passed": true,
+  "dryRunRequests": 0,
+  "postgresVersion": "16.16",
+  "migrations": [
+    "CreateTables1700000000000",
+    "SeedGovernorates1700000000001",
+    "AddPopulationReviewColumns1700000000002",
+    "CreateAccessSessions1700000000002",
+    "AddGeographyIndexesAndVersion1700000000003",
+    "AddAuditRequestIdIndex1700000000003",
+    "AddHistoryUpdatedBy1700000000004",
+    "AddHistoricalEventTimelineIndex1700000000005"
+  ],
+  "requestCount": 22,
+  "totalAssertions": 61,
+  "failedAssertions": 0,
+  "databaseChecks": {
+    "seededGovernorateFound": true,
+    "testLocalAuthorityCreated": true,
+    "fixtureVillageCreated": true
+  },
+  "finishedAt": "2026-11-28T17:26:52.250Z"
+}
