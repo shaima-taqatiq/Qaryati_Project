@@ -4,20 +4,29 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
+  Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { NameType } from '../../entities/names/name-type.enum';
+import {
+  toSafeInteger,
+  toSafeSignedInteger,
+} from '../../../common/utils/safe-integer';
 
 export class UpdateVillageNameDto {
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   version: number;
 
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
+  @Matches(/\S/)
   @MaxLength(150)
   name?: string;
 
@@ -26,23 +35,28 @@ export class UpdateVillageNameDto {
   @MaxLength(10)
   language?: string;
 
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsEnum(NameType)
   nameType?: NameType;
 
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toSafeSignedInteger(value))
   @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   periodFrom?: number | null;
 
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toSafeSignedInteger(value))
   @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   periodTo?: number | null;
 
-  @IsOptional()
-  @Type(() => Number)
+  @ValidateIf((_object, value) => value !== undefined)
+  @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   sourceId?: number;
 }

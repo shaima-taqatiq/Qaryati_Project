@@ -3,11 +3,10 @@ import {
   Controller,
   Get,
   Param,
-  ParseIntPipe,
   Post,
   Put,
 } from '@nestjs/common';
-
+import { ParseSafeIdPipe } from '../../common/utils/safe-integer';
 import { GovernorateService } from '../services/governorate.service';
 import { CreateGovernorateDto } from '../dto/create-governorate.dto';
 import { UpdateGovernorateDto } from '../dto/update-governorate.dto';
@@ -17,9 +16,7 @@ import { Role } from '../../common/auth/role.enum';
 
 @Controller('governorates')
 export class GovernorateController {
-  constructor(
-    private readonly governorateService: GovernorateService,
-  ) {}
+  constructor(private readonly governorateService: GovernorateService) {}
 
   @Get()
   async findAll(): Promise<GovernorateResponseDto[]> {
@@ -28,9 +25,9 @@ export class GovernorateController {
 
   @Get(':id')
   async findOne(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
   ): Promise<GovernorateResponseDto> {
-    return this.governorateService.findOne(id);
+    return this.governorateService.findOne(Number(id));
   }
 
   @Post()
@@ -44,9 +41,9 @@ export class GovernorateController {
   @Put(':id')
   @Roles(Role.ADMIN)
   async update(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
     @Body() dto: UpdateGovernorateDto,
   ): Promise<GovernorateResponseDto> {
-    return this.governorateService.update(id, dto);
+    return this.governorateService.update(Number(id), dto);
   }
 }

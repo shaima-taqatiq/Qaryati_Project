@@ -22,9 +22,7 @@ describe('PageQueryDto', () => {
       size: '101',
     });
 
-    const errors = await validate(dto);
-
-    expect(errors.length).toBeGreaterThan(0);
+    expect(await validate(dto)).not.toHaveLength(0);
   });
 
   it('should accept valid pagination values', async () => {
@@ -34,8 +32,73 @@ describe('PageQueryDto', () => {
       sort: 'name,asc',
     });
 
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('preserves default pagination', async () => {
+    const dto = plainToInstance(PageQueryDto, {});
+
+    expect(dto.page).toBe(1);
+    expect(dto.size).toBe(20);
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it.each([
+    '0',
+    '-1',
+    '1.5',
+    '1e3',
+    '0x10',
+    '9007199254740992',
+    '1.00000000000000001',
+    '',
+    ' ',
+    true,
+    [],
+    {},
+  ])('rejects invalid page %p', async (page) => {
+    const dto = plainToInstance(PageQueryDto, { page });
     const errors = await validate(dto);
 
-    expect(errors).toHaveLength(0);
+    expect(errors.some((e) => e.property === 'page')).toBe(true);
+  });
+
+  it.each(['0', '-1', '101', '1.5', '1e1', '0x10', '', true, [], {}])(
+    'rejects invalid size %p',
+    async (size) => {
+      const dto = plainToInstance(PageQueryDto, { size });
+      const errors = await validate(dto);
+
+      expect(errors.some((e) => e.property === 'size')).toBe(true);
+    },
+  );
+
+  it('rejects an unsafe calculated offset', async () => {
+    const dto = plainToInstance(PageQueryDto, {
+      page: String(Number.MAX_SAFE_INTEGER),
+      size: '100',
+    });
+
+    const errors = await validate(dto);
+
+    expect(errors.some((e) => e.property === 'page')).toBe(true);
+  });
+
+  it('accepts a safe calculated offset', async () => {
+    const dto = plainToInstance(PageQueryDto, {
+      page: '100000',
+      size: '100',
+    });
+
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('accepts the maximum allowed page size', async () => {
+    const dto = plainToInstance(PageQueryDto, {
+      page: '1',
+      size: '100',
+    });
+
+    expect(await validate(dto)).toHaveLength(0);
   });
 });

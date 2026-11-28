@@ -1027,11 +1027,11 @@ Seven additional test suites introduce 163 automated tests.
 
 | Metric             | Previous | Current | Improvement |
 | ------------------ | -------: | ------: | ----------: |
-| Passing tests      |    1,875 |   2,038 |        +163 |
-| Statement coverage |   85.09% |  88.68% |    +3.59 pp |
-| Branch coverage    |   79.73% |  82.98% |    +3.25 pp |
-| Function coverage  |   78.53% |  85.49% |    +6.96 pp |
-| Line coverage      |   85.13% |  89.06% |    +3.93 pp |
+| Passing tests      |    1,875 |   2,584 |        +163 |
+| Statement coverage |   85.09% |  89.57% |    +4.48 pp |
+| Branch coverage    |   79.73% |  83.54% |    +3.81 pp |
+| Function coverage  |   78.53% |  86.36% |    +7.83 pp |
+| Line coverage      |   85.13% |  90.02% |    +4.89 pp |
 
 All 22 API controllers achieved 100% function and line coverage in the executed Jest coverage report.
 
@@ -1043,8 +1043,8 @@ Controller coverage does not independently establish complete end-to-end validat
 | ---------------------------------------- | ---------------- |
 | Backend production build                 | PASS             |
 | Frontend TypeScript and production build | PASS             |
-| Jest automated tests                     | 2,038/2,038 PASS |
-| Jest test suites                         | 87/87 PASS       |
+| Jest automated tests                     | 2,584/2,584 PASS |
+| Jest test suites                         | 92/92 PASS       |
 | Failed Jest tests                        | 0                |
 | Administrator CLI tests                  | 21/21 PASS       |
 | Bootstrap service tests                  | 14/14 PASS       |
@@ -1101,7 +1101,7 @@ Earlier security validation included:
 
 These figures represent separate historical executions.
 
-The latest Jest regression total is 2,038 passing tests across 87 suites.
+The latest Jest regression total is 2,584 passing tests across 92 suites.
 
 The historical 175-test PostgreSQL rollback result is not presented as a newly executed November 28 result.
 
@@ -1208,3 +1208,176 @@ Additional engineering documentation includes:
 ## License
 
 This project is developed as a university software engineering project.
+
+## Latest Project-Wide Integration and Validation
+
+**Validation date:** November 28, 2026
+
+**Contributor:** Diala Samer Bakeer
+
+### Completed Integration Improvements
+
+- Secure first administrator provisioning.
+- Interactive administrator CLI with hidden password input.
+- Argon2id password hashing and transactional Audit recording.
+- Concurrent and duplicate administrator provisioning protection.
+- Frontend and backend integration compatibility.
+- Explicit migration configuration for six isolated validation runners.
+- Expanded API and business-service test coverage.
+- Project-wide JWT authentication and RBAC testing.
+- Improved HTTP request and DTO validation.
+- Safe route identifiers and numeric conversion.
+- Improved pagination and offset validation.
+- PostgreSQL BIGINT range validation.
+- Corrected VillageName and NameOrigin query filters.
+- Expanded Governorate and LocalAuthority service coverage.
+- Updated Postman and Audit regression validation.
+
+### Project Scope
+
+Qaryati is a backend-focused Palestinian villages knowledge platform implemented using NestJS, TypeScript, PostgreSQL and TypeORM.
+
+The React and TypeScript frontend implemented by Diala Samer Bakeer is located in `frontend/` and covers authentication, user administration, verification and Audit workflows.
+
+Backend validation, authorization and testing improvements extend across project modules.
+
+### Final Automated Testing Results
+
+| Validation                                |           Result |
+| ----------------------------------------- | ---------------: |
+| Jest tests                                | 2,584/2,584 PASS |
+| Jest suites                               |       92/92 PASS |
+| Failed tests                              |                0 |
+| Additional automated tests                |              709 |
+| Statement coverage                        |           89.57% |
+| Branch coverage                           |           83.54% |
+| Function coverage                         |           86.36% |
+| Line coverage                             |           90.02% |
+| Project-wide RBAC tests                   |     385/385 PASS |
+| HTTP validation tests                     |       75/75 PASS |
+| Administrative DTO tests                  |       39/39 PASS |
+| Frontend integration workflows            |       18/18 PASS |
+| Frontend restart integration              |         1/1 PASS |
+| Chrome security checks                    |       68/68 PASS |
+| Newman requests                           |     132/132 PASS |
+| Newman assertions                         |     855/855 PASS |
+| Additional Audit assertions               |         228 PASS |
+| Correlated Audit records                  |      22 verified |
+| Local runtime integration checks          |       16/16 PASS |
+| Scoped OpenAPI operations                 |     16 validated |
+| Team OpenAPI operation matching           |            84/84 |
+| Backend production build                  |             PASS |
+| Frontend production build                 |             PASS |
+| Isolated performance runner compatibility |             PASS |
+
+### Coverage Improvement
+
+| Metric             | Initial Baseline | First Phase | Final Result |
+| ------------------ | ---------------: | ----------: | -----------: |
+| Automated tests    |            1,875 |       2,038 |        2,584 |
+| Statement coverage |           85.09% |      88.68% |       89.57% |
+| Branch coverage    |           79.73% |      82.98% |       83.54% |
+| Function coverage  |           78.53% |      85.49% |       86.36% |
+| Line coverage      |           85.13% |      89.06% |       90.02% |
+
+A total of 709 additional automated tests were introduced: 163 in the first implementation phase and 546 in the second.
+
+All 22 API controllers achieved 100% function and line coverage in the final reported Jest execution.
+
+### First Administrator Setup
+
+For a new approved installation, build the backend and apply the required migrations against the independently verified target database.
+
+```bash
+npm run build
+npm run bootstrap:admin -- --approve-first-admin
+```
+
+Review the displayed database configuration and enter:
+
+```text
+CREATE FIRST ADMIN
+```
+
+Provide the administrator credentials interactively.
+
+No default administrator credentials or public bootstrap endpoint are provided.
+
+For the independently verified local runtime:
+
+```bash
+npm run local:bootstrap-admin -- --approve-first-admin
+```
+
+Do not provision an administrator against an existing or shared database without explicit authorization.
+
+### Database Migration Policy
+
+Automatic startup migrations remain disabled by default.
+
+The six isolated validation runners explicitly enable migrations for their independently provisioned temporary databases.
+
+The global application migration policy remains unchanged.
+
+The existing PostgreSQL database architecture is preserved.
+
+### Reproduction Commands
+
+```bash
+npm run build
+npm run build --prefix frontend
+npm test -- --runInBand --coverage
+npm run test:local-safety
+npm run validate:openapi
+node scripts/check-team-openapi-coverage.cjs
+```
+
+After reviewing the documented prerequisites and approving disposable test writes:
+
+```bash
+node frontend/scripts/run-integration.cjs --allow-test-writes
+node scripts/run-postman-regression.cjs --allow-test-writes
+node scripts/run-chrome-security.cjs --allow-test-writes
+```
+
+For local runtime integration, a verified recovery manifest is required:
+
+```bash
+node scripts/test-local-runtime.cjs --allow-test-writes --backup-manifest "<verified-manifest-path>"
+```
+
+### Integration Documentation
+
+- [Project Integration, Security and Testing Improvements](docs/team-integration-completion.md)
+- [Team Integration Handover](docs/team-handover.md)
+- [Team Performance Report](docs/team-performance-report.md)
+- [Frontend Integration](frontend/INTEGRATION.md)
+
+### Database Safety
+
+Real PostgreSQL databases were used for isolated integration, transaction, persistence, recovery and performance validation.
+
+No shared project database was used for integration validation writes.
+
+Mocked dependencies were used for isolated unit, controller and authorization tests.
+
+Generated execution reports remain local under `.tmp/validation/` unless separately reviewed and approved for publication.
+
+### Remaining Team Requirements
+
+- Docker Compose integration and container-level validation.
+- Additional module-specific frontend workflows if required.
+- Additional API end-to-end scenarios where required.
+- Distributed rate limiting.
+- Dependency security review.
+- Production deployment.
+- Final CI integration.
+- Final regression against the completed shared project version.
+
+Docker was unavailable in the local validation environment and container-level execution remains unverified.
+
+The current login rate limiter remains process-local.
+
+The reported results establish successful local validation within the documented scope, not complete production deployment certification.
+
+Final CI integration is deferred until the remaining team changes are completed.

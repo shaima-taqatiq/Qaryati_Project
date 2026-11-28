@@ -9,21 +9,18 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateBy,
 } from 'class-validator';
 
 import { DataStatus } from '../../common/verification/data-status.enum';
 import { toSafeInteger } from '../../common/utils/safe-integer';
 
-// Bounds of the PostgreSQL INTEGER year columns; out-of-range values would
-// otherwise surface as a 500.
 const PG_INT_MIN = -2147483648;
 const PG_INT_MAX = 2147483647;
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-// Full replacement: `version` is absent when the overview is first created
-// and required afterwards.
 export class PutHistoricalOverviewDto {
   @IsOptional()
   @IsInt()
@@ -120,13 +117,35 @@ export class HistoricalEventVersionQueryDto {
   version: number;
 }
 
-// Pagination only: the timeline order is fixed, so no sort parameter.
 export class ListHistoricalEventsQueryDto {
   @IsOptional()
   @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(1)
   @Max(Number.MAX_SAFE_INTEGER)
+  @ValidateBy({
+    name: 'safePageOffset',
+    validator: {
+      validate: (page, args) => {
+        const size = (args!.object as ListHistoricalEventsQueryDto).size;
+
+        if (
+          !Number.isSafeInteger(page) ||
+          page < 1 ||
+          !Number.isSafeInteger(size) ||
+          size < 1 ||
+          size > 100
+        ) {
+          return true;
+        }
+
+        return (
+          BigInt(page - 1) * BigInt(size) <= BigInt(Number.MAX_SAFE_INTEGER)
+        );
+      },
+      defaultMessage: () => 'page and size must produce a safe integer offset',
+    },
+  })
   page = 1;
 
   @IsOptional()

@@ -1,3 +1,4 @@
+import { ParseSafeIdPipe } from '../../common/utils/safe-integer';
 import {
   Body,
   Controller,
@@ -6,7 +7,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
   Put,
@@ -37,45 +37,45 @@ export class PopulationController {
   @Get()
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
   findAll(
-    @Param('villageId', ParseIntPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
     @Query() query: ListPopulationQueryDto,
   ) {
-    return this.populationService.findAll(villageId, query, query.dataStatus);
+    return this.populationService.findAll(Number(villageId), query, query.dataStatus);
   }
 
   @Post()
   @Roles(Role.ADMIN, Role.EDITOR)
   create(
-    @Param('villageId', ParseIntPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
     @Body() dto: CreatePopulationDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.populationService.create(villageId, dto, request.user.id);
+    return this.populationService.create(Number(villageId), dto, request.user.id);
   }
 
   @Put(':id')
   @Roles(Role.ADMIN, Role.EDITOR)
   update(
-    @Param('villageId', ParseIntPipe) villageId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
     @Body() dto: UpdatePopulationDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.populationService.update(villageId, id, dto, request.user.id);
+    return this.populationService.update(Number(villageId), Number(id), dto, request.user.id);
   }
 
   // Verify or reject. Reviewer independence (D8) is enforced in the service.
   @Patch(':id/status')
   @Roles(Role.ADMIN, Role.VERIFIER)
   updateStatus(
-    @Param('villageId', ParseIntPipe) villageId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
     @Body() dto: UpdatePopulationStatusDto,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.reviewService.changeStatus(
-      villageId,
-      id,
+      Number(villageId),
+      Number(id),
       dto,
       request.user.id,
     );
@@ -85,26 +85,26 @@ export class PopulationController {
   @Roles(Role.ADMIN, Role.VERIFIER)
   @HttpCode(HttpStatus.OK)
   reopen(
-    @Param('villageId', ParseIntPipe) villageId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
     @Body() dto: ReopenPopulationDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.reviewService.reopen(villageId, id, dto, request.user.id);
+    return this.reviewService.reopen(Number(villageId), Number(id), dto, request.user.id);
   }
 
   @Delete(':id')
   @Roles(Role.ADMIN)
   @HttpCode(204)
   async delete(
-    @Param('villageId', ParseIntPipe) villageId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
     @Query() query: PopulationVersionQueryDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
     await this.populationService.delete(
-      villageId,
-      id,
+      Number(villageId),
+      Number(id),
       query.version,
       request.user.id,
     );

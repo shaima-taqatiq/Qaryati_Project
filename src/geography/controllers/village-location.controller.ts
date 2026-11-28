@@ -24,21 +24,21 @@ export class VillageLocationController {
 
   @Get()
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
-  get(@Param('villageId', ParseSafeIdPipe) villageId: number) {
-    return this.locationService.get(villageId);
+  get(@Param('villageId', ParseSafeIdPipe) villageId: string | number) {
+    return this.locationService.get(Number(villageId));
   }
 
   // 201 when this request created the location, 200 when it replaced it.
   @Put()
   @Roles(Role.ADMIN, Role.EDITOR)
   async put(
-    @Param('villageId', ParseSafeIdPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
     @Body() dto: PutVillageLocationDto,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
     const { created, location } = await this.locationService.put(
-      villageId,
+      Number(villageId),
       dto,
       request.user.id,
     );

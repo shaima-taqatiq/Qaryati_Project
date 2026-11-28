@@ -1,13 +1,18 @@
 import {
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 export class CreateLocalAuthorityDto {
-  @IsNotEmpty()
+  @IsInt()
+  @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   governorateId: number;
 
   @IsString()
@@ -22,11 +27,6 @@ export class CreateLocalAuthorityDto {
 
   @IsString()
   @IsNotEmpty()
-  @IsIn([
-    'MUNICIPALITY',
-    'VILLAGE_COUNCIL',
-    'JOINT_COUNCIL',
-    'OTHER',
-  ])
+  @IsIn(['MUNICIPALITY', 'VILLAGE_COUNCIL', 'JOINT_COUNCIL', 'OTHER'])
   authorityType: string;
 }

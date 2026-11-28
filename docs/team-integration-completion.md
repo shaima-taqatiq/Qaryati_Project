@@ -1,25 +1,30 @@
 # Project Integration, Security and Testing Improvements
 
-**Project:** Qaryati – Palestinian Villages Knowledge Platform  
-**Contributor:** Diala Samer Bakeer  
+**Project:** Qaryati – Palestinian Villages Knowledge Platform
+**Contributor:** Diala Samer Bakeer
 **Date:** November 28, 2026
 
 ## 1. Overview
 
 As part of completing the Qaryati project and preparing it for final team integration, several outstanding implementation, integration and testing requirements were addressed.
 
-This update focuses on:
+This contribution focuses on:
 
 - Secure first administrator provisioning.
 - Frontend and backend integration.
 - Database migration compatibility.
-- Expanded API and service test coverage.
+- Expanded project-wide API and service test coverage.
 - Authentication and session security testing.
+- API input validation and authorization hardening.
 - API regression and Audit validation.
 - Performance testing infrastructure compatibility.
 - Operational documentation and reproducibility.
 
 The changes build upon the existing team implementation without replacing its architecture or introducing unnecessary technology dependencies.
+
+Qaryati remains a backend-focused project. The React frontend implemented by this contributor covers authentication, user administration, verification and Audit workflows.
+
+Backend improvements and automated testing extend across project modules.
 
 ## 2. Secure First Administrator Setup
 
@@ -36,7 +41,7 @@ The implementation provides:
 - Explicit operator approval.
 - Interactive terminal verification.
 - Database configuration validation.
-- Database identity verification.
+- Database name and user verification.
 - Explicit confirmation before account creation.
 - Hidden password entry and password confirmation.
 - Argon2id password hashing.
@@ -47,20 +52,20 @@ The implementation provides:
 - Database connection cleanup.
 - Safe error handling without exposing credentials.
 
-The existing transactional bootstrap service is reused to preserve the established security and data-integrity policies.
+The existing transactional bootstrap service is reused to preserve established security and data-integrity policies.
 
 No public bootstrap endpoint or default administrator credentials were introduced.
 
 ### Modified and Added Files
 
-| File                                        | Modification                              |
-| ------------------------------------------- | ----------------------------------------- |
-| `src/users/bootstrap-admin.cli.ts`          | Added administrator provisioning CLI      |
-| `src/users/bootstrap-admin-input.ts`        | Added shared interactive credential input |
-| `scripts/local-runtime/cli.cjs`             | Reused the shared input implementation    |
-| `package.json`                              | Registered the provisioning command       |
-| `src/users/bootstrap-admin.cli.spec.ts`     | Added 21 CLI tests                        |
-| `src/users/bootstrap-initial-admin.spec.ts` | Added 14 bootstrap service tests          |
+| File                                        | Modification                        |
+| ------------------------------------------- | ----------------------------------- |
+| `src/users/bootstrap-admin.cli.ts`          | Administrator provisioning CLI      |
+| `src/users/bootstrap-admin-input.ts`        | Shared interactive credential input |
+| `scripts/local-runtime/cli.cjs`             | Shared input implementation         |
+| `package.json`                              | Provisioning command registration   |
+| `src/users/bootstrap-admin.cli.spec.ts`     | 21 CLI tests                        |
+| `src/users/bootstrap-initial-admin.spec.ts` | 14 bootstrap service tests          |
 
 ### Administrator Provisioning
 
@@ -70,7 +75,7 @@ Build the backend:
 npm run build
 ```
 
-After applying the approved migrations and verifying the intended database, run:
+After applying approved migrations and independently verifying the intended database:
 
 ```bash
 npm run bootstrap:admin -- --approve-first-admin
@@ -84,9 +89,11 @@ CREATE FIRST ADMIN
 
 Provide the administrator username, email and password when prompted.
 
-This command must only be executed by an authorized operator against an explicitly approved database.
+The command must only be executed by an authorized operator against an explicitly approved database.
 
-For the independently verified local runtime, the existing command remains available:
+The CLI verifies the database name and database user. Independent verification of server ownership remains the operator's responsibility.
+
+For the independently verified local runtime:
 
 ```bash
 npm run local:bootstrap-admin -- --approve-first-admin
@@ -106,7 +113,7 @@ npm run local:bootstrap-admin -- --approve-first-admin
 | PostgreSQL persistence and recovery | PASS       |
 | Temporary resource cleanup          | PASS       |
 
-A separate interactive terminal validation was also successfully executed against an isolated PostgreSQL database during development.
+A separate interactive terminal validation was successfully executed against an isolated PostgreSQL database during development.
 
 The temporary Python terminal-testing harness was subsequently removed. The final project retains its existing Node.js and TypeScript technology stack without requiring Python.
 
@@ -114,9 +121,9 @@ The temporary Python terminal-testing harness was subsequently removed. The fina
 
 ### Identified Problem
 
-Following the recent backend security-hardening changes, database migrations became disabled by default.
+Following backend security-hardening changes, database migrations became disabled by default.
 
-Existing isolated integration runners relied on the previous automatic migration behavior. This caused frontend integration execution to fail because the temporary PostgreSQL database schema had not been initialized.
+Existing isolated integration runners relied on the previous automatic migration behavior. Frontend integration execution failed because the temporary PostgreSQL database schema had not been initialized.
 
 ### Root Cause
 
@@ -161,6 +168,8 @@ The validated workflows include:
 - Audit record inspection.
 - Application and database restart persistence.
 - Browser security behavior.
+- Responsive Arabic user interfaces.
+- User pagination and filtering.
 
 ### Integration Results
 
@@ -177,9 +186,9 @@ The validated workflows include:
 | Authentication performance validation | PASS       |
 | Temporary resource cleanup            | PASS       |
 
-These corrections restore the existing integration infrastructure while preserving the hardened database migration policy.
+The performance runner results were obtained during the first implementation phase. Frontend, Chrome and Postman regression were repeated following the second phase.
 
-The executed frontend tests cover the supported authentication, administration, verification and Audit workflows. Complete frontend coverage of every team module remains unverified.
+Frontend integration covers the contributor's implemented workspace rather than a complete frontend for every team module.
 
 ## 4. API Test Coverage Enhancement
 
@@ -187,7 +196,7 @@ The executed frontend tests cover the supported authentication, administration, 
 
 Expand automated testing across application modules, improve regression protection, and validate previously uncovered controller methods, service behavior and security-related failure paths.
 
-### Newly Added Tests
+### First Implementation Phase
 
 | Test File                                                  | Added Tests |
 | ---------------------------------------------------------- | ----------: |
@@ -200,6 +209,30 @@ Expand automated testing across application modules, improve regression protecti
 | `src/users/bootstrap-admin.cli.spec.ts`                    |          21 |
 | **Total**                                                  |     **163** |
 
+### Second Implementation Phase
+
+The second phase introduced 546 additional tests.
+
+The main additions include:
+
+- 385 project-wide JWT and RBAC tests.
+- 75 HTTP validation tests.
+- 39 administrative DTO tests.
+- 9 Governorate service tests.
+- 12 additional LocalAuthority service tests.
+- 26 additional pagination DTO tests.
+
+### Second Phase Test Files
+
+| File                                                    | Purpose                                       |
+| ------------------------------------------------------- | --------------------------------------------- |
+| `test/security/project-rbac.spec.ts`                    | Project-wide authentication and authorization |
+| `test/security/project-http-validation.spec.ts`         | HTTP request validation                       |
+| `src/village/dto/administrative-dto.spec.ts`            | Administrative DTO validation                 |
+| `src/village/services/governorate.service.spec.ts`      | Governorate service coverage                  |
+| `src/village/services/local-authority-extended.spec.ts` | LocalAuthority service coverage               |
+| `src/common/dto/page-query.dto.spec.ts`                 | Expanded pagination validation                |
+
 ### Covered Application Areas
 
 #### Administrative APIs
@@ -208,6 +241,8 @@ Expand automated testing across application modules, improve regression protecti
 - Local authority controller contracts.
 - Request delegation and response behavior.
 - Service interaction and error propagation.
+- Administrative DTO validation.
+- Governorate and LocalAuthority business services.
 
 #### Cross-Module API Contracts
 
@@ -251,6 +286,7 @@ Expand automated testing across application modules, improve regression protecti
 - Current-session revocation.
 - Global session revocation.
 - Transactional revocation behavior.
+- Current database role enforcement.
 
 #### Administrator Provisioning
 
@@ -272,28 +308,30 @@ Actual PostgreSQL transaction behavior, database persistence and browser interac
 
 ## 5. Final Regression and Coverage Results
 
-The complete Jest regression suite was executed after implementing the changes.
+The complete Jest regression suite was executed following the second implementation phase.
 
-| Metric             | Before |  After | Improvement |
-| ------------------ | -----: | -----: | ----------: |
-| Passing tests      |  1,875 |  2,038 |        +163 |
-| Statement coverage | 85.09% | 88.68% |    +3.59 pp |
-| Branch coverage    | 79.73% | 82.98% |    +3.25 pp |
-| Function coverage  | 78.53% | 85.49% |    +6.96 pp |
-| Line coverage      | 85.13% | 89.06% |    +3.93 pp |
+| Metric             | Initial Baseline | First Phase | Final Result | Total Improvement |
+| ------------------ | ---------------: | ----------: | -----------: | ----------------: |
+| Passing tests      |            1,875 |       2,038 |        2,584 |              +709 |
+| Statement coverage |           85.09% |      88.68% |       89.57% |          +4.48 pp |
+| Branch coverage    |           79.73% |      82.98% |       83.54% |          +3.81 pp |
+| Function coverage  |           78.53% |      85.49% |       86.36% |          +7.83 pp |
+| Line coverage      |           85.13% |      89.06% |       90.02% |          +4.89 pp |
 
 ### Final Execution Summary
 
 | Metric                  | Result |
 | ----------------------- | -----: |
-| Total test suites       |     87 |
-| Passing test suites     |     87 |
-| Total automated tests   |  2,038 |
-| Passing automated tests |  2,038 |
+| Total test suites       |     92 |
+| Passing test suites     |     92 |
+| Total automated tests   |  2,584 |
+| Passing automated tests |  2,584 |
 | Failed tests            |      0 |
 | Test success rate       |   100% |
 
 All 22 API controllers achieved 100% function and line coverage in the executed coverage report.
+
+Governorate and LocalAuthority services achieved 100% function and line coverage.
 
 The increased coverage improves regression protection but does not imply that every possible runtime scenario has been tested.
 
@@ -303,13 +341,13 @@ The increased coverage improves regression protection but does not imply that ev
 
 Recent backend security improvements introduced additional Audit records for VillageName and NameOrigin operations.
 
-Although the API requests passed, the existing Postman regression runner failed its Audit verification stage because it expected the previous number of Audit records.
+Although API requests passed, the existing Postman regression runner failed its Audit verification stage because it expected the previous number of Audit records.
 
 ### Implemented Correction
 
 The following file was updated:
 
-` scripts/run-postman-regression.cjs`
+`scripts/run-postman-regression.cjs`
 
 The runner now recognizes and validates the additional VillageName and NameOrigin creation Audit records.
 
@@ -326,9 +364,9 @@ The updated validation checks:
 - Sensitive-data exclusion.
 - Expected total Audit record count.
 
-The Audit assertions were extended rather than disabled or weakened.
+Audit assertions were extended rather than disabled or weakened.
 
-### Final Results
+### Validation Results
 
 | Validation                  | Result       |
 | --------------------------- | ------------ |
@@ -339,6 +377,8 @@ The Audit assertions were extended rather than disabled or weakened.
 | Failed assertions           | 0            |
 | Shared database usage       | None         |
 | Temporary resource cleanup  | PASS         |
+
+The first-phase Audit validation verified 22 correlated records. Postman regression was repeated successfully after the second-phase validation changes.
 
 ## 7. OpenAPI Contract Validation
 
@@ -363,7 +403,7 @@ All executed database integration tests used independently provisioned temporary
 
 The shared project database was not used for validation writes.
 
-The final local runtime integration execution passed all 16 checks:
+The local runtime integration execution passed all 16 checks:
 
 | Validation                                          | Result |
 | --------------------------------------------------- | ------ |
@@ -386,6 +426,8 @@ The final local runtime integration execution passed all 16 checks:
 
 All owned services and PostgreSQL processes were stopped successfully after validation.
 
+The existing project database architecture was preserved. No additional permanent application database was required.
+
 ## 9. Reproduction Commands
 
 ### Backend Build
@@ -403,7 +445,7 @@ npm run build --prefix frontend
 ### Complete Automated Regression and Coverage
 
 ```bash
-npm run test:cov -- --runInBand
+npm test -- --runInBand --coverage
 ```
 
 ### Local Safety Tests
@@ -423,7 +465,13 @@ node frontend/scripts/run-integration.cjs --allow-test-writes
 ### Postman Regression
 
 ```bash
-npm run test:postman -- --allow-test-writes
+node scripts/run-postman-regression.cjs --allow-test-writes
+```
+
+### Chrome Security Validation
+
+```bash
+node scripts/run-chrome-security.cjs --allow-test-writes
 ```
 
 ### OpenAPI Validation
@@ -435,7 +483,7 @@ node scripts/check-team-openapi-coverage.cjs
 
 ### Local Runtime Integration
 
-Requires the documented runtime prerequisites and a verified recovery manifest.
+Requires documented runtime prerequisites and a verified recovery manifest.
 
 ```bash
 node scripts/test-local-runtime.cjs --allow-test-writes --backup-manifest "<verified-manifest-path>"
@@ -448,55 +496,163 @@ Generated execution reports are stored locally under `.tmp/validation/`.
 | Engineering Principle  | Applied Improvement                                               |
 | ---------------------- | ----------------------------------------------------------------- |
 | Security               | Private administrator provisioning and protected credential input |
-| Separation of Concerns | Shared interactive input separated from provisioning logic        |
+| Separation of Concerns | Interactive input separated from provisioning logic               |
 | Reusability            | Existing transactional bootstrap service reused                   |
 | Atomicity              | Administrator creation and Audit recording within one transaction |
 | Concurrency Control    | Protection against simultaneous administrator creation            |
 | Least Privilege        | Restricted runtime database permissions                           |
 | Test Isolation         | Independently provisioned PostgreSQL validation environments      |
-| Regression Prevention  | Addition of 163 automated tests                                   |
+| Regression Prevention  | Addition of 709 automated tests                                   |
 | Maintainability        | Consistent Node.js and TypeScript implementation                  |
-| Data Integrity         | Version conflict, transaction and Audit validation                |
+| Data Integrity         | Safe identifiers, version conflicts and transaction validation    |
 | Reproducibility        | Explicit configuration and documented execution commands          |
+| Defense in Depth       | DTO validation, authentication and role-based authorization       |
 
 ## 11. Current Project Integration Status
 
-| Requirement                                    | Current Status                    |
-| ---------------------------------------------- | --------------------------------- |
-| Secure first administrator provisioning        | Implemented and locally validated |
-| Frontend integration within the executed scope | Validated                         |
-| Expanded API and service testing               | Implemented and validated         |
-| Complete Jest regression                       | PASS                              |
-| Backend and frontend production builds         | PASS                              |
-| Postman API and Audit regression               | PASS                              |
-| OpenAPI contract matching                      | PASS                              |
-| Local runtime and recovery validation          | PASS                              |
-| Isolated performance runner compatibility      | PASS                              |
+| Requirement                                   | Current Status                    |
+| --------------------------------------------- | --------------------------------- |
+| Secure first administrator provisioning       | Implemented and locally validated |
+| Frontend integration within implemented scope | Validated                         |
+| Expanded project-wide API and service testing | Implemented and validated         |
+| Complete Jest regression                      | PASS                              |
+| Backend and frontend production builds        | PASS                              |
+| Postman API and Audit regression              | PASS                              |
+| OpenAPI contract matching                     | PASS                              |
+| Local runtime and recovery validation         | PASS                              |
+| Isolated performance runner compatibility     | PASS                              |
+| Project-wide JWT and RBAC regression          | PASS                              |
+| HTTP validation regression                    | PASS                              |
 
 ## 12. Remaining Team Integration Requirements
 
 The following items remain separate from the completed implementation and require further team coordination:
 
 - Docker Compose integration and container-level validation.
-- Verification of any frontend workflows not covered by the existing integration suite.
+- Additional module-specific frontend workflows if required.
+- Additional API end-to-end and business-service scenarios where required.
 - Distributed rate limiting for multi-instance deployment.
 - Production deployment and environment-specific security configuration.
 - Review and remediation of dependency security findings.
-- Final CI integration after completing the remaining team changes.
+- Final CI integration after completing remaining team changes.
 - Final regression validation against the completed shared project version.
 
-Docker was not available in the current validation environment. Therefore, container-level execution is not claimed as completed.
+Docker was not available in the current validation environment. Container-level execution is not claimed as completed.
 
-The current login rate limiter remains process-local. Distributed rate limiting has not been implemented as part of this update.
+The current login rate limiter remains process-local.
 
-## 13. Conclusion
+## 13. Project-Wide API Validation and Authorization Hardening
 
-This update resolves the first administrator provisioning gap, restores frontend and isolated validation compatibility, expands API and service testing, and strengthens automated Audit verification.
+### Safe Identifier Validation
 
-The project now includes 2,038 passing automated tests across 87 suites, with 163 additional tests introduced through this contribution.
+Numeric route identifiers were hardened using positive safe-integer validation.
 
-Both backend and frontend production builds passed, alongside real database integration, browser security validation, API regression and OpenAPI contract matching.
+Invalid values, unsafe numeric representations and precision-loss cases are rejected before business-service execution.
 
-These improvements provide a validated foundation for the remaining team integration and deployment work while preserving existing security policies, database safety and application architecture.
+User and Audit identifiers retain their appropriate string-based BIGINT handling.
 
-The results represent successful local validation within the documented scope, not complete production deployment certification.
+### Pagination and Query Validation
+
+Pagination validation was strengthened to reject invalid numeric input and unsafe calculated offsets.
+
+The offset checks prevent numeric precision loss. They do not establish a universal operational limit on expensive database queries.
+
+VillageName and NameOrigin query DTOs were updated to support their documented filters.
+
+The frontend regression expectation was updated because valid dataStatus filtering is now accepted.
+
+### DTO Validation
+
+Administrative and village-related DTOs were strengthened through:
+
+- Integer range validation.
+- Positive identifier requirements.
+- Explicit null handling.
+- Required-field validation.
+- Whitespace-only input rejection in applicable fields.
+- PostgreSQL integer range validation for historical periods.
+- Safe numeric conversion.
+- Version validation.
+
+### Administrative Service Testing
+
+Additional tests were implemented for Governorate and LocalAuthority services.
+
+The tests cover retrieval, creation, update, missing records, duplicate records and related entity validation.
+
+### Authentication and Authorization Testing
+
+The project-wide RBAC suite executes 385 tests across 77 route operations.
+
+Each operation is evaluated for anonymous access and the four application roles:
+
+- ADMIN
+- EDITOR
+- VERIFIER
+- VIEWER
+
+The tests use actual authentication and authorization guards with isolated service dependencies.
+
+Unauthorized requests are rejected without executing the protected business service.
+
+The suite also verifies authorization using the current account role rather than relying solely on the role contained in an existing JWT.
+
+### HTTP Validation Testing
+
+The HTTP validation suite executes 75 cases using NestJS validation and isolated service dependencies.
+
+The tests cover invalid route identifiers, pagination, unsupported query parameters, DTO validation and supported verification filters.
+
+These tests complement the existing real PostgreSQL integration suites.
+
+### Final Browser Security Validation
+
+| Validation                            | Result                        |
+| ------------------------------------- | ----------------------------- |
+| Chrome security checks                | 68/68 PASS                    |
+| Failed checks                         | 0                             |
+| HTTPS protocol                        | TLS 1.3                       |
+| Cipher                                | AES_256_GCM                   |
+| Certificate                           | Disposable pinned certificate |
+| Operating system trust store modified | No                            |
+| Browser cleanup                       | PASS                          |
+| Backend cleanup                       | PASS                          |
+| PostgreSQL cleanup                    | PASS                          |
+| Temporary file cleanup                | PASS                          |
+
+The production login rate limit was preserved during testing.
+
+### Final Additional Validation
+
+| Validation                     |         Result |
+| ------------------------------ | -------------: |
+| Project-wide RBAC tests        |   385/385 PASS |
+| HTTP validation tests          |     75/75 PASS |
+| Administrative DTO tests       |     39/39 PASS |
+| Final Jest regression          | 2584/2584 PASS |
+| Final Jest suites              |     92/92 PASS |
+| Frontend integration           |     18/18 PASS |
+| PostgreSQL restart integration |       1/1 PASS |
+| Chrome security                |     68/68 PASS |
+| Newman requests                |   132/132 PASS |
+| Newman assertions              |   855/855 PASS |
+
+## 14. Conclusion
+
+This contribution resolves the first administrator provisioning gap, restores frontend and isolated validation compatibility, expands API and service testing, strengthens automated Audit verification and improves validation and authorization across project modules.
+
+The project now includes 2,584 passing automated tests across 92 suites.
+
+A total of 709 additional automated tests were introduced across both implementation phases.
+
+Overall line coverage increased from 85.13% to 90.02%.
+
+Both backend and frontend production builds passed, alongside real PostgreSQL integration, browser security validation, API regression and OpenAPI contract matching.
+
+Frontend implementation remains limited to the contributor's authentication, administration, verification and Audit workspace.
+
+Backend validation, authorization and automated testing improvements extend across project modules.
+
+The results represent successful local validation within the documented scope. They do not establish complete end-to-end coverage of every API operation or production deployment certification.
+
+Docker integration remains unverified locally. Final CI integration is deferred until the remaining team changes are completed.

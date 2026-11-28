@@ -3,12 +3,11 @@ import {
   Controller,
   Get,
   Param,
-  ParseIntPipe,
   Post,
   Put,
   Query,
 } from '@nestjs/common';
-
+import { ParseSafeIdPipe } from '../../common/utils/safe-integer';
 import { LocalAuthorityService } from '../services/local-authority.service';
 import { CreateLocalAuthorityDto } from '../dto/create-local-authority.dto';
 import { UpdateLocalAuthorityDto } from '../dto/update-local-authority.dto';
@@ -18,28 +17,25 @@ import { Role } from '../../common/auth/role.enum';
 
 @Controller('local-authorities')
 export class LocalAuthorityController {
-  constructor(
-    private readonly localAuthorityService: LocalAuthorityService,
-  ) {}
+  constructor(private readonly localAuthorityService: LocalAuthorityService) {}
 
   @Get()
   async findAll(
     @Query('governorateId') governorateId?: string,
   ): Promise<LocalAuthorityResponseDto[]> {
-    const parsedGovernorateId = governorateId
-      ? Number(governorateId)
-      : undefined;
+    const parsedGovernorateId =
+      governorateId === undefined
+        ? undefined
+        : new ParseSafeIdPipe().transform(governorateId);
 
-    return this.localAuthorityService.findAll(
-      parsedGovernorateId,
-    );
+    return this.localAuthorityService.findAll(parsedGovernorateId);
   }
 
   @Get(':id')
   async findOne(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
   ): Promise<LocalAuthorityResponseDto> {
-    return this.localAuthorityService.findOne(id);
+    return this.localAuthorityService.findOne(Number(id));
   }
 
   @Post()
@@ -53,9 +49,9 @@ export class LocalAuthorityController {
   @Put(':id')
   @Roles(Role.ADMIN)
   async update(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
     @Body() dto: UpdateLocalAuthorityDto,
   ): Promise<LocalAuthorityResponseDto> {
-    return this.localAuthorityService.update(id, dto);
+    return this.localAuthorityService.update(Number(id), dto);
   }
 }

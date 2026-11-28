@@ -4,15 +4,22 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { NameType } from '../../entities/names/name-type.enum';
+import {
+  toSafeInteger,
+  toSafeSignedInteger,
+} from '../../../common/utils/safe-integer';
 
 export class CreateVillageNameDto {
   @IsString()
   @IsNotEmpty()
+  @Matches(/\S/)
   @MaxLength(150)
   name: string;
 
@@ -25,17 +32,22 @@ export class CreateVillageNameDto {
   nameType: NameType;
 
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toSafeSignedInteger(value))
   @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   periodFrom?: number;
 
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toSafeSignedInteger(value))
   @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   periodTo?: number;
 
-  @Type(() => Number)
+  @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   sourceId: number;
 }
