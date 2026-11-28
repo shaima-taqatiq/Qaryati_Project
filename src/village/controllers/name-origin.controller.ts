@@ -1,4 +1,4 @@
-import {
+﻿import {
   Body,
   Controller,
   Get,
@@ -7,6 +7,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -38,13 +39,20 @@ export class NameOriginController {
   async create(
     @Param('villageId', ParseIntPipe) villageId: number,
     @Body() dto: CreateNameOriginDto,
+    @Req() request: { user: { id: string } },
     @Res({ passthrough: true }) response: Response,
   ) {
-    const origin = await this.nameOriginService.create(villageId, dto);
+    const origin = await this.nameOriginService.create(
+      villageId,
+      dto,
+      request.user.id,
+    );
+
     response.setHeader(
       'Location',
       `/api/v1/villages/${villageId}/name-origins/${origin.id}`,
     );
+
     return origin;
   }
 
@@ -54,7 +62,13 @@ export class NameOriginController {
     @Param('villageId', ParseIntPipe) villageId: number,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateNameOriginDto,
+    @Req() request: { user: { id: string } },
   ) {
-    return this.nameOriginService.update(villageId, id, dto);
+    return this.nameOriginService.update(
+      villageId,
+      id,
+      dto,
+      request.user.id,
+    );
   }
 }

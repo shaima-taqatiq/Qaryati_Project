@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -7,6 +8,9 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 
+import { AuditService } from '../../../audit/audit.service';
+import { AuditAction } from '../../../audit/entities/audit-log.entity';
+import { requestContext } from '../../../common/context/request-context';
 import { Village } from '../../entities/village.entity';
 import { VillageName } from '../../entities/names/village-name.entity';
 import { NameType } from '../../entities/names/name-type.enum';
@@ -23,13 +27,24 @@ export class VillageNameService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly sourceFacade: SourceFacade,
+    private readonly audit: AuditService,
     @InjectRepository(VillageName)
     private readonly nameRepository: Repository<VillageName>,
     @InjectRepository(Village)
     private readonly villageRepository: Repository<Village>,
   ) {}
 
-  async create(villageId: number, dto: CreateVillageNameDto) {
+  private auditRequestId() {
+    const requestId = requestContext.getStore()?.requestId;
+    if (requestId && requestId.length > 64) {
+      throw new BadRequestException('X-Request-Id must be at most 64 characters');
+    }
+    return requestId;
+  }
+
+  async create(villageId: number, dto: CreateVillageNameDto, userId: string) {
+    const requestId = this.auditRequestId();
+    const createdBy = userId;
     if (
       dto.periodFrom != null &&
       dto.periodTo != null &&
@@ -82,13 +97,40 @@ export class VillageNameService {
         periodTo: dto.periodTo ?? null,
         sourceId: String(dto.sourceId),
         dataStatus: DataStatus.PENDING,
-        createdBy: null,
+        createdBy,
         verifiedBy: null,
         verifiedAt: null,
       });
 
       const saved = await repo.save(entity);
-      return VillageNameMapper.toResponse(saved);
+      const created = VillageNameMapper.toResponse(saved);
+
+      await this.audit.record(manager, {
+        action: AuditAction.CREATE,
+        entityType: 'VillageName',
+        entityId: String(created.id),
+        userId,
+        requestId,
+        newValue: {
+          id: created.id,
+          villageId: created.villageId,
+          name: created.name,
+          language: created.language,
+          nameType: created.nameType,
+          periodFrom: created.periodFrom,
+          periodTo: created.periodTo,
+          sourceId: created.sourceId,
+          dataStatus: created.dataStatus,
+          createdBy: created.createdBy,
+          createdAt: created.createdAt,
+          updatedAt: created.updatedAt,
+          verifiedBy: created.verifiedBy,
+          verifiedAt: created.verifiedAt,
+          version: created.version,
+        },
+      });
+
+      return created;
     });
   }
 
@@ -136,7 +178,9 @@ export class VillageNameService {
     villageId: number,
     nameId: number,
     dto: UpdateVillageNameDto,
+    userId: string,
   ) {
+    const requestId = this.auditRequestId();
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(VillageName);
 
@@ -150,6 +194,8 @@ export class VillageNameService {
       if (!current) {
         throw new NotFoundException('Village name not found');
       }
+
+      const before = VillageNameMapper.toResponse(current);
 
       const effectivePeriodFrom =
         dto.periodFrom !== undefined ? dto.periodFrom : current.periodFrom;
@@ -229,16 +275,103 @@ export class VillageNameService {
         throw new NotFoundException('Village name not found');
       }
 
-      return VillageNameMapper.toResponse(updated);
+      const after = VillageNameMapper.toResponse(updated);
+      await this.audit.record(manager, {
+        action: AuditAction.UPDATE,
+        entityType: 'VillageName',
+        entityId: String(nameId),
+        userId,
+        requestId,
+        oldValue: {
+          id: before.id, villageId: before.villageId, name: before.name,
+          language: before.language, nameType: before.nameType,
+          periodFrom: before.periodFrom, periodTo: before.periodTo,
+          sourceId: before.sourceId, dataStatus: before.dataStatus,
+          createdBy: before.createdBy, createdAt: before.createdAt,
+          updatedAt: before.updatedAt, verifiedBy: before.verifiedBy,
+          verifiedAt: before.verifiedAt, version: before.version,
+        },
+        newValue: {
+          id: after.id, villageId: after.villageId, name: after.name,
+          language: after.language, nameType: after.nameType,
+          periodFrom: after.periodFrom, periodTo: after.periodTo,
+          sourceId: after.sourceId, dataStatus: after.dataStatus,
+          createdBy: after.createdBy, createdAt: after.createdAt,
+          updatedAt: after.updatedAt, verifiedBy: after.verifiedBy,
+          verifiedAt: after.verifiedAt, version: after.version,
+        },
+      });
+      return after;
     });
   }
-  async delete(villageId: number, nameId: number): Promise<void> {
-    const result = await this.nameRepository.delete({
-      id: nameId,
-      villageId: String(villageId),
-    });
 
-    if (result.affected !== 1) {
-      throw new NotFoundException('Village name not found');
-    }
-  }}
+  async delete(
+    villageId: number,
+    nameId: number,
+    version: number,
+    userId: string,
+  ): Promise<void> {
+    const requestId = this.auditRequestId();
+
+    await this.dataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(VillageName);
+      const scope = {
+        id: nameId,
+        villageId: String(villageId),
+      };
+
+      const current = await repo.findOne({ where: scope });
+
+      if (!current) {
+        throw new NotFoundException('Village name not found');
+      }
+
+      if (String(current.version) !== String(version)) {
+        throw new ConflictException({
+          code: 'CONFLICT',
+          message: 'Village name was modified; reload and retry',
+        });
+      }
+
+      const before = VillageNameMapper.toResponse(current);
+      const result = await repo.delete({ ...scope, version });
+
+      if (result.affected !== 1) {
+        if (!(await repo.existsBy(scope))) {
+          throw new NotFoundException('Village name not found');
+        }
+
+        throw new ConflictException({
+          code: 'CONFLICT',
+          message: 'Village name was modified; reload and retry',
+        });
+      }
+
+      await this.audit.record(manager, {
+        action: AuditAction.DELETE,
+        entityType: 'VillageName',
+        entityId: String(nameId),
+        userId,
+        requestId,
+        oldValue: {
+          id: before.id,
+          villageId: before.villageId,
+          name: before.name,
+          language: before.language,
+          nameType: before.nameType,
+          periodFrom: before.periodFrom,
+          periodTo: before.periodTo,
+          sourceId: before.sourceId,
+          dataStatus: before.dataStatus,
+          createdBy: before.createdBy,
+          createdAt: before.createdAt,
+          updatedAt: before.updatedAt,
+          verifiedBy: before.verifiedBy,
+          verifiedAt: before.verifiedAt,
+          version: before.version,
+        },
+        newValue: null,
+      });
+    });
+  }
+}

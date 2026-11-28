@@ -12,7 +12,7 @@ import { NameType } from '../../entities/names/name-type.enum';
 
 export class UpdateVillageNameDto {
   @IsInt()
-  @Min(0)
+  @Min(1)
   version: number;
 
   @IsOptional()

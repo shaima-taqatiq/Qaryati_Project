@@ -91,10 +91,10 @@ export class LandmarkService {
       const scope = { villageId, id };
       const current = await repo.findOneBy(scope);
       if (!current) throw new ResourceNotFoundException('Landmark not found');
-      if (current.version !== dto.version) {
+      if (String(current.version) !== String(dto.version)) {
         throw new ConflictException('Landmark was modified; reload and retry');
       }
-      if (current.version === Number.MAX_SAFE_INTEGER) {
+      if (Number(current.version) === Number.MAX_SAFE_INTEGER) {
         throw new ConflictException('Landmark version cannot be incremented safely');
       }
       if (!sourceExists) throw new BusinessRuleViolationException('Source does not exist');
@@ -133,7 +133,7 @@ export class LandmarkService {
       const scope = { villageId, id };
       const current = await repo.findOneBy(scope);
       if (!current) throw new ResourceNotFoundException('Landmark not found');
-      if (current.version !== version) {
+      if (String(current.version) !== String(version)) {
         throw new ConflictException('Landmark was modified; reload and retry');
       }
 
