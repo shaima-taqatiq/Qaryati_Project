@@ -5,12 +5,14 @@ import { NestFactory } from '@nestjs/core';
 import './common/config/postgres-types';
 import { AppModule } from './app.module';
 import { setupSwaggerUi } from './documentation/swagger-ui';
+import { applySecurityHeaders } from './common/http/security-headers';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ErrorCode } from './common/errors/error-code';
 import { OperationalLoggerService } from './common/logging/operational-logger.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  applySecurityHeaders(app);
 
   const browser = app.get(BrowserAuthConfig);
   if (browser.trustedProxies.length)
