@@ -1,3 +1,7 @@
+# Fixed project name: the stack never adopts containers or volumes of the
+# older folder-named project (qaryati_project). See README: Docker Compose.
+name: qaryati
+
 services:
   postgres:
     image: postgres:16
