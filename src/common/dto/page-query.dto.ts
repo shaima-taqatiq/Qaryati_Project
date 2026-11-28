@@ -11,13 +11,10 @@ import { toSafeInteger } from '../utils/safe-integer';
 
 export const MAX_PAGE_OFFSET = Number.MAX_SAFE_INTEGER;
 
-export class PageQueryDto {
-  @IsOptional()
-  @Transform(({ value }) => toSafeInteger(value))
-  @IsInt()
-  @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER)
-  @ValidateBy({
+// Exported so a subclass that redeclares `page` (which hides every inherited
+// validator on it) can restate this rule.
+export const SafePageOffset = () =>
+  ValidateBy({
     name: 'safePageOffset',
     validator: {
       validate: (page, args) => {
@@ -37,7 +34,15 @@ export class PageQueryDto {
       },
       defaultMessage: () => 'page and size must produce a safe integer offset',
     },
-  })
+  });
+
+export class PageQueryDto {
+  @IsOptional()
+  @Transform(({ value }) => toSafeInteger(value))
+  @IsInt()
+  @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
+  @SafePageOffset()
   page = 1;
 
   @IsOptional()

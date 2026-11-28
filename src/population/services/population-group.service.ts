@@ -49,10 +49,14 @@ export class PopulationGroupService {
     villageId: number,
     year: number,
   ): Promise<PopulationRecord[]> {
-    await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [
-      villageId,
-      year,
-    ]);
+    // ponytail: village.id is BIGINT but this lock takes int4 keys, so ids are
+    // folded into int4 (unchanged below 2^31). Folded ids may share a lock:
+    // that only adds waiting, never lost exclusion. Use a single bigint key
+    // (e.g. hashtextextended) if villages above 2^31 become common.
+    await manager.query(
+      'SELECT pg_advisory_xact_lock(($1::bigint % 2147483648)::int, $2)',
+      [villageId, year],
+    );
 
     // All statuses, REJECTED included: a rejected target must still be found.
     return manager.getRepository(PopulationRecord).find({

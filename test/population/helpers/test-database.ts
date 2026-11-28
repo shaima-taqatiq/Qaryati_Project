@@ -1,5 +1,6 @@
+import { existsSync, readFileSync } from 'fs';
 import { resolve } from 'path';
-import { config as loadDotenv } from 'dotenv';
+import { parseEnv } from 'util';
 import { DataSource, DataSourceOptions } from 'typeorm';
 
 import '../../../src/common/config/postgres-types';
@@ -72,6 +73,20 @@ export function resolveTestDatabase(
   };
 }
 
+// Node's own .env parser instead of the undeclared dotenv package. Assigning
+// through process.env (not process.loadEnvFile) keeps it visible inside Jest's
+// sandboxed environment. Variables that are already set win; a missing file
+// is fine.
+export function loadTestEnv(
+  file = resolve(__dirname, '../../../.env'),
+): void {
+  if (!existsSync(file)) return;
+  for (const [key, value] of Object.entries(
+    parseEnv(readFileSync(file, 'utf8')),
+  ))
+    process.env[key] ??= value;
+}
+
 export const TEST_MIGRATIONS = [
   CreateTables1700000000000,
   SeedGovernorates1700000000001,
@@ -86,8 +101,7 @@ export const TEST_MIGRATIONS = [
 export async function createTestDataSource(
   entities: DataSourceOptions['entities'] = [],
 ): Promise<DataSource> {
-  // dotenv never overrides variables that are already set.
-  loadDotenv({ path: resolve(__dirname, '../../../.env'), quiet: true });
+  loadTestEnv();
 
   const target = resolveTestDatabase();
   const dataSource = new DataSource({

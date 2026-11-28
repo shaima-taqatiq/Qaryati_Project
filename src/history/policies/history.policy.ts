@@ -81,8 +81,10 @@ export class HistoryPolicy {
       : {};
   }
 
-  // Only undecided content can be reviewed.
-  static assertReviewable(dataStatus: DataStatus): void {
+  // Only undecided content can be reviewed. reopenRejected matches
+  // statusAfterEdit: only the overview is sent back to review by an edit; a
+  // REJECTED event cannot be edited (assertEditable), so it is recreated.
+  static assertReviewable(dataStatus: DataStatus, reopenRejected = false): void {
     if (dataStatus === DataStatus.VERIFIED) {
       throw new BusinessRuleViolationException(
         'Record is already verified; edit it to request a new review',
@@ -90,7 +92,9 @@ export class HistoryPolicy {
     }
     if (dataStatus === DataStatus.REJECTED) {
       throw new BusinessRuleViolationException(
-        'Record is already rejected; edit it to request a new review',
+        reopenRejected
+          ? 'Record is already rejected; edit it to request a new review'
+          : 'Record is already rejected; delete it and create a new one',
       );
     }
   }

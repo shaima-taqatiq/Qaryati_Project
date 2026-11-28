@@ -162,6 +162,13 @@ describe('HistoricalOverviewService', () => {
       expect(db.audits).toHaveLength(0);
     });
 
+    it('tells the reviewer of a REJECTED overview to edit it, since an edit reopens it', async () => {
+      db.seedOverview({ dataStatus: DataStatus.REJECTED });
+      await expect(service.changeStatus(1, verify(), '9')).rejects.toMatchObject({
+        response: { message: 'Record is already rejected; edit it to request a new review' },
+      });
+    });
+
     it('rejects a stale version (409)', async () => {
       db.seedOverview();
       await expect(service.changeStatus(1, verify(0), '9')).rejects.toBeInstanceOf(ConflictException);

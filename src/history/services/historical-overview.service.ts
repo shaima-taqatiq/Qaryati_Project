@@ -138,7 +138,7 @@ export class HistoricalOverviewService {
         throw new ResourceNotFoundException('Historical overview not found');
       }
 
-      HistoryPolicy.assertReviewable(current.dataStatus);
+      HistoryPolicy.assertReviewable(current.dataStatus, true);
       HistoryPolicy.assertVersionMatches(current.version, dto.version);
       HistoryPolicy.assertIndependentReviewer(
         current.createdBy,

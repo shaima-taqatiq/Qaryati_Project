@@ -257,6 +257,15 @@ describe('HistoricalEventService', () => {
       expect(db.audits).toHaveLength(0);
     });
 
+    it('tells the reviewer of a REJECTED event to delete and recreate it, since it cannot be edited', async () => {
+      const rejected = db.seedEvent({ dataStatus: DataStatus.REJECTED });
+      await expect(service.changeStatus(1, rejected.id, verify(), '9')).rejects.toMatchObject({
+        status: 422,
+        response: { message: 'Record is already rejected; delete it and create a new one' },
+      });
+      expect(db.audits).toHaveLength(0);
+    });
+
     it('refuses the creator and the latest editor as reviewers', async () => {
       const created = await service.create(1, body(), '5');
       await expect(service.changeStatus(1, Number(created.id), verify(), '5')).rejects.toBeInstanceOf(BusinessRuleViolationException);

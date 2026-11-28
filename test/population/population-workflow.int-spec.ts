@@ -414,4 +414,23 @@ describe('population workflow (PostgreSQL)', () => {
       expect(await auditActions(a.id)).toEqual(['CREATE:CREATE', 'UPDATE:RECOMPUTE']);
     });
   });
+
+  // village.id is BIGINT; the (village, year) advisory lock takes int4 keys.
+  it('14. creates and reviews records for a village id beyond the INTEGER range', async () => {
+    const bigVillageId = 3000000000;
+    await ds.query(
+      `INSERT INTO village (id, slug, name_ar, governorate_id) VALUES ($1, $2, 'قرية', 4)`,
+      [bigVillageId, `${PREFIX}-big-id`],
+    );
+
+    const created = await population.create(
+      bigVillageId, { populationValue: 640, referenceYear: 1950, sourceId: sources[0] }, users.editor,
+    );
+    expect(created).toMatchObject({ referenceYear: 1950, dataStatus: DataStatus.PENDING });
+
+    const reviewed = await review.changeStatus(
+      bigVillageId, Number(created.id), { status: DataStatus.VERIFIED, version: Number(created.version) } as never, users.reviewer,
+    );
+    expect(reviewed).toMatchObject({ dataStatus: DataStatus.VERIFIED });
+  });
 });

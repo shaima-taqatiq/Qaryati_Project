@@ -34,6 +34,8 @@ export class PutHistoricalOverviewDto {
   @MaxLength(20000)
   overview: string;
 
+  // GET returns sourceId as a string; accept that exact decimal form back.
+  @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(1)
   @Max(Number.MAX_SAFE_INTEGER)
@@ -68,6 +70,7 @@ export class HistoricalEventContentDto {
 }
 
 export class CreateHistoricalEventDto extends HistoricalEventContentDto {
+  @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(1)
   @Max(Number.MAX_SAFE_INTEGER)

@@ -58,11 +58,16 @@ describe('Geography safe integer inputs', () => {
       if (min === 0) await expect(result).resolves.toMatchObject({ [field]: 0 });
       else await expect(result).rejects.toBeInstanceOf(BadRequestException);
     });
-    it.each([-1, 1.5, MAX + 1, Number('9007199254740993'), '9007199254740993', '42'])(
+    it.each([-1, 1.5, MAX + 1, Number('9007199254740993'), '9007199254740993', '0x10', '1e2'])(
       'rejects %s', async (value) => {
         await expect(validate(dto, { ...base, [field]: value })).rejects.toBeInstanceOf(BadRequestException);
       },
     );
+    it('accepts the decimal-string linked ID that GET returns, but keeps versions strict', async () => {
+      const result = validate(dto, { ...base, [field]: '42' });
+      if (field === 'nearbyVillageId') await expect(result).resolves.toMatchObject({ [field]: 42 });
+      else await expect(result).rejects.toBeInstanceOf(BadRequestException);
+    });
   });
 
   describe('version query', () => {
@@ -81,8 +86,16 @@ describe('Geography safe integer inputs', () => {
       await expect(validate(ListNearbyPlacesQueryDto, { page: '2', size: '100' }, 'query')).resolves.toMatchObject({ page: 2, size: 100 });
     });
     it('accepts a safe page boundary but retains the existing size limit', async () => {
-      await expect(validate(ListNearbyPlacesQueryDto, { page: String(MAX) }, 'query')).resolves.toMatchObject({ page: MAX });
+      await expect(validate(ListNearbyPlacesQueryDto, { page: String(MAX), size: '1' }, 'query')).resolves.toMatchObject({ page: MAX, size: 1 });
       await expect(validate(ListNearbyPlacesQueryDto, { size: String(MAX) }, 'query')).rejects.toBeInstanceOf(BadRequestException);
+    });
+    it.each([
+      [{ page: String(MAX) }],
+      [{ page: String(MAX), size: '100' }],
+      // (90071992547411 - 1) * 100 = 9007199254741000 > MAX_SAFE_INTEGER
+      [{ page: '90071992547411', size: '100' }],
+    ])('rejects a page/size pair whose offset is not a safe integer %j', async (query) => {
+      await expect(validate(ListNearbyPlacesQueryDto, query, 'query')).rejects.toBeInstanceOf(BadRequestException);
     });
     it.each(['0', '-1', '1.5', String(MAX + 1), '9007199254740993', '9007199254740990.5', '1.00000000000000001', ''])(
       'rejects invalid pagination %s', async (value) => {

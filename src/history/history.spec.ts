@@ -107,11 +107,23 @@ describe('History DTOs', () => {
         .resolves.toMatchObject({ version: 0 });
     });
 
+    it('accepts the decimal-string sourceId that GET returns', async () => {
+      await expect(validate(PutHistoricalOverviewDto, { overview: 'Text', sourceId: '10' }))
+        .resolves.toMatchObject({ sourceId: 10 });
+    });
+
+    it('keeps the version a strict JSON integer', async () => {
+      await expect(validate(PutHistoricalOverviewDto, { overview: 'Text', sourceId: 1, version: '0' }))
+        .rejects.toBeInstanceOf(BadRequestException);
+    });
+
     it.each([
       ['blank overview', { overview: '   ', sourceId: 1 }],
       ['missing source', { overview: 'Text' }],
       ['zero source', { overview: 'Text', sourceId: 0 }],
-      ['string source', { overview: 'Text', sourceId: '1' }],
+      ['non-decimal string source', { overview: 'Text', sourceId: '0x10' }],
+      ['exponent string source', { overview: 'Text', sourceId: '1e2' }],
+      ['lossy string source', { overview: 'Text', sourceId: '9007199254740993' }],
       ['unsafe source', { overview: 'Text', sourceId: MAX + 1 }],
       ['negative version', { overview: 'Text', sourceId: 1, version: -1 }],
       ['too long overview', { overview: 'x'.repeat(20001), sourceId: 1 }],
@@ -128,6 +140,13 @@ describe('History DTOs', () => {
       await expect(validate(CreateHistoricalEventDto, { ...base, yearFrom: -300, yearTo: 100 }))
         .resolves.toMatchObject({ yearFrom: -300, yearTo: 100 });
       await expect(validate(CreateHistoricalEventDto, base)).resolves.toMatchObject(base);
+    });
+
+    it('accepts the decimal-string sourceId that GET returns', async () => {
+      await expect(validate(CreateHistoricalEventDto, { title: 'Battle', sourceId: '10' }))
+        .resolves.toMatchObject({ sourceId: 10 });
+      await expect(validate(CreateHistoricalEventDto, { title: 'Battle', sourceId: '0x10' }))
+        .rejects.toBeInstanceOf(BadRequestException);
     });
 
     it.each([

@@ -29,7 +29,9 @@ export class CreateNearbyPlaceDto {
   @IsEnum(NearbyPlaceType)
   placeType: NearbyPlaceType;
 
+  // GET returns this ID as a string; accept that exact decimal form back.
   @IsOptional()
+  @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(1)
   @Max(Number.MAX_SAFE_INTEGER)

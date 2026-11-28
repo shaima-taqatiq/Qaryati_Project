@@ -239,7 +239,7 @@ describe('CreateNearbyPlaceDto / UpdateNearbyPlaceDto', () => {
     }
   });
 
-  it.each([0, -1, 1.5, '7'])('rejects nearbyVillageId=%s', async (nearbyVillageId) => {
+  it.each([0, -1, 1.5, '0x7', '7.0', ''])('rejects nearbyVillageId=%s', async (nearbyVillageId) => {
     expect(
       await failure(CreateNearbyPlaceDto, { ...valid, placeType: 'VILLAGE', nearbyVillageId }),
     ).toContain('nearbyVillageId');

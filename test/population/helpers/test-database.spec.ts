@@ -1,7 +1,42 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   assertSafeTestDatabase,
+  loadTestEnv,
   resolveTestDatabase,
 } from './test-database';
+
+describe('integration-test .env loading', () => {
+  const keys = ['QARYATI_ENV_PROBE_FILE', 'QARYATI_ENV_PROBE_SET'];
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'qaryati-env-'));
+    for (const key of keys) delete process.env[key];
+  });
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+    for (const key of keys) delete process.env[key];
+  });
+
+  it('loads file values but never overrides variables already set', () => {
+    const file = join(dir, '.env');
+    writeFileSync(
+      file,
+      'QARYATI_ENV_PROBE_FILE=from-file\nQARYATI_ENV_PROBE_SET=from-file\n',
+    );
+    process.env.QARYATI_ENV_PROBE_SET = 'from-environment';
+
+    loadTestEnv(file);
+
+    expect(process.env.QARYATI_ENV_PROBE_FILE).toBe('from-file');
+    expect(process.env.QARYATI_ENV_PROBE_SET).toBe('from-environment');
+  });
+
+  it('accepts a missing .env file', () => {
+    expect(() => loadTestEnv(join(dir, 'absent.env'))).not.toThrow();
+  });
+});
 
 const env = (over: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
   DB_HOST: '127.0.0.1',
