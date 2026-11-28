@@ -1,6 +1,9 @@
 import type { ConfigService } from '@nestjs/config';
 import type { ThrottlerModuleOptions } from '@nestjs/throttler';
 
+// Second budget: every login attempt from one client IP, across all accounts.
+export const LOGIN_IP_THROTTLER = 'ip';
+
 function positiveInteger(
   config: ConfigService,
   key: string,
@@ -33,6 +36,19 @@ export function loginRateLimitOptions(
     60000,
     86400000,
   );
+  // Per-account budgets are keyed by IP + email; this cap stops one IP from
+  // spraying many accounts. Default: four account budgets.
+  const ipLimit = positiveInteger(
+    config,
+    'LOGIN_RATE_LIMIT_PER_IP',
+    limit * 4,
+    4000,
+  );
+  if (ipLimit < limit) {
+    throw new Error(
+      'LOGIN_RATE_LIMIT_PER_IP must not be lower than LOGIN_RATE_LIMIT',
+    );
+  }
   // This verifies an explicit configuration profile, not physical database ownership.
   // The disposable provisioning harness must independently verify its PostgreSQL cluster.
   const isolatedTestProfile =
@@ -42,13 +58,16 @@ export function loginRateLimitOptions(
     /^qaryati_(?:person2_isolated|isolated_[a-f0-9]{8,})$/.test(
       String(config.get('DB_DATABASE')),
     );
-  if ((limit > 5 || ttl < 60000) && !isolatedTestProfile) {
+  if ((limit > 5 || ttl < 60000 || ipLimit > 20) && !isolatedTestProfile) {
     throw new Error(
       'A relaxed login limit requires NODE_ENV=test, QARYATI_ISOLATED_TESTS=true and a loopback disposable test database configuration.',
     );
   }
   return {
-    throttlers: [{ limit, ttl }],
+    throttlers: [
+      { limit, ttl },
+      { name: LOGIN_IP_THROTTLER, limit: ipLimit, ttl },
+    ],
     errorMessage: 'Too many login attempts. Please try again later.',
   };
 }

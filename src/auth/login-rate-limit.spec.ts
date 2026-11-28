@@ -114,20 +114,41 @@ describe('Login-only throttling with the production AuthModule', () => {
     await send().expect(429);
     expect(login).toHaveBeenCalledTimes(3);
   });
-  it('cannot bypass the budget by changing email or forging X-Forwarded-For', async () => {
-    for (let attempt = 0; attempt < 3; attempt++) {
+  it('gives each account its own budget from the same IP', async () => {
+    for (let attempt = 0; attempt < 3; attempt++) await send().expect(401);
+    await send().expect(429);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ ...body, email: 'colleague@example.test' })
+      .expect(401);
+    expect(login).toHaveBeenCalledTimes(4);
+  });
+  it('normalizes the email, so case and spaces do not open a new budget', async () => {
+    for (const email of [' RATE@example.test', 'Rate@Example.Test ', 'rate@EXAMPLE.test'])
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ ...body, email })
+        .expect(401);
+    await send().expect(429);
+    expect(login).toHaveBeenCalledTimes(3);
+  });
+  it('caps attempts across accounts per IP, and forged X-Forwarded-For does not reset it', async () => {
+    // LOGIN_RATE_LIMIT=3 here, so the default per-IP cap is 12.
+    for (let attempt = 0; attempt < 12; attempt++) {
       await request(app.getHttpServer())
         .post('/api/v1/auth/login')
         .set('X-Forwarded-For', '192.0.2.' + (attempt + 1))
         .send({ ...body, email: 'different_' + attempt + '@example.test' })
         .expect(401);
     }
-    await request(app.getHttpServer())
+    const denied = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .set('X-Forwarded-For', '198.51.100.22')
-      .send(body)
+      .send({ ...body, email: 'another@example.test' })
       .expect(429);
-    expect(login).toHaveBeenCalledTimes(3);
+    expect(Number(denied.headers['retry-after'])).toBeGreaterThan(0);
+    expect(denied.body).toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+    expect(login).toHaveBeenCalledTimes(12);
   });
   it('accepts requests again after the block expires, without real sleeps', async () => {
     const start = Date.now();
@@ -167,10 +188,28 @@ describe('Login-only throttling with the production AuthModule', () => {
 describe('Fail-closed login rate configuration', () => {
   const config = (values: Record<string, unknown>) =>
     ({ get: (key: string) => values[key] }) as ConfigService;
-  it('defaults to five requests per minute', () => {
+  it('defaults to five requests per account and twenty per IP each minute', () => {
     expect(loginRateLimitOptions(config({}))).toMatchObject({
-      throttlers: [{ limit: 5, ttl: 60000 }],
+      throttlers: [
+        { limit: 5, ttl: 60000 },
+        { name: 'ip', limit: 20, ttl: 60000 },
+      ],
     });
+  });
+  it.each(['0', '-1', 'NaN', '1.5', '', '4001'])(
+    'rejects an invalid per-IP cap (%s)',
+    (cap) => {
+      expect(() =>
+        loginRateLimitOptions(config({ LOGIN_RATE_LIMIT_PER_IP: cap })),
+      ).toThrow('LOGIN_RATE_LIMIT_PER_IP');
+    },
+  );
+  it('rejects a per-IP cap below the per-account limit', () => {
+    expect(() =>
+      loginRateLimitOptions(
+        config({ LOGIN_RATE_LIMIT: 3, LOGIN_RATE_LIMIT_PER_IP: 2 }),
+      ),
+    ).toThrow('LOGIN_RATE_LIMIT_PER_IP');
   });
   it.each(['0', '-1', 'NaN', '1.5', '', '1001'])(
     'rejects an invalid limit (%s)',
@@ -197,6 +236,8 @@ describe('Fail-closed login rate configuration', () => {
   it.each([
     { LOGIN_RATE_LIMIT: 100 },
     { LOGIN_RATE_LIMIT_WINDOW_MS: 1000 },
+    { LOGIN_RATE_LIMIT_PER_IP: 21 },
+    { ...isolated, LOGIN_RATE_LIMIT_PER_IP: 21, NODE_ENV: 'production' },
     { ...isolated, LOGIN_RATE_LIMIT: 100, NODE_ENV: 'production' },
     { ...isolated, LOGIN_RATE_LIMIT: 100, QARYATI_ISOLATED_TESTS: 'false' },
     { ...isolated, LOGIN_RATE_LIMIT: 100, DB_HOST: 'database.example.test' },
@@ -226,7 +267,12 @@ describe('Fail-closed login rate configuration', () => {
               LOGIN_RATE_LIMIT_WINDOW_MS: 1000,
             }),
           ),
-        ).toMatchObject({ throttlers: [{ limit: 100, ttl: 1000 }] });
+        ).toMatchObject({
+          throttlers: [
+            { limit: 100, ttl: 1000 },
+            { name: 'ip', limit: 400, ttl: 1000 },
+          ],
+        });
       }
     }
   });
@@ -239,6 +285,11 @@ describe('Fail-closed login rate configuration', () => {
           LOGIN_RATE_LIMIT_WINDOW_MS: 120000,
         }),
       ),
-    ).toMatchObject({ throttlers: [{ limit: 3, ttl: 120000 }] });
+    ).toMatchObject({
+      throttlers: [
+        { limit: 3, ttl: 120000 },
+        { name: 'ip', limit: 12, ttl: 120000 },
+      ],
+    });
   });
 });
