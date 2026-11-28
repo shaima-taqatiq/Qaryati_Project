@@ -42,6 +42,7 @@ describe('VerificationService', () => {
 
   let manager: {
     getRepository: jest.Mock;
+    query: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -66,6 +67,8 @@ describe('VerificationService', () => {
 
     manager = {
       getRepository: jest.fn().mockReturnValue(repository),
+      // No audited content edit unless a test says otherwise.
+      query: jest.fn().mockResolvedValue([]),
     };
 
     dataSource = {
@@ -385,4 +388,57 @@ describe('VerificationService', () => {
       );
     },
   );
+
+  describe.each([
+    ['verifyVillageName', 'VillageName'],
+    ['verifyNameOrigin', 'NameOrigin'],
+  ] as const)('%s reviewer independence', (method, entityType) => {
+    const pending = (createdBy: string | null) => ({
+      id: '1',
+      createdBy,
+      dataStatus: DataStatus.PENDING,
+      verifiedBy: null,
+      verifiedAt: null,
+    });
+
+    it('rejects the creator as reviewer with 422 and writes nothing', async () => {
+      queryBuilder.getRawOne.mockResolvedValue(pending('3'));
+
+      await expect(
+        service[method]('1', DataStatus.VERIFIED, '3'),
+      ).rejects.toMatchObject({
+        status: 422,
+        response: { code: 'BUSINESS_RULE_VIOLATION' },
+      });
+      expect(queryBuilder.execute).not.toHaveBeenCalled();
+      expect(auditService.record).not.toHaveBeenCalled();
+    });
+
+    it('rejects the latest content editor as reviewer with 422 and writes nothing', async () => {
+      queryBuilder.getRawOne.mockResolvedValue(pending('5'));
+      manager.query.mockResolvedValue([{ user_id: '3' }]);
+
+      await expect(
+        service[method]('1', DataStatus.REJECTED, '3'),
+      ).rejects.toMatchObject({
+        status: 422,
+        response: { code: 'BUSINESS_RULE_VIOLATION' },
+      });
+      expect(queryBuilder.execute).not.toHaveBeenCalled();
+      expect(auditService.record).not.toHaveBeenCalled();
+    });
+
+    it('accepts a reviewer who neither created nor last edited the record', async () => {
+      queryBuilder.getRawOne.mockResolvedValue(pending('5'));
+      manager.query.mockResolvedValue([{ user_id: '6' }]);
+
+      const result = await service[method]('1', DataStatus.VERIFIED, '3');
+
+      expect(result.dataStatus).toBe(DataStatus.VERIFIED);
+      expect(manager.query).toHaveBeenCalledWith(expect.any(String), [
+        entityType,
+        '1',
+      ]);
+    });
+  });
 });

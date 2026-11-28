@@ -4,11 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 
 import { AuditService } from '../audit/audit.service';
 import { AuditAction } from '../audit/entities/audit-log.entity';
 import { DataStatus } from '../common/verification/data-status.enum';
+import { HistoryPolicy } from '../history/policies/history.policy';
 import { VillageName } from '../village/entities/names/village-name.entity';
 import { NameOrigin } from '../village/entities/name-origins/name-origin.entity';
 
@@ -61,6 +62,14 @@ export class VerificationService {
       if (record.dataStatus !== DataStatus.PENDING) {
         throw new ConflictException('Only pending records can be reviewed');
       }
+
+      await this.assertIndependentReviewer(
+        manager,
+        'VillageName',
+        id,
+        record.createdBy,
+        reviewerId,
+      );
 
       const oldStatus = record.dataStatus;
 
@@ -147,6 +156,14 @@ export class VerificationService {
         throw new ConflictException('Only pending records can be reviewed');
       }
 
+      await this.assertIndependentReviewer(
+        manager,
+        'NameOrigin',
+        id,
+        record.createdBy,
+        reviewerId,
+      );
+
       const oldStatus = record.dataStatus;
 
       record.dataStatus = status;
@@ -191,6 +208,29 @@ export class VerificationService {
 
       return savedRecord;
     });
+  }
+
+  // Names and origins have no updated_by column, so the latest substantive
+  // editor is the actor of the latest audited content UPDATE (as V5 did for
+  // history). Review decisions are audited as VERIFY/REJECT, never UPDATE.
+  private async assertIndependentReviewer(
+    manager: EntityManager,
+    entityType: 'VillageName' | 'NameOrigin',
+    id: string,
+    createdBy: string | number | null | undefined,
+    reviewerId: string,
+  ): Promise<void> {
+    const [latestEdit] = await manager.query(
+      `SELECT user_id::text AS user_id FROM audit_log
+        WHERE entity_type = $1 AND entity_id = $2::bigint AND action = 'UPDATE'
+        ORDER BY id DESC LIMIT 1`,
+      [entityType, id],
+    );
+    HistoryPolicy.assertIndependentReviewer(
+      createdBy,
+      latestEdit?.user_id ?? null,
+      reviewerId,
+    );
   }
 
   private validateReviewRequest(id: string, status: DataStatus): void {
