@@ -40,9 +40,10 @@ export class VillageController {
   @Roles(Role.ADMIN, Role.EDITOR)
   async create(
     @Body() dto: CreateVillageDto,
+    @Req() request: { user: { id: string } },
     @Res({ passthrough: true }) response: Response,
   ) {
-    const village = await this.villageService.create(dto);
+    const village = await this.villageService.create(dto, request.user.id);
     response.setHeader('Location', `/api/v1/villages/${village.id}`);
     return village;
   }
@@ -52,8 +53,9 @@ export class VillageController {
   update(
     @Param('id', ParseSafeIdPipe) id: string | number,
     @Body() dto: UpdateVillageDto,
+    @Req() request: { user: { id: string } },
   ) {
-    return this.villageService.update(Number(id), dto);
+    return this.villageService.update(Number(id), dto, request.user.id);
   }
 
   @Delete(':id')

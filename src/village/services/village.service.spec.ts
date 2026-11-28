@@ -57,7 +57,7 @@ describe('VillageService', () => {
         slug: 'beit-wazan',
         nameAr: 'بيت وزن',
         governorateId: 999,
-      }),
+      }, 'admin-1'),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
   });
 
@@ -94,7 +94,7 @@ describe('VillageService', () => {
         nameAr: 'بيت وزن',
         governorateId: 3,
         version: 1,
-      }),
+      }, 'admin-1'),
     ).rejects.toBeInstanceOf(ConflictException);
   });
   it('deletes a village and records the audit', async () => {

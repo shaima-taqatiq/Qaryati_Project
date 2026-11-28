@@ -5,8 +5,10 @@ import { Governorate } from '../entities/governorate.entity';
 import { LocalAuthority } from '../entities/local-authority.entity';
 import { VillageMapper } from '../mappers/village.mapper';
 import { AuditService } from '../../audit/audit.service';
+import { AuditAction } from '../../audit/entities/audit-log.entity';
 
 describe('VillageService extended coverage', () => {
+  const actor = '7';
   const village = {
     id: 1,
     slug: 'test-village',
@@ -107,7 +109,7 @@ describe('VillageService extended coverage', () => {
   });
 
   it('creates a village without local authority', async () => {
-    expect(await service.create(createDto)).toEqual(
+    expect(await service.create(createDto, actor)).toEqual(
       VillageMapper.toResponse(village),
     );
 
@@ -115,11 +117,77 @@ describe('VillageService extended coverage', () => {
       ...createDto,
       nameEn: null,
       localAuthorityId: null,
-      createdBy: null,
+      createdBy: 7,
     });
 
     expect(repo.save).toHaveBeenCalledWith(village);
     expect(authorities.findOne).not.toHaveBeenCalled();
+  });
+
+  it('records a CREATE audit row in the creating transaction', async () => {
+    await service.create(createDto, actor);
+
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(manager, {
+      action: AuditAction.CREATE,
+      entityType: 'Village',
+      entityId: '1',
+      userId: '7',
+      oldValue: null,
+      newValue: {
+        id: 1,
+        slug: 'test-village',
+        nameAr: 'قرية تجريبية',
+        nameEn: 'Test Village',
+        governorateId: 3,
+        localAuthorityId: null,
+        version: 2,
+      },
+    });
+  });
+
+  it('records an UPDATE audit row with the before and after state', async () => {
+    repo.findOne
+      .mockReset()
+      .mockResolvedValueOnce(village)
+      .mockResolvedValueOnce({ ...(village as object), nameAr: 'قرية معدلة', version: 3 });
+
+    await service.update(1, updateDto, actor);
+
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(manager, {
+      action: AuditAction.UPDATE,
+      entityType: 'Village',
+      entityId: '1',
+      userId: '7',
+      oldValue: {
+        id: 1,
+        slug: 'test-village',
+        nameAr: 'قرية تجريبية',
+        nameEn: 'Test Village',
+        governorateId: 3,
+        localAuthorityId: null,
+        version: 2,
+      },
+      newValue: {
+        id: 1,
+        slug: 'test-village',
+        nameAr: 'قرية معدلة',
+        nameEn: 'Test Village',
+        governorateId: 3,
+        localAuthorityId: null,
+        version: 3,
+      },
+    });
+  });
+
+  it('writes no UPDATE audit row for a stale version', async () => {
+    qb.execute.mockResolvedValue({ affected: 0 });
+
+    await expect(service.update(1, updateDto, actor)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('creates a village with a matching local authority', async () => {
@@ -127,7 +195,7 @@ describe('VillageService extended coverage', () => {
       ...createDto,
       nameEn: 'Test Village',
       localAuthorityId: 4,
-    });
+    }, actor);
 
     expect(authorities.findOne).toHaveBeenCalledWith({
       where: { id: 4 },
@@ -148,7 +216,7 @@ describe('VillageService extended coverage', () => {
       service.create({
         ...createDto,
         localAuthorityId: 4,
-      }),
+      }, actor),
     ).rejects.toMatchObject({ status: 422 });
 
     expect(repo.save).not.toHaveBeenCalled();
@@ -164,7 +232,7 @@ describe('VillageService extended coverage', () => {
       service.create({
         ...createDto,
         localAuthorityId: 4,
-      }),
+      }, actor),
     ).rejects.toMatchObject({ status: 422 });
 
     expect(repo.save).not.toHaveBeenCalled();
@@ -173,7 +241,7 @@ describe('VillageService extended coverage', () => {
   it('rejects a missing village after creation', async () => {
     repo.findOne.mockResolvedValue(null);
 
-    await expect(service.create(createDto)).rejects.toMatchObject({
+    await expect(service.create(createDto, actor)).rejects.toMatchObject({
       status: 404,
     });
   });
@@ -283,7 +351,7 @@ describe('VillageService extended coverage', () => {
       ...updateDto,
       nameEn: 'Updated Village',
       localAuthorityId: 4,
-    });
+    }, actor);
 
     expect(qb.set).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -308,7 +376,7 @@ describe('VillageService extended coverage', () => {
   });
 
   it('does not overwrite an omitted English name', async () => {
-    await service.update(1, updateDto);
+    await service.update(1, updateDto, actor);
 
     const values = qb.set.mock.calls[0][0];
 
@@ -319,7 +387,7 @@ describe('VillageService extended coverage', () => {
   it('rejects an unknown village during update', async () => {
     repo.findOne.mockResolvedValue(null);
 
-    await expect(service.update(1, updateDto)).rejects.toMatchObject({
+    await expect(service.update(1, updateDto, actor)).rejects.toMatchObject({
       status: 404,
     });
 
@@ -329,7 +397,7 @@ describe('VillageService extended coverage', () => {
   it('rejects an unknown governorate during update', async () => {
     governorates.findOne.mockResolvedValue(null);
 
-    await expect(service.update(1, updateDto)).rejects.toMatchObject({
+    await expect(service.update(1, updateDto, actor)).rejects.toMatchObject({
       status: 422,
     });
 
@@ -343,7 +411,7 @@ describe('VillageService extended coverage', () => {
       service.update(1, {
         ...updateDto,
         localAuthorityId: 4,
-      }),
+      }, actor),
     ).rejects.toMatchObject({ status: 422 });
 
     expect(qb.execute).not.toHaveBeenCalled();
@@ -353,7 +421,7 @@ describe('VillageService extended coverage', () => {
     qb.execute.mockResolvedValue({ affected: 0 });
     repo.exists.mockResolvedValue(false);
 
-    await expect(service.update(1, updateDto)).rejects.toMatchObject({
+    await expect(service.update(1, updateDto, actor)).rejects.toMatchObject({
       status: 404,
     });
   });
@@ -364,7 +432,7 @@ describe('VillageService extended coverage', () => {
       .mockResolvedValueOnce(village)
       .mockResolvedValueOnce(null);
 
-    await expect(service.update(1, updateDto)).rejects.toMatchObject({
+    await expect(service.update(1, updateDto, actor)).rejects.toMatchObject({
       status: 404,
     });
   });

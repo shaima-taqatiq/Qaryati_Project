@@ -352,7 +352,7 @@ describe('Team API routing contracts with isolated mock services', () => {
       method: 'post',
       path: base,
       fn: village.create,
-      args: [body],
+      args: [body, actor],
       status: 201,
       header: `${base}/9`,
     },
@@ -360,7 +360,7 @@ describe('Team API routing contracts with isolated mock services', () => {
       method: 'put',
       path: `${base}/9`,
       fn: village.update,
-      args: [9, body],
+      args: [9, body, actor],
       status: 200,
     },
     {

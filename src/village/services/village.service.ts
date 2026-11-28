@@ -29,7 +29,19 @@ export class VillageService {
     private readonly audit: AuditService,
   ) {}
 
-  async create(dto: CreateVillageDto) {
+  private auditSnapshot(village: Village): Record<string, unknown> {
+    return {
+      id: village.id,
+      slug: village.slug,
+      nameAr: village.nameAr,
+      nameEn: village.nameEn,
+      governorateId: village.governorateId,
+      localAuthorityId: village.localAuthorityId,
+      version: village.version,
+    };
+  }
+
+  async create(dto: CreateVillageDto, userId: string) {
     return this.dataSource.transaction(async (manager) => {
       const governorate = await manager
         .getRepository(Governorate)
@@ -69,7 +81,7 @@ export class VillageService {
         nameEn: dto.nameEn ?? null,
         governorateId: dto.governorateId,
         localAuthorityId: dto.localAuthorityId ?? null,
-        createdBy: null,
+        createdBy: Number(userId),
       });
 
       const saved = await repo.save(village);
@@ -81,6 +93,15 @@ export class VillageService {
       if (!result) {
         throw new NotFoundException('Village not found');
       }
+
+      await this.audit.record(manager, {
+        action: AuditAction.CREATE,
+        entityType: 'Village',
+        entityId: String(result.id),
+        userId,
+        oldValue: null,
+        newValue: this.auditSnapshot(result),
+      });
 
       return VillageMapper.toResponse(result);
     });
@@ -184,7 +205,7 @@ export class VillageService {
     };
   }
 
-  async update(id: number, dto: UpdateVillageDto) {
+  async update(id: number, dto: UpdateVillageDto, userId: string) {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Village);
       const current = await repo.findOne({ where: { id } });
@@ -268,6 +289,15 @@ export class VillageService {
         throw new NotFoundException('Village not found');
       }
 
+      await this.audit.record(manager, {
+        action: AuditAction.UPDATE,
+        entityType: 'Village',
+        entityId: String(id),
+        userId,
+        oldValue: this.auditSnapshot(current),
+        newValue: this.auditSnapshot(updated),
+      });
+
       return VillageMapper.toResponse(updated);
     });
   }
@@ -281,15 +311,7 @@ export class VillageService {
         throw new NotFoundException('Village not found');
       }
 
-      const before: Record<string, unknown> = {
-        id: village.id,
-        slug: village.slug,
-        nameAr: village.nameAr,
-        nameEn: village.nameEn,
-        governorateId: village.governorateId,
-        localAuthorityId: village.localAuthorityId,
-        version: village.version,
-      };
+      const before = this.auditSnapshot(village);
 
       await repo.delete(id);
 
