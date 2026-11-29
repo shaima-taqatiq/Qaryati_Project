@@ -136,11 +136,15 @@ function build() {
   return consolidate(sources.map(([name,tag])=>({name,tag,
     document:JSON.parse(fs.readFileSync(path.join(docs,name+'.openapi.json'),'utf8'))})));
 }
+// A Windows text checkout may uniformly convert the generated LF artifact to CRLF.
+function matchesCheckout(actual, generated) {
+  return actual === generated || actual === generated.replaceAll('\n', '\r\n');
+}
 if (require.main===module) {
   const json=JSON.stringify(build(),null,2)+'\n';
   if (process.argv.includes('--check')) {
-    if (fs.readFileSync(output,'utf8')!==json) throw Error('Generated team contract is stale');
+    if (!matchesCheckout(fs.readFileSync(output,'utf8'),json)) throw Error('Generated team contract is stale');
   } else fs.writeFileSync(output,json);
   console.log('Team OpenAPI contract: '+output);
 }
-module.exports={build,consolidate,methods,output};
+module.exports={build,consolidate,methods,output,matchesCheckout};

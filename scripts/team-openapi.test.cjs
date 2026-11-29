@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {build,consolidate,methods,output} = require('./build-team-openapi.cjs');
+const {build,consolidate,methods,output,matchesCheckout} = require('./build-team-openapi.cjs');
 const {implementedRoutes,compare} = require('./check-team-openapi-coverage.cjs');
 
 function input(name, route='/'+name, op={responses:{200:{description:'OK'}}}) {
@@ -11,10 +11,18 @@ function input(name, route='/'+name, op={responses:{200:{description:'OK'}}}) {
 
 test('the checked-in team artifact is reproducible without modifying any input',()=>{
   const text=fs.readFileSync(output,'utf8');
-  assert.equal(JSON.stringify(build(),null,2)+'\n',text);
-  assert.equal(JSON.stringify(build(),null,2)+'\n',text);
+  const generated=JSON.stringify(build(),null,2)+'\n';
+  assert.ok(matchesCheckout(text,generated));
+  assert.equal(JSON.stringify(build(),null,2)+'\n',generated);
   const d=input('test'),snapshot=structuredClone(d);
   consolidate([d]);assert.deepEqual(d,snapshot);
+});
+
+test('checkout comparison accepts uniform line endings and rejects mixed endings or content changes',()=>{
+  const generated='one\ntwo\n';
+  assert.ok(matchesCheckout('one\r\ntwo\r\n',generated));
+  assert.equal(matchesCheckout('one\ntwo\r\n',generated),false);
+  assert.equal(matchesCheckout('one\r\nchanged\r\n',generated),false);
 });
 
 test('every original operation, payload, response, example and security policy survives',()=>{

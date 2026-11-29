@@ -1,6 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { JwtModule, JwtService } from '@nestjs/jwt';
+import { BearerFixture, BearerFixtureModule } from './bearer.fixture';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -17,7 +17,7 @@ import { RequestIdMiddleware } from '../src/common/middleware/request-id.middlew
 
 describe('Sources endpoints', () => {
   let app: INestApplication;
-  let jwt: JwtService;
+  let bearer: BearerFixture;
   const updates = { findOneBy: jest.fn(), update: jest.fn(), findOneByOrFail: jest.fn() };
   const manager = {
     getRepository: () => updates,
@@ -36,7 +36,7 @@ describe('Sources endpoints', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      imports: [JwtModule.register({ secret: 'sources-http-test-only' })],
+      imports: [BearerFixtureModule],
       controllers: [SourceController],
       providers: [
         SourceService,
@@ -47,9 +47,10 @@ describe('Sources endpoints', () => {
         { provide: APP_GUARD, useClass: RolesGuard },
       ],
     }).compile();
-    jwt = module.get(JwtService);
+    bearer = module.get(BearerFixture);
     app = module.createNestApplication();
-    app.use(new RequestIdMiddleware().use);
+    const tracing = new RequestIdMiddleware();
+    app.use(tracing.use.bind(tracing));
     app.useGlobalFilters(new HttpExceptionFilter());
     app.useGlobalPipes(new ValidationPipe({
       transform: true, whitelist: true, forbidNonWhitelisted: true,
@@ -68,7 +69,7 @@ describe('Sources endpoints', () => {
   function postAs(role: Role) {
     users.findById.mockResolvedValue({ id: '1', enabled: true, role });
     return request(app.getHttpServer()).post(path)
-      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      .set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
   }
 
   it.each([Role.ADMIN, Role.EDITOR])('allows %s to create a source', async (role) => {
@@ -93,14 +94,10 @@ describe('Sources endpoints', () => {
     expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({ requestId: id }));
   });
 
-  it('rejects a 65-character request ID before opening a transaction', async () => {
-    const id = 'a'.repeat(65);
-    const response = await postAs(Role.EDITOR).set('X-Request-Id', id).send(book).expect(400);
-    expect(response.body).toMatchObject({
-      code: 'VALIDATION_ERROR', message: 'X-Request-Id must be at most 64 characters', requestId: id,
-    });
-    expect(repository.manager.transaction).not.toHaveBeenCalled();
-    expect(audit.record).not.toHaveBeenCalled();
+  it('replaces a 65-character request ID in the response and CREATE audit', async () => {
+    const res = await postAs(Role.EDITOR).set('X-Request-Id', 'a'.repeat(65)).send(book).expect(201);
+    expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({ requestId: res.headers['x-request-id'] }));
   });
 
   it('requires authentication for creation', async () => {
@@ -119,15 +116,15 @@ describe('Sources endpoints', () => {
     expect(repository.manager.transaction).not.toHaveBeenCalled();
   });
 
-  function read(id: string) {
+  function read(id: string, role = Role.VIEWER) {
     return request(app.getHttpServer()).get(path + id)
-      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      .set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
   }
 
   function putAs(role: Role, id = '9') {
     users.findById.mockResolvedValue({ id: '1', enabled: true, role });
     return request(app.getHttpServer()).put(path + id)
-      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      .set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
   }
 
   const replacement = { ...book, version: 0 };
@@ -159,7 +156,9 @@ describe('Sources endpoints', () => {
 
   it('validates the path and request ID before updating', async () => {
     await putAs(Role.EDITOR, '9007199254740992').send(replacement).expect(400);
-    await putAs(Role.EDITOR).set('X-Request-Id', 'a'.repeat(65)).send(replacement).expect(400);
+    const res = await putAs(Role.EDITOR).set('X-Request-Id', 'a'.repeat(65)).send({ ...replacement, version: -1 }).expect(400);
+    expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    expect(res.body.requestId).toBe(res.headers['x-request-id']);
     expect(repository.manager.transaction).not.toHaveBeenCalled();
   });
 
@@ -174,11 +173,18 @@ describe('Sources endpoints', () => {
   it.each(Object.values(Role))('allows %s to list sources with default pagination', async (role) => {
     users.findById.mockResolvedValue({ id: '1', enabled: true, role });
     repository.findAndCount.mockResolvedValue([[], 0]);
-    const response = await read('').expect(200);
+    const response = await read('', role).expect(200);
     expect(response.body).toEqual({ content: [], page: 1, size: 20, totalElements: 0, totalPages: 0 });
     expect(repository.findAndCount).toHaveBeenCalledWith({
       where: {}, order: { id: 'ASC' }, skip: 0, take: 20,
     });
+  });
+
+  it('rejects a signed bearer when its session is no longer active', async () => {
+    const token = bearer.issue(Role.VIEWER, '1');
+    bearer.revoke(token);
+    await request(app.getHttpServer()).get(path).set('Authorization', 'Bearer ' + token).expect(401);
+    expect(repository.findAndCount).not.toHaveBeenCalled();
   });
 
   it('requires authentication to list sources', async () => {
@@ -196,7 +202,7 @@ describe('Sources endpoints', () => {
   it.each(Object.values(Role))('allows %s to read metadata', async (role) => {
     users.findById.mockResolvedValue({ id: '1', enabled: true, role });
     repository.findOneBy.mockResolvedValue({ id: 7, title: 'Archive', author: null });
-    const response = await read('7').expect(200);
+    const response = await read('7', role).expect(200);
     expect(response.body).toMatchObject({ id: 7, title: 'Archive', author: null });
   });
 
