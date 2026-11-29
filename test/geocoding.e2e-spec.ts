@@ -1,7 +1,6 @@
-import { randomBytes } from 'node:crypto';
 import { INestApplication, Module, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { JwtModule, JwtService } from '@nestjs/jwt';
+import { BearerFixture, BearerFixtureModule, testAccount } from './bearer.fixture';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -26,7 +25,7 @@ const village = { id: 7, nameAr: 'قرية', nameEn: 'Village', governorate: { i
 const findOne = jest.fn(async ({ where }: { where: { id: number } }) => where.id === village.id ? village : null);
 const transaction = jest.fn();
 @Module({
-  providers: [VillageService, { provide: DataSource, useValue: { transaction } },
+  providers: [VillageService, { provide: AuditService, useValue: Object.create(AuditService.prototype) }, { provide: DataSource, useValue: { transaction } },
     { provide: getRepositoryToken(Village), useValue: { findOne } }],
   exports: [VillageService],
 })
@@ -34,30 +33,31 @@ class FixtureVillageModule {}
 
 describe('Village location candidates (HTTP)', () => {
   let app: INestApplication;
-  let jwt: JwtService;
+  let bearer: BearerFixture;
   const lookup = jest.fn();
   const attribution = { text: 'Fixture contributors', url: 'https://example.test/credits' };
   const first = { label: 'First', latitude: 31.5, longitude: 35.2 };
   const result = { provider: 'fixture', attribution, candidates: [first] };
   const get = (id = '7') => request(app.getHttpServer()).get('/api/v1/villages/' + id + '/location/candidates');
-  const authorized = (id = '7', role = Role.VIEWER) => get(id).set('Authorization', 'Bearer ' + jwt.sign({ sub: role }));
+  const authorized = (id = '7', role = Role.VIEWER) => get(id).set('Authorization', 'Bearer ' + bearer.issue(role));
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      imports: [GeocodingModule, JwtModule.register({ secret: randomBytes(32) })],
+      imports: [GeocodingModule, BearerFixtureModule],
       providers: [
-        { provide: UsersService, useValue: { findById: async (id: string) => ({ id, role: id, enabled: true }) } },
+        { provide: UsersService, useValue: { findById: testAccount } },
         { provide: APP_GUARD, useClass: JwtAuthGuard }, { provide: APP_GUARD, useClass: RolesGuard },
       ],
     }).overrideModule(VillageModule).useModule(FixtureVillageModule)
       .overrideProvider(GEOCODING_CONFIG).useValue(null)
       .overrideProvider(GEOCODING_PROVIDER).useValue({ lookup }).compile();
     app = module.createNestApplication();
-    app.use(new RequestIdMiddleware().use);
+    const tracing = new RequestIdMiddleware();
+    app.use(tracing.use.bind(tracing));
     app.useGlobalFilters(new HttpExceptionFilter());
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     await app.init();
-    jwt = module.get(JwtService);
+    bearer = module.get(BearerFixture);
   });
   beforeEach(() => {
     jest.clearAllMocks();

@@ -1,6 +1,6 @@
 import { INestApplication, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { JwtModule, JwtService } from '@nestjs/jwt';
+import { BearerFixture, BearerFixtureModule } from './bearer.fixture';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -20,7 +20,7 @@ import { Landmark } from '../src/landmark/entities/landmark.entity';
 
 describe('Village landmark endpoints', () => {
   let app: INestApplication;
-  let jwt: JwtService;
+  let bearer: BearerFixture;
   const users = { findById: jest.fn() };
   const row = {
     villageId: 3, id: 8, sourceId: 2, dataStatus: DataStatus.VERIFIED, landmarkType: 'SPRING',
@@ -45,7 +45,7 @@ describe('Village landmark endpoints', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      imports: [JwtModule.register({ secret: 'landmark-test-only' })],
+      imports: [BearerFixtureModule],
       controllers: [LandmarkController],
       providers: [
         LandmarkService, { provide: getRepositoryToken(Landmark), useValue: { findOneBy, findAndCount, manager: { transaction } } },
@@ -56,9 +56,10 @@ describe('Village landmark endpoints', () => {
         { provide: APP_GUARD, useClass: RolesGuard },
       ],
     }).compile();
-    jwt = module.get(JwtService);
+    bearer = module.get(BearerFixture);
     app = module.createNestApplication();
-    app.use(new RequestIdMiddleware().use);
+    const tracing = new RequestIdMiddleware();
+    app.use(tracing.use.bind(tracing));
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
@@ -70,7 +71,7 @@ describe('Village landmark endpoints', () => {
   function create(role: Role, village = '3') {
     users.findById.mockResolvedValue({ id: '1', role, enabled: true });
     return request(app.getHttpServer()).post('/api/v1/villages/' + village + '/landmarks')
-      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      .set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
   }
 
   it.each([Role.EDITOR, Role.ADMIN])('accepts %s and returns Location and pending metadata', async role => {
@@ -80,6 +81,12 @@ describe('Village landmark endpoints', () => {
     expect(body).toMatchObject({ name: 'Spring', id: 8, latitude: -90, longitude: 180,
       dataStatus: 'PENDING', sourceId: 2, villageId: 3, createdBy: 1, description: 'Sample' });
     expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({ requestId: 'landmark-create' }));
+  });
+
+  it('correlates a valid create with its generated trace ID', async () => {
+    const res = await create(Role.EDITOR).set('X-Request-Id', 'x'.repeat(65)).send(payload).expect(201);
+    expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    expect(audit.record).toHaveBeenCalledWith(manager, expect.objectContaining({ requestId: res.headers['x-request-id'] }));
   });
 
   it('accepts absent coordinates', async () => {
@@ -95,7 +102,9 @@ describe('Village landmark endpoints', () => {
     await create(Role.EDITOR, '9007199254740992').send(payload).expect(400);
     await create(Role.EDITOR, '99').send(payload).expect(404);
     await create(Role.EDITOR).send({ ...payload, sourceId: 5 }).expect(422);
-    await create(Role.EDITOR).set('X-Request-Id', 'a'.repeat(65)).send(payload).expect(400);
+    const res = await create(Role.EDITOR).set('X-Request-Id', 'a'.repeat(65)).send({ ...payload, name: '' }).expect(400);
+    expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    expect(res.body.requestId).toBe(res.headers['x-request-id']);
     expect(transaction).not.toHaveBeenCalled();
   });
 
@@ -117,7 +126,7 @@ describe('Village landmark endpoints', () => {
       const req = request(app.getHttpServer()).delete('/api/v1/villages/' + village + '/landmarks/' + landmark + query);
       if (role === null) return req;
       users.findById.mockResolvedValue({ id: '1', role, enabled: true });
-      return req.set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      return req.set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
     }
 
     it('allows ADMIN to delete once and returns an empty body', async () => {
@@ -168,7 +177,7 @@ describe('Village landmark endpoints', () => {
     function put(role: Role, village = '3', landmark = '8') {
       users.findById.mockResolvedValue({ id: '1', role, enabled: true });
       return request(app.getHttpServer()).put('/api/v1/villages/' + village + '/landmarks/' + landmark)
-        .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+        .set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
     }
 
     it.each([Role.ADMIN, Role.EDITOR])('replaces fields and audits the edit by %s', async role => {
@@ -216,7 +225,9 @@ describe('Village landmark endpoints', () => {
     it('validates both IDs and the request ID', async () => {
       await put(Role.EDITOR, '0').send(replacement).expect(400);
       await put(Role.EDITOR, '3', '9007199254740992').send(replacement).expect(400);
-      await put(Role.EDITOR).set('X-Request-Id', 'x'.repeat(65)).send(replacement).expect(400);
+      const res = await put(Role.EDITOR).set('X-Request-Id', 'x'.repeat(65)).send({ ...replacement, version: -1 }).expect(400);
+      expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+      expect(res.body.requestId).toBe(res.headers['x-request-id']);
       expect(transaction).not.toHaveBeenCalled();
     });
 
@@ -234,13 +245,13 @@ describe('Village landmark endpoints', () => {
   function read(role: Role, village = '3', landmark = '8') {
     users.findById.mockResolvedValue({ id: '1', role, enabled: true });
     return request(app.getHttpServer()).get(`/api/v1/villages/${village}/landmarks/${landmark}`)
-      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      .set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
   }
 
   function list(role: Role, query = '', village = '3') {
     users.findById.mockResolvedValue({ id: '1', role, enabled: true });
     return request(app.getHttpServer()).get('/api/v1/villages/' + village + '/landmarks' + query)
-      .set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      .set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
   }
 
   it('maps a viewer page with default pagination', async () => {

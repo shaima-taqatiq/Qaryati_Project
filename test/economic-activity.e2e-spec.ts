@@ -1,7 +1,6 @@
-import { randomBytes } from 'node:crypto';
 import { INestApplication, Module, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { JwtModule, JwtService } from '@nestjs/jwt';
+import { BearerFixture, BearerFixtureModule, testAccount } from './bearer.fixture';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -26,7 +25,7 @@ class FixtureVillages {}
 
 describe('Economic activity detail (HTTP)', () => {
   let app: INestApplication;
-  let jwt: JwtService;
+  let bearer: BearerFixture;
   const timestamp = '2026-01-01T00:00:00.000Z';
   const row = { id: max, villageId: max, category: 'CRAFT', name: 'Weaving',
     description: 'Local workshops', createdBy: 12, createdAt: new Date(timestamp), updatedAt: new Date(timestamp), version: 0 };
@@ -91,23 +90,24 @@ describe('Economic activity detail (HTTP)', () => {
   const list = (v = '1') => request(app.getHttpServer()).get('/api/v1/villages/' + v + '/economic-activities');
   const get = (v = String(max), a = String(max)) =>
     request(app.getHttpServer()).get('/api/v1/villages/' + v + '/economic-activities/' + a);
-  const token = (role = Role.VIEWER) => 'Bearer ' + jwt.sign({ sub: role });
+  const token = (role = Role.VIEWER) => 'Bearer ' + bearer.issue(role);
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      imports: [EconomicActivityModule, JwtModule.register({ secret: randomBytes(32) })],
+      imports: [EconomicActivityModule, BearerFixtureModule],
       providers: [
-        { provide: UsersService, useValue: { findById: async (role: Role) => ({ id: role === Role.ADMIN ? '1' : '2', role, enabled: true }) } },
+        { provide: UsersService, useValue: { findById: testAccount } },
         { provide: APP_GUARD, useClass: JwtAuthGuard }, { provide: APP_GUARD, useClass: RolesGuard },
       ],
     }).overrideModule(VillageModule).useModule(FixtureVillages)
       .overrideProvider(getRepositoryToken(AuditLog)).useValue({})
       .overrideProvider(getRepositoryToken(EconomicActivity)).useValue({ findOneBy, findAndCount, manager: { transaction } }).compile();
     app = module.createNestApplication();
-    app.use(new RequestIdMiddleware().use);
+    const tracing = new RequestIdMiddleware();
+    app.use(tracing.use.bind(tracing));
     app.useGlobalFilters(new HttpExceptionFilter());
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
-    jwt = module.get(JwtService);
+    bearer = module.get(BearerFixture);
     await app.init();
   });
   beforeEach(() => { jest.clearAllMocks(); nextActivityId = 1; stored = { ...row }; });
@@ -209,9 +209,10 @@ describe('Economic activity detail (HTTP)', () => {
           expect(stored).toEqual(row);
           expect(auditSave).not.toHaveBeenCalled();
         });
-      it('rejects an oversized request ID before transaction start', async () => {
-        await write().set('Authorization', token(Role.ADMIN)).set('X-Request-Id','x'.repeat(65)).expect(400);
-        expect(transaction).not.toHaveBeenCalled();
+      it('replaces an oversized request ID and audits the versioned write', async () => {
+        const res = await write().set('Authorization', token(Role.ADMIN)).set('X-Request-Id','x'.repeat(65)).expect(method === 'put' ? 200 : 204);
+        expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+        expect(auditSave).toHaveBeenCalledWith(expect.objectContaining({ requestId: res.headers['x-request-id'] }));
       });
     });
   });
@@ -275,9 +276,10 @@ describe('Economic activity detail (HTTP)', () => {
         await post(village).set('Authorization', token(Role.EDITOR)).send(valid).expect(status);
         expect(transaction).not.toHaveBeenCalled();
       });
-    it('rejects a 65-character request ID before writes', async () => {
-      await post().set('Authorization', token(Role.ADMIN)).set('X-Request-Id', 'x'.repeat(65)).send(valid).expect(400);
-      expect(transaction).not.toHaveBeenCalled();
+    it('audits creation using the replacement request ID', async () => {
+      const res = await post().set('Authorization', token(Role.ADMIN)).set('X-Request-Id', 'x'.repeat(65)).send(valid).expect(201);
+      expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+      expect(auditSave).toHaveBeenCalledWith(expect.objectContaining({ requestId: res.headers['x-request-id'] }));
     });
   });
 
