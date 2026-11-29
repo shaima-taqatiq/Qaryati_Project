@@ -103,7 +103,7 @@ describe('NameOriginService', () => {
     };
 
     const manager = createManager(
-      new Map([
+      new Map<unknown, Record<string, jest.Mock>>([
         [NameOrigin, originRepository],
         [Village, villageRepository],
       ]),
@@ -164,7 +164,7 @@ describe('NameOriginService', () => {
     };
 
     const manager = createManager(
-      new Map([
+      new Map<unknown, Record<string, jest.Mock>>([
         [NameOrigin, originRepository],
         [Village, villageRepository],
       ]),
@@ -202,7 +202,7 @@ describe('NameOriginService', () => {
     };
 
     const manager = createManager(
-      new Map([
+      new Map<unknown, Record<string, jest.Mock>>([
         [NameOrigin, originRepository],
         [Village, villageRepository],
       ]),
@@ -304,6 +304,17 @@ describe('NameOriginService', () => {
     );
   });
 
+  it('rejects an unknown replacement source before updating or auditing', async () => {
+    const repo = { findOne: jest.fn().mockResolvedValue(origin), createQueryBuilder: jest.fn() };
+    runTransaction(createManager(new Map([[NameOrigin, repo]])));
+    sourceFacade.exists.mockResolvedValue(false);
+    await expect(service.update(2, 7, { version: 3, sourceId: 13 }, '5'))
+      .rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(sourceFacade.exists).toHaveBeenCalledWith(13);
+    expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+    expect(auditService.record).not.toHaveBeenCalled();
+  });
+
   it('throws 404 when updating a missing name origin', async () => {
     const originRepository = {
       findOne: jest.fn().mockResolvedValue(null),
@@ -401,7 +412,7 @@ describe('NameOriginService', () => {
     };
 
     const manager = createManager(
-      new Map([
+      new Map<unknown, Record<string, jest.Mock>>([
         [NameOrigin, originRepository],
         [Village, villageRepository],
       ]),
