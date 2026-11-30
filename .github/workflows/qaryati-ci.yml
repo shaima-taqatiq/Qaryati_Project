@@ -1,0 +1,556 @@
+
+name: Qaryati CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/diala-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qaryati-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application-quality:
+    name: Application Quality and Coverage
+    runs-on: windows-2025
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install backend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend --no-audit --no-fund
+
+      - name: Backend TypeScript
+        run: node node_modules/typescript/bin/tsc --noEmit --incremental false
+
+      - name: Backend build
+        run: npm run build
+
+      - name: Frontend build and TypeScript
+        run: npm run build --prefix frontend
+
+      - name: Full Jest suite and coverage
+        run: npm run test:cov -- --runInBand
+
+      - name: Supplemental security and validation tests
+        run: |
+          New-Item -ItemType Directory -Force .tmp/validation | Out-Null
+          $env:TEMP = (Resolve-Path .tmp).Path
+          $env:TMP = $env:TEMP
+          node --test scripts/team-openapi.test.cjs test/security/auth-performance.test.cjs test/security/database-profile.test.cjs test/security/final-validation-tools.test.cjs test/security/local-acl.test.cjs test/security/report-output.test.cjs
+
+      - name: Validate authentication OpenAPI
+        run: npm run validate:openapi
+
+      - name: Validate project-wide API coverage
+        run: node scripts/check-team-openapi-coverage.cjs
+
+      - name: Village Postman collection preview
+        run: node test/live/village-postman.cjs
+
+      - name: Verify tracked source unchanged
+        run: git diff --exit-code
+
+  postgres-integrity:
+    name: PostgreSQL Transaction and Security Regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build backend
+        run: npm run build
+
+      - name: Prepare isolated PostgreSQL tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_bin="$(pg_config --bindir)"
+          for tool in initdb postgres pg_ctl; do
+            test -x "$pg_bin/$tool"
+          done
+          "$pg_bin/postgres" --version
+          diagnostics="$RUNNER_TEMP/qaryati-postgres-tools"
+          mkdir -m 700 "$diagnostics"
+          mkdir -m 700 "$diagnostics/sockets"
+          ln -s "$pg_bin/initdb" "$diagnostics/initdb"
+          ln -s "$pg_bin/pg_ctl" "$diagnostics/pg_ctl"
+          printf '#!/usr/bin/env bash\nexec "%s/postgres" "$@" -k "%s/sockets" 2>>"%s"\n' "$pg_bin" "$diagnostics" "$RUNNER_TEMP/qaryati-postgres-startup.log" > "$diagnostics/postgres"
+          chmod 700 "$diagnostics/postgres"
+          printf 'QARYATI_TEST_PG_BIN=%s\n' "$diagnostics" >> "$GITHUB_ENV"
+
+      - name: Run isolated rollback tests
+        run: npm run test:rollback
+
+      - name: Diagnose PostgreSQL startup
+        if: failure()
+        shell: bash
+        run: |
+          if test -f "$RUNNER_TEMP/qaryati-postgres-startup.log"; then
+            grep -E 'FATAL:|HINT:|Permission denied|could not (create|bind|open)' "$RUNNER_TEMP/qaryati-postgres-startup.log" || true
+          fi
+
+      - name: Verify tracked source unchanged
+        run: git diff --exit-code
+
+  backend-integration:
+    name: Backend Integration (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [e2e, population, geography, history]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build backend
+        run: npm run build
+
+      - name: Prepare isolated PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_bin="$(pg_config --bindir)"
+          tools="$RUNNER_TEMP/qaryati-integration-pg"
+          mkdir -m 700 "$tools"
+          ln -s "$pg_bin/initdb" "$tools/initdb"
+
+          cat > "$tools/pg_ctl" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          args=("$@")
+          for ((i=0; i<${#args[@]}; i++)); do
+            if [[ "${args[$i]}" == "-o" ]]; then
+              j=$((i+1))
+              args[$j]="${args[$j]} -c unix_socket_directories=''"
+              break
+            fi
+          done
+          exec "$(pg_config --bindir)/pg_ctl" "${args[@]}"
+          EOF
+
+          chmod 700 "$tools/pg_ctl"
+          printf 'QARYATI_TEST_PG_BIN=%s\n' "$tools" >> "$GITHUB_ENV"
+
+      - name: Run isolated backend integration suite
+        run: node test/live/backend-regression.cjs ${{ matrix.suite }}
+
+      - name: Verify tracked source unchanged
+        run: git diff --exit-code
+
+  docker-integration:
+    name: Docker Build and Database Integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install dependencies and build
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Generate disposable Docker configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e .env
+          umask 077
+
+          db_password="$(openssl rand -hex 32)"
+          jwt_secret="$(openssl rand -hex 48)"
+          admin_password="$(openssl rand -hex 24)"
+
+          echo "::add-mask::$db_password"
+          echo "::add-mask::$jwt_secret"
+          echo "::add-mask::$admin_password"
+
+          cat > .env <<EOF
+          DB_HOST=127.0.0.1
+          DB_PORT=55433
+          DB_USERNAME=qaryati
+          DB_DATABASE=qaryati_docker_test
+          DB_PASSWORD=$db_password
+          JWT_SECRET=$jwt_secret
+          DB_RUN_MIGRATIONS=true
+          BROWSER_AUTH_ENABLED=false
+          NOMINATIM_SEARCH_URL=
+          NOMINATIM_ALLOW_PUBLIC=false
+          EOF
+
+          echo "QARYATI_DOCKER_TEST_PASSWORD=$admin_password" >> "$GITHUB_ENV"
+
+      - name: Build and start isolated containers
+        run: docker compose -p qaryati-integration up -d --build --wait
+
+      - name: Verify API readiness
+        shell: bash
+        run: |
+          for attempt in $(seq 1 60); do
+            status="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/v1/villages || true)"
+            if [[ "$status" == "401" ]]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Provision isolated test administrator
+        shell: bash
+        run: |
+          node <<'NODE'
+          require('reflect-metadata');
+          require('node:process').loadEnvFile('.env');
+
+          const assert = require('node:assert/strict');
+          const { execFileSync } = require('node:child_process');
+          const { DataSource } = require('typeorm');
+          const { AppUser } = require('./dist/users/entities/app-user.entity');
+          const { AuditLog } = require('./dist/audit/entities/audit-log.entity');
+          const { bootstrapInitialAdmin } = require('./dist/users/bootstrap-initial-admin');
+
+          async function main() {
+            assert.equal(process.env.GITHUB_ACTIONS, 'true');
+            assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+            assert.equal(process.env.DB_HOST, '127.0.0.1');
+            assert.equal(process.env.DB_PORT, '55433');
+            assert.equal(process.env.DB_DATABASE, 'qaryati_docker_test');
+            assert.equal(process.env.DB_USERNAME, 'qaryati');
+
+            const id = execFileSync('docker', [
+              'compose', '-p', 'qaryati-integration',
+              'ps', '-q', 'postgres'
+            ], { encoding: 'utf8' }).trim();
+
+            const [container] = JSON.parse(
+              execFileSync('docker', ['inspect', id], {
+                encoding: 'utf8'
+              })
+            );
+
+            assert.equal(container.State.Health.Status, 'healthy');
+            assert.equal(
+              container.Config.Labels['com.docker.compose.project'],
+              'qaryati-integration'
+            );
+
+            const bindings = container.NetworkSettings.Ports['5432/tcp'];
+            assert.equal(bindings.length, 1);
+            assert.equal(bindings[0].HostIp, '127.0.0.1');
+            assert.equal(bindings[0].HostPort, '55433');
+
+            assert.ok(container.Mounts.some(m =>
+              m.Name === 'qaryati-integration_qaryati_postgres_data' &&
+              m.Destination === '/var/lib/postgresql/data'
+            ));
+
+            const db = new DataSource({
+              type: 'postgres',
+              host: '127.0.0.1',
+              port: 55433,
+              username: 'qaryati',
+              password: process.env.DB_PASSWORD,
+              database: 'qaryati_docker_test',
+              entities: [AppUser, AuditLog],
+              synchronize: false,
+              migrationsRun: false,
+              logging: false
+            });
+
+            try {
+              await db.initialize();
+
+              const [identity] = await db.query(
+                'SELECT current_database() AS db, current_user AS owner'
+              );
+
+              assert.equal(identity.db, 'qaryati_docker_test');
+              assert.equal(identity.owner, 'qaryati');
+
+              const [migrations] = await db.query(
+                'SELECT count(*)::int AS count FROM migrations'
+              );
+              assert.equal(migrations.count, 8);
+
+              const [users] = await db.query(
+                'SELECT count(*)::int AS count FROM app_user'
+              );
+              assert.equal(users.count, 0);
+
+              await bootstrapInitialAdmin(db, {
+                username: 'dockeradmin',
+                email: 'dockeradmin@example.com',
+                password: process.env.QARYATI_DOCKER_TEST_PASSWORD
+              });
+
+              console.log('Isolated test administrator created.');
+            } finally {
+              if (db.isInitialized) await db.destroy();
+            }
+          }
+
+          main().catch(() => {
+            console.error('Isolated administrator provisioning failed.');
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Run Docker core integration
+        run: node scripts/run-docker-integration.cjs --allow-test-writes
+
+      - name: Run Docker extended modules
+        run: node scripts/run-docker-modules.cjs --allow-test-writes
+
+      - name: Verify database persistence after restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose -p qaryati-integration restart
+          docker compose -p qaryati-integration up -d --wait
+
+          count="$(docker compose -p qaryati-integration exec -T postgres psql -U qaryati -d qaryati_docker_test -Atc "SELECT count(*) FROM app_user WHERE email='dockeradmin@example.com';")"
+
+          test "$count" = "1"
+          echo "Database persistence verified."
+
+      - name: Verify tracked source unchanged
+        run: git diff --exit-code
+
+      - name: Remove disposable Docker environment
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f .env ]]; then
+            docker compose -p qaryati-integration down -v --remove-orphans
+            rm -f .env
+          fi
+
+  postman-regression:
+    name: Postman API and Audit Regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build backend
+        run: npm run build
+
+      - name: Prepare isolated PostgreSQL tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_bin="$(pg_config --bindir)"
+          tools="$RUNNER_TEMP/qaryati-postman-pg"
+
+          for tool in initdb postgres pg_ctl; do
+            test -x "$pg_bin/$tool"
+          done
+
+          mkdir -m 700 "$tools"
+          mkdir -m 700 "$tools/sockets"
+
+          ln -s "$pg_bin/initdb" "$tools/initdb"
+          ln -s "$pg_bin/pg_ctl" "$tools/pg_ctl"
+
+          printf '#!/usr/bin/env bash\nexec "%s/postgres" "$@" -k "%s/sockets"\n' "$pg_bin" "$tools" > "$tools/postgres"
+
+          chmod 700 "$tools/postgres"
+
+          printf 'QARYATI_TEST_PG_BIN=%s\n' "$tools" >> "$GITHUB_ENV"
+
+      - name: Run isolated Postman and audit regression
+        run: node scripts/run-postman-regression.cjs --allow-test-writes
+
+      - name: Verify tracked source unchanged
+        run: git diff --exit-code
+
+  performance-regression:
+    name: Performance Regression (k6)
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install backend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend --no-audit --no-fund
+
+      - name: Build backend
+        run: npm run build
+
+      - name: Build frontend
+        run: npm run build --prefix frontend
+
+      - name: Install k6
+        run: |
+          choco install k6 --version=2.4.0 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Configure isolated performance tools
+        run: |
+          $pg = "$env:ProgramFiles\PostgreSQL\17\bin"
+          $openssl = "$env:ProgramFiles\Git\usr\bin\openssl.exe"
+          $chrome = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
+          $k6 = (Get-Command k6.exe -ErrorAction Stop).Source
+
+          foreach ($file in @(
+            "$pg\initdb.exe",
+            "$pg\postgres.exe",
+            "$pg\pg_ctl.exe",
+            "$pg\psql.exe",
+            $openssl,
+            $chrome,
+            $k6
+          )) {
+            if (-not (Test-Path $file -PathType Leaf)) {
+              throw "Required tool missing: $file"
+            }
+          }
+
+          "QARYATI_TEST_PG_BIN=$pg" >> $env:GITHUB_ENV
+          "QARYATI_TEST_OPENSSL=$openssl" >> $env:GITHUB_ENV
+          "QARYATI_TEST_CHROME=$chrome" >> $env:GITHUB_ENV
+          "QARYATI_TEST_K6=$k6" >> $env:GITHUB_ENV
+
+          & $k6 version
+
+      - name: Verify performance prerequisites
+        run: |
+          node frontend/scripts/run-p3-isolated.cjs --k6 --smoke-only --preflight-only
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          node frontend/scripts/run-team-write-isolated.cjs --k6 --preflight-only
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Authenticated read smoke benchmark
+        run: node frontend/scripts/run-p3-isolated.cjs --k6 --smoke-only --allow-test-writes
+
+      - name: Authenticated team write benchmark
+        run: node frontend/scripts/run-team-write-isolated.cjs --k6 --allow-test-writes
+
+      - name: Verify tracked source unchanged
+        run: git diff --exit-code
+  ci-summary:
+    name: Project-wide CI Summary
+    runs-on: ubuntu-24.04
+    if: always()
+    needs:
+      - application-quality
+      - postgres-integrity
+      - backend-integration
+      - docker-integration
+      - postman-regression
+      - performance-regression
+    steps:
+      - name: Publish CI summary
+        env:
+          QUALITY: ${{ needs.application-quality.result }}
+          DATABASE: ${{ needs.postgres-integrity.result }}
+          INTEGRATION: ${{ needs.backend-integration.result }}
+          DOCKER: ${{ needs.docker-integration.result }}
+          POSTMAN: ${{ needs.postman-regression.result }}
+          PERFORMANCE: ${{ needs.performance-regression.result }}
+        run: |
+          {
+            echo "## Qaryati Project-wide CI"
+            echo "| Validation | Result |"
+            echo "|---|---|"
+            echo "| Application Quality | $QUALITY |"
+            echo "| PostgreSQL Integrity | $DATABASE |"
+            echo "| Backend Integration | $INTEGRATION |"
+            echo "| Docker Integration | $DOCKER |"
+            echo "| Postman Regression | $POSTMAN |"
+            echo "| Performance Regression | $PERFORMANCE |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for result in "$QUALITY" "$DATABASE" "$INTEGRATION" "$DOCKER" "$POSTMAN" "$PERFORMANCE"; do            test "$result" = success || exit 1
+          done

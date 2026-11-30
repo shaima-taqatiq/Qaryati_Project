@@ -55,7 +55,7 @@ for (const [endpoint] of MIX) {
   thresholds[`http_req_failed{endpoint:${endpoint}}`] = ['rate<0.01'];
   thresholds[`checks{endpoint:${endpoint}}`] = ['rate>0.99'];
   // Always true: only makes k6 report the request count per endpoint.
-  thresholds[`http_reqs{endpoint:${endpoint}}`] = ['count>=0'];
+  thresholds[`http_reqs{endpoint:${endpoint}}`] = [PROFILE === 'smoke' ? 'count>=1' : 'count>=0'];
 }
 
 export const options = {
@@ -123,7 +123,7 @@ function url(endpoint) {
 }
 
 export default function (data) {
-  const endpoint = choose();
+  const endpoint = PROFILE === 'smoke' ? MIX[__ITER % MIX.length][0] : choose();
   const res = http.get(`${BASE_URL}${url(endpoint)}`, {
     headers: auth(data.token),
     tags: { endpoint },

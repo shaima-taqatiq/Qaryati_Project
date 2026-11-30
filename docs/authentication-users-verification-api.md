@@ -32,11 +32,12 @@ Login issues an HS256 token with `sub`, `role`, `jti`, `iat` and `exp`, valid fo
 | Operation                             | ADMIN | EDITOR | VERIFIER | VIEWER |
 | ------------------------------------- | ----- | ------ | -------- | ------ |
 | Manage users                          | Yes   | No     | No       | No     |
+| View/filter audit logs                | Yes   | No     | No       | No     |
 | Review VillageName/NameOrigin         | Yes   | No     | Yes      | No     |
 | Read villages and their names/origins | Yes   | Yes    | Yes      | Yes    |
 | Create/edit village information       | Yes   | Yes    | No       | No     |
 
-Village CRUD belongs to the other module and is documented in [the P1 reference](api-reference.md). The fifteen documented operations cover Authentication (Bearer, Browser and session revocation), Users, Verification and Audit inspection. The browser CSRF GET has two purpose values, not two paths. There is no registration, password-reset, refresh-token or user-deletion endpoint. Bearer logout and cross-transport logout-all are implemented; see [Access Session Management](access-session-management.md).
+Village CRUD belongs to the other module and is documented in [the P1 reference](api-reference.md). The sixteen documented operations cover Authentication (Bearer, Browser and session revocation), Users, Verification and Audit inspection. The browser CSRF GET has two purpose values, not two paths. There is no registration, password-reset, refresh-token or user-deletion endpoint. Bearer logout and cross-transport logout-all are implemented; see [Access Session Management](access-session-management.md).
 
 ## Conventions and response schemas
 
@@ -44,7 +45,7 @@ All examples are illustrative, not existing records, test accounts or live respo
 
 Request bodies reject unknown properties. DTO errors return 400 with fieldErrors. Valid-but-absent user/review IDs return 404. User IDs normalize leading zeros; review IDs reject leading zeros. Both are positive PostgreSQL BIGINT values at most `9223372036854775807`.
 
-The current global pg parser converts BIGINT to Number. User and review entity responses therefore may expose numeric IDs, while login IDs and assigned review metadata can be strings. The OpenAPI response schemas explicitly allow the current representations; clients should treat IDs as opaque. Values above JavaScript's safe-number limit remain a shared precision limitation. The new record-ID validator preserves the input string but does not repair that global database-read behavior.
+The shared global PostgreSQL BIGINT parser is unchanged. Authentication, Users, Verification decision and Audit Viewer paths preserve exact identifiers by projecting database IDs as text before hydration and using precise decimal-string parameters; converting an already-rounded Number to String cannot restore precision. Clients should treat IDs as opaque. The existing DatabaseId response contract is preserved; these guarantees do not imply that unrelated team modules have changed their shared-parser behavior. See [Verification integrity](verification-data-integrity.md) and [the implementation and precision boundary](diala-backend-contribution.md#11-postgresql-typeorm-and-consistency).
 
 | Schema        | Required fields                                                                                                                                       |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
