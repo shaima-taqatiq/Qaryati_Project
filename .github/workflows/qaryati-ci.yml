@@ -55,30 +55,6 @@ jobs:
       - name: Full Jest suite and coverage
         run: npm run test:cov -- --runInBand
 
-      - name: Diagnose Windows ACL environment
-        shell: pwsh
-        run: |
-          $target = Join-Path $env:RUNNER_TEMP ("qaryati-acl-" + [guid]::NewGuid())
-          New-Item -ItemType Directory -Path $target | Out-Null
-          try {
-            $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-            icacls.exe $target /inheritance:r /grant:r "*${sid}:(OI)(CI)F"
-            if ($LASTEXITCODE -ne 0) {
-              throw "ACL configuration failed"
-            }
-            $acl = Get-Acl -LiteralPath $target
-            $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
-            Write-Host "Protected: $($acl.AreAccessRulesProtected)"
-            Write-Host "Rule count: $($rules.Count)"
-            foreach ($rule in $rules) {
-              Write-Host "Current user: $($rule.IdentityReference.Value -eq $sid)"
-              Write-Host "Access type: $($rule.AccessControlType)"
-              Write-Host "Inherited: $($rule.IsInherited)"
-            }
-          } finally {
-            Remove-Item -LiteralPath $target -Recurse -Force
-          }
-
       - name: Supplemental security and validation tests
         run: |
           New-Item -ItemType Directory -Force .tmp/validation | Out-Null
@@ -461,3 +437,37 @@ jobs:
 
       - name: Verify tracked source unchanged
         run: git diff --exit-code
+
+  ci-summary:
+    name: Project-wide CI Summary
+    runs-on: ubuntu-24.04
+    if: always()
+    needs:
+      - application-quality
+      - postgres-integrity
+      - backend-integration
+      - docker-integration
+      - postman-regression
+    steps:
+      - name: Publish CI summary
+        env:
+          QUALITY: ${{ needs.application-quality.result }}
+          DATABASE: ${{ needs.postgres-integrity.result }}
+          INTEGRATION: ${{ needs.backend-integration.result }}
+          DOCKER: ${{ needs.docker-integration.result }}
+          POSTMAN: ${{ needs.postman-regression.result }}
+        run: |
+          {
+            echo "## Qaryati Project-wide CI"
+            echo "| Validation | Result |"
+            echo "|---|---|"
+            echo "| Application Quality | $QUALITY |"
+            echo "| PostgreSQL Integrity | $DATABASE |"
+            echo "| Backend Integration | $INTEGRATION |"
+            echo "| Docker Integration | $DOCKER |"
+            echo "| Postman Regression | $POSTMAN |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for result in "$QUALITY" "$DATABASE" "$INTEGRATION" "$DOCKER" "$POSTMAN"; do
+            test "$result" = success || exit 1
+          done

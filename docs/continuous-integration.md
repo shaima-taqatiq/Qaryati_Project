@@ -178,4 +178,23 @@ The standalone Village Postman collection is currently included in preview mode 
 
 Performance benchmarks, production deployment and complete browser-based frontend integration are outside the current automated pipeline scope.
 
-The expanded workflow has passed local YAML parsing. Final hosted execution results remain pending GitHub Actions verification. Historical test results must not be interpreted as successful execution of the expanded pipeline.
+### Hosted CI Verification
+
+The expanded project-wide CI successfully passed all
+16 GitHub Actions checks at commit `2868413`.
+
+### Final CI Improvements
+
+- Removed temporary Windows ACL diagnostic steps.
+- Retained the deterministic Windows ACL test fixture.
+- Added an automated project-wide CI summary.
+- Configured the summary to report actual job results
+  and fail when any required validation is unsuccessful.
+- Preserved database isolation and security controls.
+
+The final workflow contains six job definitions,
+producing nine execution jobs per workflow run.
+
+Final hosted verification of these improvements is pending.
+
+No application business logic was modified.
