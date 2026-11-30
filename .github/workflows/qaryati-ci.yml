@@ -55,6 +55,30 @@ jobs:
       - name: Full Jest suite and coverage
         run: npm run test:cov -- --runInBand
 
+      - name: Diagnose Windows ACL environment
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP ("qaryati-acl-" + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $target | Out-Null
+          try {
+            $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+            icacls.exe $target /inheritance:r /grant:r "*${sid}:(OI)(CI)F"
+            if ($LASTEXITCODE -ne 0) {
+              throw "ACL configuration failed"
+            }
+            $acl = Get-Acl -LiteralPath $target
+            $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
+            Write-Host "Protected: $($acl.AreAccessRulesProtected)"
+            Write-Host "Rule count: $($rules.Count)"
+            foreach ($rule in $rules) {
+              Write-Host "Current user: $($rule.IdentityReference.Value -eq $sid)"
+              Write-Host "Access type: $($rule.AccessControlType)"
+              Write-Host "Inherited: $($rule.IsInherited)"
+            }
+          } finally {
+            Remove-Item -LiteralPath $target -Recurse -Force
+          }
+
       - name: Supplemental security and validation tests
         run: |
           New-Item -ItemType Directory -Force .tmp/validation | Out-Null
