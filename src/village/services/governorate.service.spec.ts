@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { GovernorateService } from './governorate.service';
 
 describe('GovernorateService', () => {
@@ -84,7 +84,10 @@ describe('GovernorateService', () => {
         nameAr: fixture.nameAr,
         nameEn: fixture.nameEn,
       }),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toMatchObject({
+      status: 409,
+      message: 'Governorate name "Test Arabic Name" already exists',
+    });
 
     expect(repository.create).not.toHaveBeenCalled();
     expect(repository.save).not.toHaveBeenCalled();
@@ -114,6 +117,31 @@ describe('GovernorateService', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
 
     expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['governorate_name_ar_key', 'nameAr'],
+    ['governorate_name_en_key', 'nameEn'],
+  ] as const)('reports the name for %s on update', async (constraint, field) => {
+    repository.findOne.mockResolvedValue({ ...fixture });
+    repository.save.mockRejectedValue({ driverError: { code: '23505', constraint } });
+    await expect(service.update(4, { [field]: 'Duplicate name' })).rejects.toMatchObject({
+      status: 409,
+      message: 'Governorate name "Duplicate name" already exists',
+    });
+  });
+
+  it('reports a unique constraint violation after the create lookup', async () => {
+    const dto = { nameAr: fixture.nameAr, nameEn: fixture.nameEn };
+    repository.findOne.mockResolvedValue(null);
+    repository.create.mockReturnValue(dto);
+    repository.save.mockRejectedValue({
+      driverError: { code: '23505', constraint: 'governorate_name_en_key' },
+    });
+    await expect(service.create(dto)).rejects.toMatchObject({
+      status: 409,
+      message: 'Governorate name "Test Governorate" already exists',
+    });
   });
 
   it('propagates persistence failures', async () => {

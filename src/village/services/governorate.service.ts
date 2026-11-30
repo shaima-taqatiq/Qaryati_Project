@@ -10,6 +10,7 @@ import { CreateGovernorateDto } from '../dto/create-governorate.dto';
 import { UpdateGovernorateDto } from '../dto/update-governorate.dto';
 import { Governorate } from '../entities/governorate.entity';
 import { GovernorateMapper } from '../mappers/governorate.mapper';
+import { uniqueViolation } from '../../common/errors/db-errors';
 
 @Injectable()
 export class GovernorateService {
@@ -50,16 +51,15 @@ export class GovernorateService {
       });
 
     if (existing) {
-      throw new ConflictException(
-        'Governorate with the same name already exists',
+      throw this.duplicateName(
+        existing.nameAr === dto.nameAr ? dto.nameAr : dto.nameEn,
       );
     }
 
     const governorate =
       this.governorateRepository.create(dto);
 
-    const saved =
-      await this.governorateRepository.save(governorate);
+    const saved = await this.save(governorate);
 
     return GovernorateMapper.toResponse(saved);
   }
@@ -79,8 +79,29 @@ export class GovernorateService {
 
     Object.assign(governorate, dto);
 
-    await this.governorateRepository.save(governorate);
+    await this.save(governorate);
 
     return GovernorateMapper.toResponse(governorate);
+  }
+
+  private duplicateName(name: string): ConflictException {
+    return new ConflictException(
+      `Governorate name ${JSON.stringify(name)} already exists`,
+    );
+  }
+
+  private async save(governorate: Governorate): Promise<Governorate> {
+    try {
+      return await this.governorateRepository.save(governorate);
+    } catch (error) {
+      const constraint = uniqueViolation(error)?.constraint;
+      if (constraint === 'governorate_name_ar_key') {
+        throw this.duplicateName(governorate.nameAr);
+      }
+      if (constraint === 'governorate_name_en_key') {
+        throw this.duplicateName(governorate.nameEn);
+      }
+      throw error;
+    }
   }
 }

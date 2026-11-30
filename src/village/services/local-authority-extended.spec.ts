@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { LocalAuthorityService } from './local-authority.service';
 
 describe('LocalAuthorityService extended coverage', () => {
@@ -106,7 +106,10 @@ describe('LocalAuthorityService extended coverage', () => {
     governorates.findOne.mockResolvedValue({ id: 4 });
     repository.findOne.mockResolvedValue(fixture);
 
-    await expect(service.create(dto)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.create(dto)).rejects.toMatchObject({
+      status: 409,
+      message: 'Local authority name "Test Arabic Name" already exists in governorate 4',
+    });
 
     expect(repository.create).not.toHaveBeenCalled();
     expect(repository.save).not.toHaveBeenCalled();
@@ -150,7 +153,16 @@ describe('LocalAuthorityService extended coverage', () => {
 
     await expect(
       service.update(10, { governorateId: 999 }),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 422,
+      response: {
+        code: 'BUSINESS_RULE_VIOLATION',
+        message: 'governorateId does not reference an existing governorate',
+        fieldErrors: [
+          { field: 'governorateId', message: 'Governorate does not exist' },
+        ],
+      },
+    });
 
     expect(repository.save).not.toHaveBeenCalled();
   });
@@ -163,6 +175,31 @@ describe('LocalAuthorityService extended coverage', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
 
     expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('reports the effective name and scope on a conflicting governorate change', async () => {
+    repository.findOne.mockResolvedValue({ ...fixture });
+    governorates.findOne.mockResolvedValue({ id: 5 });
+    repository.save.mockRejectedValue({ driverError: {
+      code: '23505', constraint: 'local_authority_governorate_id_name_ar_key',
+    } });
+    await expect(service.update(10, { governorateId: 5 })).rejects.toMatchObject({
+      status: 409,
+      message: 'Local authority name "Test Arabic Name" already exists in governorate 5',
+    });
+  });
+
+  it('reports a scoped constraint violation after the create lookup', async () => {
+    governorates.findOne.mockResolvedValue({ id: 4 });
+    repository.findOne.mockResolvedValue(null);
+    repository.create.mockReturnValue(dto);
+    repository.save.mockRejectedValue({ driverError: {
+      code: '23505', constraint: 'local_authority_governorate_id_name_ar_key',
+    } });
+    await expect(service.create(dto)).rejects.toMatchObject({
+      status: 409,
+      message: 'Local authority name "Test Arabic Name" already exists in governorate 4',
+    });
   });
 
   it('propagates persistence failures', async () => {

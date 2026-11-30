@@ -1,5 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
-
 import { LocalAuthorityService } from './local-authority.service';
 
 describe('LocalAuthorityService', () => {
@@ -34,7 +32,16 @@ describe('LocalAuthorityService', () => {
         nameEn: 'Test Municipality',
         authorityType: 'MUNICIPALITY',
       }),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toMatchObject({
+      status: 422,
+      response: {
+        code: 'BUSINESS_RULE_VIOLATION',
+        message: 'governorateId does not reference an existing governorate',
+        fieldErrors: [
+          { field: 'governorateId', message: 'Governorate does not exist' },
+        ],
+      },
+    });
 
     expect(governorateRepository.findOne).toHaveBeenCalledWith({
       where: { id: 999 },

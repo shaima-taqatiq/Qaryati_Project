@@ -35,12 +35,7 @@ export class VillageService {
         .getRepository(Governorate)
         .findOne({ where: { id: dto.governorateId } });
 
-      if (!governorate) {
-        throw new UnprocessableEntityException({
-          code: 'BUSINESS_RULE_VIOLATION',
-          message: 'Governorate does not exist',
-        });
-      }
+      VillagePolicy.assertGovernorateExists(governorate);
 
       let authority: LocalAuthority | null = null;
 
@@ -197,12 +192,7 @@ export class VillageService {
         .getRepository(Governorate)
         .findOne({ where: { id: dto.governorateId } });
 
-      if (!governorate) {
-        throw new UnprocessableEntityException({
-          code: 'BUSINESS_RULE_VIOLATION',
-          message: 'Governorate does not exist',
-        });
-      }
+      VillagePolicy.assertGovernorateExists(governorate);
 
       let authority: LocalAuthority | null = null;
 

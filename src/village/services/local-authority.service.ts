@@ -11,6 +11,8 @@ import { Governorate } from '../entities/governorate.entity';
 import { CreateLocalAuthorityDto } from '../dto/create-local-authority.dto';
 import { UpdateLocalAuthorityDto } from '../dto/update-local-authority.dto';
 import { LocalAuthorityMapper } from '../mappers/local-authority.mapper';
+import { uniqueViolation } from '../../common/errors/db-errors';
+import { VillagePolicy } from '../policies/village.policy';
 
 @Injectable()
 export class LocalAuthorityService {
@@ -57,11 +59,7 @@ export class LocalAuthorityService {
         where: { id: dto.governorateId },
       });
 
-    if (!governorate) {
-      throw new NotFoundException(
-        'Governorate not found',
-      );
-    }
+    VillagePolicy.assertGovernorateExists(governorate);
 
     const existing =
       await this.localAuthorityRepository.findOne({
@@ -72,18 +70,13 @@ export class LocalAuthorityService {
       });
 
     if (existing) {
-      throw new ConflictException(
-        'Local authority with the same name already exists in this governorate',
-      );
+      throw this.duplicateName(dto.nameAr, dto.governorateId);
     }
 
     const localAuthority =
       this.localAuthorityRepository.create(dto);
 
-    const saved =
-      await this.localAuthorityRepository.save(
-        localAuthority,
-      );
+    const saved = await this.save(localAuthority);
 
     return LocalAuthorityMapper.toResponse(saved);
   }
@@ -109,21 +102,34 @@ export class LocalAuthorityService {
           where: { id: dto.governorateId },
         });
 
-      if (!governorate) {
-        throw new NotFoundException(
-          'Governorate not found',
-        );
-      }
+      VillagePolicy.assertGovernorateExists(governorate);
     }
 
     Object.assign(localAuthority, dto);
 
-    await this.localAuthorityRepository.save(
-      localAuthority,
-    );
+    await this.save(localAuthority);
 
     return LocalAuthorityMapper.toResponse(
       localAuthority,
     );
+  }
+
+  private duplicateName(name: string, governorateId: number): ConflictException {
+    return new ConflictException(
+      `Local authority name ${JSON.stringify(name)} already exists in governorate ${governorateId}`,
+    );
+  }
+
+  private async save(authority: LocalAuthority): Promise<LocalAuthority> {
+    try {
+      return await this.localAuthorityRepository.save(authority);
+    } catch (error) {
+      if (
+        uniqueViolation(error)?.constraint === 'local_authority_governorate_id_name_ar_key'
+      ) {
+        throw this.duplicateName(authority.nameAr, authority.governorateId);
+      }
+      throw error;
+    }
   }
 }

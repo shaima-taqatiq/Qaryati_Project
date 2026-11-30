@@ -141,6 +141,21 @@ describe('VillageService extended coverage', () => {
     );
   });
 
+  it('identifies an unknown governorateId on create', async () => {
+    governorates.findOne.mockResolvedValue(null);
+    await expect(service.create(createDto)).rejects.toMatchObject({
+      status: 422,
+      response: {
+        code: 'BUSINESS_RULE_VIOLATION',
+        message: 'governorateId does not reference an existing governorate',
+        fieldErrors: [
+          { field: 'governorateId', message: 'Governorate does not exist' },
+        ],
+      },
+    });
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
   it('rejects a missing local authority', async () => {
     authorities.findOne.mockResolvedValue(null);
 
@@ -331,6 +346,13 @@ describe('VillageService extended coverage', () => {
 
     await expect(service.update(1, updateDto)).rejects.toMatchObject({
       status: 422,
+      response: {
+        code: 'BUSINESS_RULE_VIOLATION',
+        message: 'governorateId does not reference an existing governorate',
+        fieldErrors: [
+          { field: 'governorateId', message: 'Governorate does not exist' },
+        ],
+      },
     });
 
     expect(qb.execute).not.toHaveBeenCalled();
