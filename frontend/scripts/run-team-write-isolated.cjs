@@ -184,6 +184,28 @@ async function demoPassword() {
     process.stdin.on('data', read);
   });
 }
+function startOwnedPostgres(port) {
+  pg = true;
+
+  const start = spawnSync(
+    path.join(pgBin, 'pg_ctl.exe'),
+    [
+      '-D', data,
+      '-l', path.join(temp, 'postgres-startup.log'),
+      '-o', '-h 127.0.0.1 -p ' + String(port),
+      '-w', '-t', '30', 'start',
+    ],
+    {
+      windowsHide: true,
+      stdio: 'ignore',
+      timeout: 40000,
+    },
+  );
+
+  if (start.status !== 0) {
+    throw new Error('Owned PostgreSQL startup failed');
+  }
+}
 async function main() {
   const [pgPort, apiPort, tlsPort] = await Promise.all([
     freePort(),
@@ -210,14 +232,7 @@ async function main() {
   } finally {
     fs.unlinkSync(pw);
   }
-  pg = owned(path.join(pgBin, 'postgres.exe'), [
-    '-D',
-    data,
-    '-h',
-    '127.0.0.1',
-    '-p',
-    String(pgPort),
-  ]);
+  startOwnedPostgres(pgPort);
   const connection = {
     host: '127.0.0.1',
     port: pgPort,
@@ -786,14 +801,7 @@ async function main() {
     '15',
     'stop',
   ]);
-  pg = owned(path.join(pgBin, 'postgres.exe'), [
-    '-D',
-    data,
-    '-h',
-    '127.0.0.1',
-    '-p',
-    String(pgPort),
-  ]);
+  startOwnedPostgres(pgPort);
   for (let n = 0; n < 100; n++) {
     const c = new Client({ ...connection, database });
     try {
@@ -896,14 +904,15 @@ async function main() {
       server.close(r);
     });
   if (db) await db.end().catch(() => {});
-  let pgStopped = stopped(pg);
+  let pgStopped = !pg;
   if (pg && !pgStopped) {
     const stop = spawnSync(
       path.join(pgBin, 'pg_ctl.exe'),
       ['-D', data, '-m', 'fast', '-w', '-t', '15', 'stop'],
       { windowsHide: true, stdio: 'ignore', timeout: 20000 },
     );
-    pgStopped = stop.status === 0;
+    const status = spawnSync(path.join(pgBin, 'pg_ctl.exe'), ['-D', data, 'status'], { windowsHide: true, stdio: 'ignore', timeout: 10000 });
+    pgStopped = status.status === 3;
   }
   let removed = false;
   if (stopped(api) && stopped(runner) && pgStopped) {
