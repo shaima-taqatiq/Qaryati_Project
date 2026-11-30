@@ -124,3 +124,58 @@ The official course requirements (authentication/permissions/auditable changes/s
 The original external workbook is not edited by CI. Current traceability and R32 closure remain in the submitted repository. Feature IDs follow the original traceability: F15 = JWT & Argon2id, F16 = RBAC, F17 = Audit Logging, F19 = Structured Logging, and F22 = Security Configuration. R32 is not a blanket certification that every historical configuration value is non-sensitive: a published Docker development password also appears in historical environment examples. Its actual use must be confirmed with the Docker owner; no credential value is reproduced here. If used in a real environment, coordinate authorized credential rotation. No Docker configuration, credentials or Git history are changed by this documentation. No new mandatory individual programming gap was found in this cross-check. Public deployment certification, complete Docker/team workloads, all-browser validation and shared merge approval are not established by these two jobs. Historical browser/Newman/k6 evidence remains separate; those suites are not silently advertised as executed by CI.
 
 All CI commits use the authorized author and committer **Diala Bakeer <s12219578@stu.najah.edu>**, associated with GitHub account `dialabakeer`; prior authorship/global Git settings are preserved. The original worktree and verified copies of the two initial files remain untouched.
+
+## Expanded Project-Wide CI — November 30, 2026
+
+**Contributor:** Diala Samer Bakeer
+
+**Branch:** `feature/diala-ci`
+
+**Pull Request:** #24
+
+### Pipeline Scope
+
+The CI workflow was synchronized with the latest team main branch and expanded to cover five job definitions, producing eight execution jobs.
+
+| CI Job | Validation Scope |
+|---|---|
+| Application Quality | Backend and frontend builds, TypeScript, Jest, coverage, security tests and OpenAPI |
+| PostgreSQL Integrity | Isolated transaction, rollback and security regression |
+| Backend Integration | HTTP E2E, population, geography and history |
+| Docker Integration | Container builds, migrations, disposable administrator, core and extended module tests, persistence |
+| Postman Regression | HTTP requests, authentication, authorization and audit verification |
+
+### Latest Local Validation
+
+- Jest: 2,585 tests passed across 92 test suites.
+- Backend build: PASS.
+- Frontend build: PASS.
+- Authentication OpenAPI: 16 operations validated.
+- Project-wide API contracts: 84 implemented, 84 documented and 84 matched.
+- Village Postman preview: 22 requests planned.
+- Workflow YAML parsing: PASS.
+
+### Code Coverage
+
+| Metric | Coverage |
+|---|---:|
+| Statements | 89.62% |
+| Branches | 83.60% |
+| Functions | 86.36% |
+| Lines | 90.07% |
+
+### Security and Isolation
+
+The expanded pipeline uses temporary PostgreSQL environments, disposable credentials, explicit test-write authorization and database identity verification. Raw test reports and credentials are not uploaded as artifacts.
+
+The Docker job includes temporary environment cleanup. The Postman regression preserves the existing login rate-limiting policy.
+
+No application business logic was modified as part of this CI expansion.
+
+### Limitations and Verification Status
+
+The standalone Village Postman collection is currently included in preview mode only. Full execution requires additional portability and report-output improvements.
+
+Performance benchmarks, production deployment and complete browser-based frontend integration are outside the current automated pipeline scope.
+
+The expanded workflow has passed local YAML parsing. Final hosted execution results remain pending GitHub Actions verification. Historical test results must not be interpreted as successful execution of the expanded pipeline.
