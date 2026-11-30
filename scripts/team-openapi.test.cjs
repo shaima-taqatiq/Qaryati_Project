@@ -209,3 +209,26 @@ test('singleton PUT, review and root contracts preserve their distinct responses
   assert.equal(greeting.responses['200'].content['text/html'].example, 'Hello World!');
   assert.ok(greeting.responses['401']);
 });
+
+test('documents village-name delete version and stale conflict',()=>{
+  const operation = build().paths['/api/v1/villages/{villageId}/names/{nameId}'].delete;
+  const version = operation.parameters.find(parameter => parameter.in === 'query' && parameter.name === 'version');
+  assert.equal(version.required, true);
+  assert.deepEqual(version.schema, {type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER});
+  assert.equal(operation.responses['409'].content['application/json'].example.code, 'CONFLICT');
+});
+
+test('documents browser session and distinguishes invalid governorate bodies from missing URLs',()=>{
+  const {paths} = build();
+  const session = paths['/api/v1/auth/browser/session'].get.responses['200'];
+  assert.match(session.description, /public user.*session expiry/i);
+  for (const operation of [paths['/local-authorities'].post, paths['/local-authorities/{id}'].put,
+    paths['/api/v1/villages'].post, paths['/api/v1/villages/{id}'].put]) {
+    const media = operation.responses['422'].content['application/json'];
+    const error = media.example ?? media.examples.unknownGovernorate.value;
+    assert.equal(error.code, 'BUSINESS_RULE_VIOLATION');
+    assert.equal(error.fieldErrors[0].field, 'governorateId');
+  }
+  assert.equal(paths['/local-authorities'].post.responses['404'], undefined);
+  assert.equal(paths['/local-authorities/{id}'].put.responses['404'].description, 'Local authority not found.');
+});

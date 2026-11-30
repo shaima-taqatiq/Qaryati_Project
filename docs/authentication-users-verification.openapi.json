@@ -3576,7 +3576,7 @@
         "x-required-roles": [],
         "responses": {
           "200": {
-            "description": "CSRF value and HttpOnly CSRF cookie; no authentication JWT in JSON.",
+            "description": "Returns the public user for the active browser session and the session expiry as Unix seconds.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/SensitiveCacheControl"

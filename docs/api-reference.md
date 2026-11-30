@@ -558,7 +558,7 @@ Name is trimmed and must contain 1–200 Unicode code points. Names can repeat i
 
 PUT requires the full editable representation and the expected numeric version, for example `{"facilityType":"CLINIC","name":"Central clinic","version":0}`. Omitted or null description clears the stored description. A changed PUT increments the version once and preserves the village, ID, creator and creation time. An identical PUT at the current version preserves the update time, version and audit history. DELETE requires the expected version in the query, accepts zero, and permanently deletes the facility. Repeating a successful DELETE returns 404.
 
-Direct Facility mutations write one `Facility` audit row in the same transaction, including actor, facility ID and request ID. CREATE stores null/after, UPDATE stores before/after, and DELETE stores before/null. Audit failure rolls back the mutation. Village cascade deletion falls outside this direct API audit boundary. The server generates a request ID when omitted. On writes a supplied `X-Request-Id` must be nonblank, contain no control characters and fit within 64 characters.
+Direct Facility mutations write one `Facility` audit row in the same transaction, including actor, facility ID and request ID. CREATE stores null/after, UPDATE stores before/after, and DELETE stores before/null. Audit failure rolls back the mutation. Village cascade deletion falls outside this direct API audit boundary. The server keeps a supplied `X-Request-Id` matching `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`. A missing or invalid value is replaced with a generated UUID.
 
 ### Errors and verification
 
@@ -604,11 +604,11 @@ Example 201 response:
 
 **Versioning and audit.** PUT takes the expected version as a JSON integer; DELETE takes it in the query string and accepts no body. Versions are nonnegative safe integers. For example, replacing activity 17 with `{"category":"CROP","name":"Olive growing","version":0}` clears its description and advances its version to 1. The creator and creation timestamp are preserved. An identical replacement still checks the version and preserves the timestamp, version, and audit history. A stale client receives 409 and can fetch the current record before deciding whether to retry. To delete the changed activity, send `DELETE /api/v1/villages/4/economic-activities/17?version=1`.
 
-A successful mutation and its CREATE, UPDATE, or DELETE audit row commit together. Each audit records the actor, entity type and ID, request ID, and complete before/after values. The missing side is null on create or delete. Supply an optional `X-Request-Id` of at most 64 characters on writes; the server generates an ID when omitted.
+A successful mutation and its CREATE, UPDATE, or DELETE audit row commit together. Each audit records the actor, entity type and ID, request ID, and complete before/after values. The missing side is null on create or delete. A supplied `X-Request-Id` matching `[A-Za-z0-9][A-Za-z0-9_-]{0,63}` is kept. The server generates a UUID when the value is missing or invalid.
 
 | HTTP | Code | Cause |
 |---|---|---|
-| 400 | VALIDATION_ERROR | Invalid ID, query, payload, expected version, or oversized write request ID |
+| 400 | VALIDATION_ERROR | Invalid ID, query, payload, or expected version |
 | 401 | UNAUTHORIZED | Missing, invalid, or expired bearer token |
 | 403 | FORBIDDEN | Authenticated role lacks write permission |
 | 404 | RESOURCE_NOT_FOUND | Missing village, missing activity, or activity belongs to another village |

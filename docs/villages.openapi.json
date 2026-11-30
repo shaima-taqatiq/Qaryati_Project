@@ -314,19 +314,41 @@
             }
           },
           "422": {
-            "description": "Unknown governorate or local authority, or the authority belongs to another governorate.",
+            "description": "governorateId references an unknown governorate, localAuthorityId references an unknown local authority, or the authority belongs to another governorate.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 },
-                "example": {
-                  "statusCode": 422,
-                  "code": "BUSINESS_RULE_VIOLATION",
-                  "message": "Local authority must belong to the selected governorate",
-                  "requestId": "example-request",
-                  "timestamp": "2026-01-01T10:00:00Z",
-                  "path": "/api/v1/villages"
+                "examples": {
+                  "unknownGovernorate": {
+                    "summary": "Unknown governorateId",
+                    "value": {
+                      "statusCode": 422,
+                      "code": "BUSINESS_RULE_VIOLATION",
+                      "message": "governorateId does not reference an existing governorate",
+                      "requestId": "example-request",
+                      "timestamp": "2026-01-01T10:00:00Z",
+                      "path": "/api/v1/villages",
+                      "fieldErrors": [
+                        {
+                          "field": "governorateId",
+                          "message": "Governorate does not exist"
+                        }
+                      ]
+                    }
+                  },
+                  "authorityMismatch": {
+                    "summary": "Local authority belongs to another governorate",
+                    "value": {
+                      "statusCode": 422,
+                      "code": "BUSINESS_RULE_VIOLATION",
+                      "message": "Local authority must belong to the selected governorate",
+                      "requestId": "example-request",
+                      "timestamp": "2026-01-01T10:00:00Z",
+                      "path": "/api/v1/villages"
+                    }
+                  }
                 }
               }
             }
@@ -618,19 +640,41 @@
             }
           },
           "422": {
-            "description": "Unknown governorate or local authority, or the authority belongs to another governorate.",
+            "description": "governorateId references an unknown governorate, localAuthorityId references an unknown local authority, or the authority belongs to another governorate.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 },
-                "example": {
-                  "statusCode": 422,
-                  "code": "BUSINESS_RULE_VIOLATION",
-                  "message": "Local authority must belong to the selected governorate",
-                  "requestId": "example-request",
-                  "timestamp": "2026-01-01T10:00:00Z",
-                  "path": "/api/v1/villages/1"
+                "examples": {
+                  "unknownGovernorate": {
+                    "summary": "Unknown governorateId",
+                    "value": {
+                      "statusCode": 422,
+                      "code": "BUSINESS_RULE_VIOLATION",
+                      "message": "governorateId does not reference an existing governorate",
+                      "requestId": "example-request",
+                      "timestamp": "2026-01-01T10:00:00Z",
+                      "path": "/api/v1/villages/1",
+                      "fieldErrors": [
+                        {
+                          "field": "governorateId",
+                          "message": "Governorate does not exist"
+                        }
+                      ]
+                    }
+                  },
+                  "authorityMismatch": {
+                    "summary": "Local authority belongs to another governorate",
+                    "value": {
+                      "statusCode": 422,
+                      "code": "BUSINESS_RULE_VIOLATION",
+                      "message": "Local authority must belong to the selected governorate",
+                      "requestId": "example-request",
+                      "timestamp": "2026-01-01T10:00:00Z",
+                      "path": "/api/v1/villages/1"
+                    }
+                  }
                 }
               }
             }
@@ -1335,7 +1379,7 @@
           "Village Names"
         ],
         "summary": "Delete a village name",
-        "description": "Deletes the named record in this village without an expected version.",
+        "description": "Deletes the named record in this village using its current version.",
         "x-roles": [
           "ADMIN"
         ],
@@ -1365,6 +1409,17 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "description": "Current version from the last read or update.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
           }
         ],
         "responses": {
@@ -1372,7 +1427,7 @@
             "description": "Deleted. Empty response body."
           },
           "400": {
-            "description": "Invalid path parameter or request data.",
+            "description": "Invalid path parameter, or missing or invalid version query parameter.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1439,6 +1494,24 @@
                   "requestId": "example-request",
                   "timestamp": "2026-01-01T10:00:00Z",
                   "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The supplied village name version is stale. Reload the current version and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Village name was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1?version=1"
                 }
               }
             }
@@ -2159,7 +2232,7 @@
                 "example": {
                   "statusCode": 409,
                   "code": "CONFLICT",
-                  "message": "Resource already exists",
+                  "message": "Governorate name \"Example governorate\" already exists",
                   "requestId": "example-request",
                   "timestamp": "2026-01-01T10:00:00Z",
                   "path": "/governorates"
@@ -2444,7 +2517,7 @@
                 "example": {
                   "statusCode": 409,
                   "code": "CONFLICT",
-                  "message": "Resource already exists",
+                  "message": "Governorate name \"Example governorate\" already exists",
                   "requestId": "example-request",
                   "timestamp": "2026-01-01T10:00:00Z",
                   "path": "/governorates/1"
@@ -2658,24 +2731,6 @@
               }
             }
           },
-          "404": {
-            "description": "Governorate not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                },
-                "example": {
-                  "statusCode": 404,
-                  "code": "RESOURCE_NOT_FOUND",
-                  "message": "Governorate not found.",
-                  "requestId": "example-request",
-                  "timestamp": "2026-01-01T10:00:00Z",
-                  "path": "/local-authorities"
-                }
-              }
-            }
-          },
           "409": {
             "description": "Duplicate Arabic name within the governorate.",
             "content": {
@@ -2686,7 +2741,7 @@
                 "example": {
                   "statusCode": 409,
                   "code": "CONFLICT",
-                  "message": "Resource already exists",
+                  "message": "Local authority name \"Example authority\" already exists in governorate 4",
                   "requestId": "example-request",
                   "timestamp": "2026-01-01T10:00:00Z",
                   "path": "/local-authorities"
@@ -2708,6 +2763,30 @@
                   "requestId": "example-request",
                   "timestamp": "2026-01-01T10:00:00Z",
                   "path": "/local-authorities"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "governorateId references an unknown governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "governorateId does not reference an existing governorate",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities",
+                  "fieldErrors": [
+                    {
+                      "field": "governorateId",
+                      "message": "Governorate does not exist"
+                    }
+                  ]
                 }
               }
             }
@@ -2944,7 +3023,7 @@
             }
           },
           "404": {
-            "description": "Local authority or referenced governorate not found.",
+            "description": "Local authority not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2953,7 +3032,7 @@
                 "example": {
                   "statusCode": 404,
                   "code": "RESOURCE_NOT_FOUND",
-                  "message": "Local authority or referenced governorate not found.",
+                  "message": "Local authority not found",
                   "requestId": "example-request",
                   "timestamp": "2026-01-01T10:00:00Z",
                   "path": "/local-authorities/1"
@@ -2971,7 +3050,7 @@
                 "example": {
                   "statusCode": 409,
                   "code": "CONFLICT",
-                  "message": "Resource already exists",
+                  "message": "Local authority name \"Example authority\" already exists in governorate 4",
                   "requestId": "example-request",
                   "timestamp": "2026-01-01T10:00:00Z",
                   "path": "/local-authorities/1"
@@ -2993,6 +3072,30 @@
                   "requestId": "example-request",
                   "timestamp": "2026-01-01T10:00:00Z",
                   "path": "/local-authorities/1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "governorateId references an unknown governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "governorateId does not reference an existing governorate",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1",
+                  "fieldErrors": [
+                    {
+                      "field": "governorateId",
+                      "message": "Governorate does not exist"
+                    }
+                  ]
                 }
               }
             }

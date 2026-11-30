@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Qaryati - Village Administration",
-    "description": "## Authentication\n\n- **Bearer flow.** Send the disposable account email and password to `POST /api/v1/auth/login`. The result contains `access_token`, `token_type`, `expires_in` and the public `user`. The access token lasts **900 seconds (15 minutes)**.\n- **Variables.** Login scripts store tokens in Postman variables such as `{{viewer_token}}`, `{{editor_token}}`, `{{admin_token}}`. Supply credentials as private local values and use `Authorization: Bearer {{role_token}}` for protected bearer requests.\n- **Logout.** `POST /api/v1/auth/logout` revokes the current bearer session. `POST /api/v1/auth/logout-all` revokes the account’s sessions across transports. Clear run-local values after use.\n- **Browser alternative.** Where the operation accepts browser auth, enable the browser profile and use the cookie and CSRF flow documented in Qaryati_BrowserAuth. Browser clients keep the access cookie in the cookie jar and send the trusted Origin and matching CSRF header for writes.\n\n## Purpose\n\nThis collection documents and exercises Village Administration. Use the request descriptions for full parameters, schemas and response cases. Run the existing scenarios against an isolated local database with write opt-in.\n\n## Operation inventory\n\n| Method and path | Roles | Request parameters and body | Success | Errors |\n|---|---|---|---|---|\n| `POST /api/v1/auth/login` | Public | JSON `LoginRequest` | 200 | 400, 401, 429, 500 |\n| `GET /api/v1/villages/{villageId}/names` | ADMIN, EDITOR, VERIFIER, VIEWER | path `villageId`, query `page`, query `size`, query `sort` | 200 | 400, 401, 403, 404 |\n| `POST /api/v1/villages/{villageId}/names` | ADMIN, EDITOR | path `villageId`, JSON `CreateVillageName` | 201 | 400, 401, 403, 404, 409, 415, 422 |\n| `PUT /api/v1/villages/{villageId}/names/{nameId}` | ADMIN, EDITOR | path `villageId`, path `nameId`, JSON `UpdateVillageName` | 200 | 400, 401, 403, 404, 409, 415, 422 |\n| `GET /api/v1/villages/{villageId}/name-origins` | ADMIN, EDITOR, VERIFIER, VIEWER | path `villageId`, query `page`, query `size`, query `sort` | 200 | 400, 401, 403, 404 |\n| `POST /api/v1/villages/{villageId}/name-origins` | ADMIN, EDITOR | path `villageId`, JSON `CreateNameOrigin` | 201 | 400, 401, 403, 404, 415, 422 |\n| `PUT /api/v1/villages/{villageId}/name-origins/{id}` | ADMIN, EDITOR | path `villageId`, path `id`, JSON `UpdateNameOrigin` | 200 | 400, 401, 403, 404, 409, 415, 422 |\n| `GET /governorates` | ADMIN, EDITOR, VERIFIER, VIEWER | — | 200 | 401, 403 |\n| `POST /governorates` | ADMIN | JSON `CreateGovernorate` | 201 | 400, 401, 403, 409, 415 |\n| `GET /governorates/{id}` | ADMIN, EDITOR, VERIFIER, VIEWER | path `id` | 200 | 400, 401, 403, 404 |\n| `PUT /governorates/{id}` | ADMIN | path `id`, JSON `UpdateGovernorate` | 200 | 400, 401, 403, 404, 409, 415 |\n| `POST /local-authorities` | ADMIN | JSON `CreateLocalAuthority` | 201 | 400, 401, 403, 404, 409, 415 |\n| `GET /local-authorities` | ADMIN, EDITOR, VERIFIER, VIEWER | query `governorateId` | 200 | 401, 403 |\n| `GET /local-authorities/{id}` | ADMIN, EDITOR, VERIFIER, VIEWER | path `id` | 200 | 400, 401, 403, 404 |\n| `PUT /local-authorities/{id}` | ADMIN | path `id`, JSON `UpdateLocalAuthority` | 200 | 400, 401, 403, 404, 409, 415 |\n| `DELETE /api/v1/villages/{villageId}/names/{nameId}` | ADMIN | path `villageId`, path `nameId`, query `version` | 204 | 400, 401, 403, 404, 409, 415 |\n\n## Collection setup notes\n\nRun all folders in order against a disposable local database. Set base_url and base_origin to the local API and its origin, copy base_url into isolated_test_base_url, set test_environment to isolated-disposable, and opt in to writes. Provide a fixture village, one source, an unused positive ID, and disposable admin, editor and viewer accounts privately. Cleanup deletes the created village name. Dispose of the database to remove the other administrative fixtures, which have no DELETE route.",
+    "description": "## Authentication\n\n- **Bearer flow.** Send the disposable account email and password to `POST /api/v1/auth/login`. The result contains `access_token`, `token_type`, `expires_in` and the public `user`. The access token lasts **900 seconds (15 minutes)**.\n- **Variables.** Login scripts store tokens in Postman variables such as `{{viewer_token}}`, `{{editor_token}}`, `{{admin_token}}`. Supply credentials as private local values and use `Authorization: Bearer {{role_token}}` for protected bearer requests.\n- **Logout.** `POST /api/v1/auth/logout` revokes the current bearer session. `POST /api/v1/auth/logout-all` revokes the account’s sessions across transports. Clear run-local values after use.\n- **Browser alternative.** Where the operation accepts browser auth, enable the browser profile and use the cookie and CSRF flow documented in Qaryati_BrowserAuth. Browser clients keep the access cookie in the cookie jar and send the trusted Origin and matching CSRF header for writes.\n\n## Purpose\n\nThis collection documents and exercises Village Administration. Use the request descriptions for full parameters, schemas and response cases. Run the existing scenarios against an isolated local database with write opt-in.\n\n## Operation inventory\n\n| Method and path | Roles | Request parameters and body | Success | Errors |\n|---|---|---|---|---|\n| `POST /api/v1/auth/login` | Public | JSON `LoginRequest` | 200 | 400, 401, 429, 500 |\n| `GET /api/v1/villages/{villageId}/names` | ADMIN, EDITOR, VERIFIER, VIEWER | path `villageId`, query `page`, query `size`, query `sort` | 200 | 400, 401, 403, 404 |\n| `POST /api/v1/villages/{villageId}/names` | ADMIN, EDITOR | path `villageId`, JSON `CreateVillageName` | 201 | 400, 401, 403, 404, 409, 415, 422 |\n| `PUT /api/v1/villages/{villageId}/names/{nameId}` | ADMIN, EDITOR | path `villageId`, path `nameId`, JSON `UpdateVillageName` | 200 | 400, 401, 403, 404, 409, 415, 422 |\n| `GET /api/v1/villages/{villageId}/name-origins` | ADMIN, EDITOR, VERIFIER, VIEWER | path `villageId`, query `page`, query `size`, query `sort` | 200 | 400, 401, 403, 404 |\n| `POST /api/v1/villages/{villageId}/name-origins` | ADMIN, EDITOR | path `villageId`, JSON `CreateNameOrigin` | 201 | 400, 401, 403, 404, 415, 422 |\n| `PUT /api/v1/villages/{villageId}/name-origins/{id}` | ADMIN, EDITOR | path `villageId`, path `id`, JSON `UpdateNameOrigin` | 200 | 400, 401, 403, 404, 409, 415, 422 |\n| `GET /governorates` | ADMIN, EDITOR, VERIFIER, VIEWER | — | 200 | 401, 403 |\n| `POST /governorates` | ADMIN | JSON `CreateGovernorate` | 201 | 400, 401, 403, 409, 415 |\n| `GET /governorates/{id}` | ADMIN, EDITOR, VERIFIER, VIEWER | path `id` | 200 | 400, 401, 403, 404 |\n| `PUT /governorates/{id}` | ADMIN | path `id`, JSON `UpdateGovernorate` | 200 | 400, 401, 403, 404, 409, 415 |\n| `POST /local-authorities` | ADMIN | JSON `CreateLocalAuthority` | 201 | 400, 401, 403, 409, 415, 422 |\n| `GET /local-authorities` | ADMIN, EDITOR, VERIFIER, VIEWER | query `governorateId` | 200 | 401, 403 |\n| `GET /local-authorities/{id}` | ADMIN, EDITOR, VERIFIER, VIEWER | path `id` | 200 | 400, 401, 403, 404 |\n| `PUT /local-authorities/{id}` | ADMIN | path `id`, JSON `UpdateLocalAuthority` | 200 | 400, 401, 403, 404, 409, 415, 422 |\n| `DELETE /api/v1/villages/{villageId}/names/{nameId}` | ADMIN | path `villageId`, path `nameId`, query `version` | 204 | 400, 401, 403, 404, 409, 415 |\n\n## Collection setup notes\n\nRun all folders in order against a disposable local database. Set base_url and base_origin to the local API and its origin, copy base_url into isolated_test_base_url, set test_environment to isolated-disposable, and opt in to writes. Provide a fixture village, one source, an unused positive ID, and disposable admin, editor and viewer accounts privately. Cleanup deletes the created village name. Dispose of the database to remove the other administrative fixtures, which have no DELETE route.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -4089,7 +4089,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate with the same name already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate name \\\"Fixture governorate A\\\" already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -4280,7 +4280,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate with the same name already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate name \\\"Fixture governorate A\\\" already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -4462,7 +4462,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate with the same name already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate name \\\"Fixture governorate A\\\" already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -4533,6 +4533,7 @@
                   "  const b = pm.response.json();",
                   "  pm.expect(b.statusCode).to.equal(409);",
                   "  pm.expect(b.code).to.equal(\"CONFLICT\");",
+                  "  pm.expect(b.message).to.equal(\"Governorate name \\\"Fixture governorate A\\\" already exists\");",
                   "  pm.expect(b.message).to.be.a('string').and.not.empty;",
                   "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
                   "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
@@ -4653,7 +4654,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate with the same name already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate name \\\"Fixture governorate A\\\" already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -4833,7 +4834,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate with the same name already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate name \\\"Fixture governorate A\\\" already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -5306,6 +5307,7 @@
                   "  const b = pm.response.json();",
                   "  pm.expect(b.statusCode).to.equal(409);",
                   "  pm.expect(b.code).to.equal(\"CONFLICT\");",
+                  "  pm.expect(b.message).to.equal(\"Governorate name \\\"Fixture governorate B\\\" already exists\");",
                   "  pm.expect(b.message).to.be.a('string').and.not.empty;",
                   "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
                   "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
@@ -5447,7 +5449,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Resource already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates/17\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate name \\\"Fixture governorate B\\\" already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates/17\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -5649,7 +5651,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Resource already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates/17\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Governorate name \\\"Fixture governorate B\\\" already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/governorates/17\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -5710,7 +5712,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Reject unsupported local authority type\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 400.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Governorate not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Reject unsupported local authority type\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 400.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n- **422 BUSINESS_RULE_VIOLATION** governorateId references an unknown governorate.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
           },
           "protocolProfileBehavior": {
             "followRedirects": false
@@ -5828,27 +5830,6 @@
               "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"You do not have permission to access this resource\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
-              "name": "404 Not Found · Sanitized Newman example",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{base_origin}}/local-authorities"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "X-Request-Id",
-                  "value": "example-request-id"
-                }
-              ],
-              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Governorate not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
-            },
-            {
               "name": "409 Conflict · Sanitized Newman example",
               "originalRequest": {
                 "method": "POST",
@@ -5867,7 +5848,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority with the same name already exists in this governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority name \\\"Fixture authority A\\\" already exists in governorate 12\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -5889,6 +5870,27 @@
                 }
               ],
               "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_origin}}/local-authorities"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 422,\n  \"code\": \"BUSINESS_RULE_VIOLATION\",\n  \"message\": \"governorateId does not reference an existing governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"governorateId\",\n      \"message\": \"Governorate does not exist\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -5922,7 +5924,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Local authority requires an existing governorate\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 404.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Governorate not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Local authority requires an existing governorate\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 422.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n- **422 BUSINESS_RULE_VIOLATION** governorateId references an unknown governorate.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
           },
           "protocolProfileBehavior": {
             "followRedirects": false
@@ -5933,11 +5935,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
                   "pm.test(\"Local authority requires an existing governorate response\", () => {",
                   "  const b = pm.response.json();",
-                  "  pm.expect(b.statusCode).to.equal(404);",
-                  "  pm.expect(b.code).to.equal(\"RESOURCE_NOT_FOUND\");",
+                  "  pm.expect(b.statusCode).to.equal(422);",
+                  "  pm.expect(b.code).to.equal(\"BUSINESS_RULE_VIOLATION\");",
+                  "  pm.expect(b.message).to.equal(\"governorateId does not reference an existing governorate\");",
+                  "  pm.expect(b.fieldErrors).to.deep.equal([{ field: 'governorateId', message: 'Governorate does not exist' }]);",
                   "  pm.expect(b.message).to.be.a('string').and.not.empty;",
                   "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
                   "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
@@ -6040,27 +6044,6 @@
               "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"You do not have permission to access this resource\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
-              "name": "404 Not Found · Sanitized Newman example",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{base_origin}}/local-authorities"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "X-Request-Id",
-                  "value": "example-request-id"
-                }
-              ],
-              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Governorate not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
-            },
-            {
               "name": "409 Conflict · Sanitized Newman example",
               "originalRequest": {
                 "method": "POST",
@@ -6079,7 +6062,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority with the same name already exists in this governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority name \\\"Fixture authority A\\\" already exists in governorate 12\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -6101,6 +6084,27 @@
                 }
               ],
               "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_origin}}/local-authorities"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 422,\n  \"code\": \"BUSINESS_RULE_VIOLATION\",\n  \"message\": \"governorateId does not reference an existing governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"governorateId\",\n      \"message\": \"Governorate does not exist\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -6134,7 +6138,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Create local authority\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 201.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Governorate not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Create local authority\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 201.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n- **422 BUSINESS_RULE_VIOLATION** governorateId references an unknown governorate.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
           },
           "protocolProfileBehavior": {
             "followRedirects": false
@@ -6244,27 +6248,6 @@
               "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"You do not have permission to access this resource\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
-              "name": "404 Not Found · Sanitized Newman example",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{base_origin}}/local-authorities"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "X-Request-Id",
-                  "value": "example-request-id"
-                }
-              ],
-              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Governorate not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
-            },
-            {
               "name": "409 Conflict · Sanitized Newman example",
               "originalRequest": {
                 "method": "POST",
@@ -6283,7 +6266,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority with the same name already exists in this governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority name \\\"Fixture authority A\\\" already exists in governorate 12\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -6305,6 +6288,27 @@
                 }
               ],
               "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_origin}}/local-authorities"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 422,\n  \"code\": \"BUSINESS_RULE_VIOLATION\",\n  \"message\": \"governorateId does not reference an existing governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"governorateId\",\n      \"message\": \"Governorate does not exist\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -6338,7 +6342,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Reject duplicate local authority name\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 409.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Governorate not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Reject duplicate local authority name\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 409.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n- **422 BUSINESS_RULE_VIOLATION** governorateId references an unknown governorate.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
           },
           "protocolProfileBehavior": {
             "followRedirects": false
@@ -6354,6 +6358,7 @@
                   "  const b = pm.response.json();",
                   "  pm.expect(b.statusCode).to.equal(409);",
                   "  pm.expect(b.code).to.equal(\"CONFLICT\");",
+                  "  pm.expect(b.message).to.equal(\"Local authority name \\\"Fixture authority A\\\" already exists in governorate \" + pm.variables.get('governorate_id'));",
                   "  pm.expect(b.message).to.be.a('string').and.not.empty;",
                   "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
                   "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
@@ -6456,27 +6461,6 @@
               "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"You do not have permission to access this resource\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
-              "name": "404 Not Found · Sanitized Newman example",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{base_origin}}/local-authorities"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "X-Request-Id",
-                  "value": "example-request-id"
-                }
-              ],
-              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Governorate not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
-            },
-            {
               "name": "409 Conflict · Sanitized Newman example",
               "originalRequest": {
                 "method": "POST",
@@ -6495,7 +6479,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority with the same name already exists in this governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority name \\\"Fixture authority A\\\" already exists in governorate 12\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -6517,6 +6501,27 @@
                 }
               ],
               "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_origin}}/local-authorities"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 422,\n  \"code\": \"BUSINESS_RULE_VIOLATION\",\n  \"message\": \"governorateId does not reference an existing governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"governorateId\",\n      \"message\": \"Governorate does not exist\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -6550,7 +6555,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Create authority for uniqueness check\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 201.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Governorate not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+            "description": "## Create a local authority\n\nRequires an ADMIN session.\n\n**Scenario** Create authority for uniqueness check\n\n**Operation** `POST /local-authorities`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 201.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nRequired JSON body, `CreateLocalAuthority`.\n\n**CreateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **201 Created** Create a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n- **422 BUSINESS_RULE_VIOLATION** governorateId references an unknown governorate.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
           },
           "protocolProfileBehavior": {
             "followRedirects": false
@@ -6658,27 +6663,6 @@
               "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"You do not have permission to access this resource\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
-              "name": "404 Not Found · Sanitized Newman example",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{base_origin}}/local-authorities"
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "X-Request-Id",
-                  "value": "example-request-id"
-                }
-              ],
-              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Governorate not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
-            },
-            {
               "name": "409 Conflict · Sanitized Newman example",
               "originalRequest": {
                 "method": "POST",
@@ -6697,7 +6681,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority with the same name already exists in this governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority name \\\"Fixture authority A\\\" already exists in governorate 12\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -6719,6 +6703,27 @@
                 }
               ],
               "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\"\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_origin}}/local-authorities"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 422,\n  \"code\": \"BUSINESS_RULE_VIOLATION\",\n  \"message\": \"governorateId does not reference an existing governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"governorateId\",\n      \"message\": \"Governorate does not exist\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -7156,7 +7161,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "## Update a local authority\n\nPartial update. Omitted fields are preserved. No version is required.\n\n**Scenario** Reject duplicate local authority name on update\n\n**Operation** `PUT /local-authorities/{id}`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 409.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `id` | path | integer | Yes |  |\n\nRequired JSON body, `UpdateLocalAuthority`.\n\n**UpdateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | No | — |\n| `nameAr` | string | No | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | No | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **200 OK** Update a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Local authority or referenced governorate not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+            "description": "## Update a local authority\n\nPartial update. Omitted fields are preserved. No version is required.\n\n**Scenario** Reject duplicate local authority name on update\n\n**Operation** `PUT /local-authorities/{id}`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 409.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `id` | path | integer | Yes |  |\n\nRequired JSON body, `UpdateLocalAuthority`.\n\n**UpdateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | No | — |\n| `nameAr` | string | No | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | No | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **200 OK** Update a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Local authority not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n- **422 BUSINESS_RULE_VIOLATION** governorateId references an unknown governorate.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
           },
           "protocolProfileBehavior": {
             "followRedirects": false
@@ -7172,6 +7177,7 @@
                   "  const b = pm.response.json();",
                   "  pm.expect(b.statusCode).to.equal(409);",
                   "  pm.expect(b.code).to.equal(\"CONFLICT\");",
+                  "  pm.expect(b.message).to.equal(\"Local authority name \\\"Fixture authority B\\\" already exists in governorate \" + pm.variables.get('governorate_id'));",
                   "  pm.expect(b.message).to.be.a('string').and.not.empty;",
                   "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
                   "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
@@ -7292,7 +7298,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Local authority or referenced governorate not found.\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Local authority not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
             },
             {
               "name": "409 Conflict · Sanitized Newman example",
@@ -7313,7 +7319,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Resource already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/1\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority name \\\"Fixture authority B\\\" already exists in governorate 12\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/1\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -7335,6 +7341,262 @@
                 }
               ],
               "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity · Sanitized Newman example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 422,\n  \"code\": \"BUSINESS_RULE_VIOLATION\",\n  \"message\": \"governorateId does not reference an existing governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/1\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"governorateId\",\n      \"message\": \"Governorate does not exist\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Local authority update requires an existing governorate",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_origin}}/local-authorities/{{authority_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"governorateId\": {{missing_id}}\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "## Update a local authority\n\nPartial update. Omitted fields are preserved. No version is required.\n\n**Scenario** Local authority update requires an existing governorate\n\n**Operation** `PUT /local-authorities/{id}`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 422.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `id` | path | integer | Yes |  |\n\nRequired JSON body, `UpdateLocalAuthority`.\n\n**UpdateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | No | — |\n| `nameAr` | string | No | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | No | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **200 OK** Update a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Local authority not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n- **422 BUSINESS_RULE_VIOLATION** governorateId references an unknown governorate.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Local authority update requires an existing governorate response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(422);",
+                  "  pm.expect(b.code).to.equal(\"BUSINESS_RULE_VIOLATION\");",
+                  "  pm.expect(b.message).to.equal(\"governorateId does not reference an existing governorate\");",
+                  "  pm.expect(b.fieldErrors).to.deep.equal([{ field: 'governorateId', message: 'Governorate does not exist' }]);",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"governorateId\": 17,\n  \"nameAr\": \"Fixture authority A\",\n  \"nameEn\": \"Updated fixture authority\",\n  \"authorityType\": \"MUNICIPALITY\"\n}"
+            },
+            {
+              "name": "400 Bad Request · OpenAPI contract example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 400,\n  \"code\": \"VALIDATION_ERROR\",\n  \"message\": \"Validation failed\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"unexpected\",\n      \"message\": \"property unexpected should not exist\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "401 Unauthorized · OpenAPI contract example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
+            },
+            {
+              "name": "403 Forbidden · OpenAPI contract example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"You do not have permission to access this resource\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Local authority not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
+            },
+            {
+              "name": "409 Conflict · Sanitized Newman example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority name \\\"Fixture authority B\\\" already exists in governorate 12\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/1\"\n}"
+            },
+            {
+              "name": "415 Unsupported Media Type · OpenAPI contract example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity · Sanitized Newman example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 422,\n  \"code\": \"BUSINESS_RULE_VIOLATION\",\n  \"message\": \"governorateId does not reference an existing governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/1\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"governorateId\",\n      \"message\": \"Governorate does not exist\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -7368,7 +7630,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "## Update a local authority\n\nPartial update. Omitted fields are preserved. No version is required.\n\n**Scenario** Update local authority\n\n**Operation** `PUT /local-authorities/{id}`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 200.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `id` | path | integer | Yes |  |\n\nRequired JSON body, `UpdateLocalAuthority`.\n\n**UpdateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | No | — |\n| `nameAr` | string | No | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | No | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **200 OK** Update a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Local authority or referenced governorate not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+            "description": "## Update a local authority\n\nPartial update. Omitted fields are preserved. No version is required.\n\n**Scenario** Update local authority\n\n**Operation** `PUT /local-authorities/{id}`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 200.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `id` | path | integer | Yes |  |\n\nRequired JSON body, `UpdateLocalAuthority`.\n\n**UpdateLocalAuthority fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `governorateId` | integer | No | — |\n| `nameAr` | string | No | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | No | maximum length 150 |\n| `authorityType` | string | No | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Successful responses\n\n- **200 OK** Update a local authority. Schema `LocalAuthorityRecord`.\n\n**LocalAuthorityRecord fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | DatabaseId | Yes | Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER. |\n| `governorateId` | integer | Yes | — |\n| `nameAr` | string | Yes | minimum length 1. maximum length 150 |\n| `nameEn` | string or null | Yes | maximum length 150 |\n| `authorityType` | string | Yes | Allowed `MUNICIPALITY`, `VILLAGE_COUNCIL`, `JOINT_COUNCIL`, `OTHER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Local authority not found.\n- **409 CONFLICT** Duplicate Arabic name within the governorate.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n- **422 BUSINESS_RULE_VIOLATION** governorateId references an unknown governorate.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
           },
           "protocolProfileBehavior": {
             "followRedirects": false
@@ -7495,7 +7757,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Local authority or referenced governorate not found.\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Local authority not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
             },
             {
               "name": "409 Conflict · Sanitized Newman example",
@@ -7516,7 +7778,7 @@
                   "value": "example-request-id"
                 }
               ],
-              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Resource already exists\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/1\"\n}"
+              "body": "{\n  \"statusCode\": 409,\n  \"code\": \"CONFLICT\",\n  \"message\": \"Local authority name \\\"Fixture authority B\\\" already exists in governorate 12\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/1\"\n}"
             },
             {
               "name": "415 Unsupported Media Type · OpenAPI contract example",
@@ -7538,11 +7800,32 @@
                 }
               ],
               "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/2\"\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity · Sanitized Newman example",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_origin}}/local-authorities/{{example_id}}"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 422,\n  \"code\": \"BUSINESS_RULE_VIOLATION\",\n  \"message\": \"governorateId does not reference an existing governorate\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/local-authorities/1\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"governorateId\",\n      \"message\": \"Governorate does not exist\"\n    }\n  ]\n}"
             }
           ]
         }
       ],
-      "description": "**Local authorities** exercises Local Authorities. Run the folder in collection order so its prerequisites and response-derived variables are available. Roles and response statuses below apply to the operation. Each request explains its scenario.\n\n| Method and path | Roles | Request parameters and body | Success | Errors |\n|---|---|---|---|---|\n| `POST /local-authorities` | ADMIN | JSON `CreateLocalAuthority` | 201 | 400, 401, 403, 404, 409, 415 |\n| `GET /local-authorities` | ADMIN, EDITOR, VERIFIER, VIEWER | query `governorateId` | 200 | 401, 403 |\n| `GET /local-authorities/{id}` | ADMIN, EDITOR, VERIFIER, VIEWER | path `id` | 200 | 400, 401, 403, 404 |\n| `PUT /local-authorities/{id}` | ADMIN | path `id`, JSON `UpdateLocalAuthority` | 200 | 400, 401, 403, 404, 409, 415 |"
+      "description": "**Local authorities** exercises Local Authorities. Run the folder in collection order so its prerequisites and response-derived variables are available. Roles and response statuses below apply to the operation. Each request explains its scenario.\n\n| Method and path | Roles | Request parameters and body | Success | Errors |\n|---|---|---|---|---|\n| `POST /local-authorities` | ADMIN | JSON `CreateLocalAuthority` | 201 | 400, 401, 403, 409, 415, 422 |\n| `GET /local-authorities` | ADMIN, EDITOR, VERIFIER, VIEWER | query `governorateId` | 200 | 401, 403 |\n| `GET /local-authorities/{id}` | ADMIN, EDITOR, VERIFIER, VIEWER | path `id` | 200 | 400, 401, 403, 404 |\n| `PUT /local-authorities/{id}` | ADMIN | path `id`, JSON `UpdateLocalAuthority` | 200 | 400, 401, 403, 404, 409, 415, 422 |"
     },
     {
       "name": "Cleanup",
@@ -7562,7 +7845,7 @@
                 }
               ]
             },
-            "description": "## Delete a village name\n\nDelete the specified village name within the village using its current version.\n\n**Scenario** Reject stale village name deletion\n\n**Operation** `DELETE /api/v1/villages/{villageId}/names/{nameId}`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 409.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `villageId` | path | integer | Yes |  |\n| `nameId` | path | integer | Yes |  |\n| `version` | query | integer | Yes | Current positive version from the last read or update. A stale version returns 409. minimum 1 |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **204 No Content** Deleted. Empty response body.\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Village name not found in this village.\n- **409 CONFLICT** The village name was modified. Reload the current version and retry.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+            "description": "## Delete a village name\n\nDelete the specified village name within the village using its current version.\n\n**Scenario** Reject stale village name deletion\n\n**Operation** `DELETE /api/v1/villages/{villageId}/names/{nameId}`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 409.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `villageId` | path | integer | Yes |  |\n| `nameId` | path | integer | Yes |  |\n| `version` | query | integer | Yes | Current positive version from the last read or update. A stale version returns 409. minimum 1. maximum 9007199254740991 |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **204 No Content** Deleted. Empty response body.\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Village name not found in this village.\n- **409 CONFLICT** The village name was modified. Reload the current version and retry.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
           },
           "protocolProfileBehavior": {
             "followRedirects": false
@@ -7755,7 +8038,7 @@
                 }
               ]
             },
-            "description": "## Delete a village name\n\nDelete the specified village name within the village using its current version.\n\n**Scenario** Delete village name\n\n**Operation** `DELETE /api/v1/villages/{villageId}/names/{nameId}`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 204.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `villageId` | path | integer | Yes |  |\n| `nameId` | path | integer | Yes |  |\n| `version` | query | integer | Yes | Current positive version from the last read or update. A stale version returns 409. minimum 1 |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **204 No Content** Deleted. Empty response body.\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Village name not found in this village.\n- **409 CONFLICT** The village name was modified. Reload the current version and retry.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+            "description": "## Delete a village name\n\nDelete the specified village name within the village using its current version.\n\n**Scenario** Delete village name\n\n**Operation** `DELETE /api/v1/villages/{villageId}/names/{nameId}`\n\n**Roles** ADMIN. Bearer access token in the Authorization header or Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 204.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `villageId` | path | integer | Yes |  |\n| `nameId` | path | integer | Yes |  |\n| `version` | query | integer | Yes | Current positive version from the last read or update. A stale version returns 409. minimum 1. maximum 9007199254740991 |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **204 No Content** Deleted. Empty response body.\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid path parameter or request data.\n- **401 UNAUTHORIZED** Missing, invalid or inactive session.\n- **403 FORBIDDEN** Insufficient role or invalid browser origin or CSRF proof.\n- **404 RESOURCE_NOT_FOUND** Village name not found in this village.\n- **409 CONFLICT** The village name was modified. Reload the current version and retry.\n- **415 UNSUPPORTED_MEDIA_TYPE** JSON required for cookie-authenticated requests with a Content-Type\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
           },
           "protocolProfileBehavior": {
             "followRedirects": false

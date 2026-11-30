@@ -11,15 +11,15 @@ Operations count unique method/path pairs within each collection. The project to
 | [API Tests](../postman/Qaryati_API_Tests.postman_collection.json) | Authentication, Users, Verification and Audit (P2) | Bearer login/logout/logout-all, users, review, audit reads, and village/name fixture operations | 15 | 132 | 855 |
 | [Browser Auth](../postman/Qaryati_BrowserAuth.postman_collection.json) | Browser Authentication (P2) and Application (shared) | Login/session CSRF, browser login, session, logout, and root | 5 | 15 | 30 |
 | [Cultural Elements](../postman/Qaryati_CulturalElements.postman_collection.json) | Cultural Elements | Login and cultural-element list, get, create, replace, and delete | 6 | 99 | 198 |
-| [Economic Activities](../postman/Qaryati_EconomicActivities.postman_collection.json) | Economic Activities | Login and economic-activity list, get, create, replace, and delete | 6 | 97 | 194 |
+| [Economic Activities](../postman/Qaryati_EconomicActivities.postman_collection.json) | Economic Activities | Login and economic-activity list, get, create, replace, and delete | 6 | 98 | 196 |
 | [External API](../postman/Qaryati_ExternalAPI.postman_collection.json) | Geocoding | Login and village location candidates | 2 | 37 | 74 |
-| [Facilities](../postman/Qaryati_Facilities.postman_collection.json) | Facilities | Login and facility list, get, create, replace, and delete | 6 | 103 | 206 |
+| [Facilities](../postman/Qaryati_Facilities.postman_collection.json) | Facilities | Login and facility list, get, create, replace, and delete | 6 | 104 | 208 |
 | [Landmarks](../postman/Qaryati_Landmarks.postman_collection.json) | Landmarks (P4) | Login and landmark list, get, create, replace, and delete | 6 | 50 | 100 |
 | [P3](../postman/Qaryati_P3.postman_collection.json) | Population, Geography and History (P3) | Login plus all 6 population, 7 geography, and 9 history operations | 23 | 64 | 128 |
 | [Sources](../postman/Qaryati_Sources.postman_collection.json) | Sources | Login and source list, get, create, and replace | 5 | 81 | 162 |
-| [Village Admin](../postman/Qaryati_VillageAdmin.postman_collection.json) | Village Administration | Login, village names, name origins, governorates, and local authorities | 16 | 43 | 86 |
-| [Villages](../postman/Qaryati_Villages.postman_collection.json) | Villages | Login and village list, get, create, update, and delete | 6 | 22 | 61 |
-| **Project** | **Team** | **84 unique operations** | **84/84** | **743** | **2,094** |
+| [Village Admin](../postman/Qaryati_VillageAdmin.postman_collection.json) | Village Administration | Login, village names, name origins, governorates, and local authorities | 16 | 44 | 88 |
+| [Villages](../postman/Qaryati_Villages.postman_collection.json) | Villages | Login and village list, get, create, update, and delete | 6 | 23 | 62 |
+| **Project** | **Team** | **84 unique operations** | **84/84** | **747** | **2,101** |
 
 ## Import and configure Postman
 
@@ -135,8 +135,8 @@ Errors use the shared JSON structure with `statusCode`, `code`, `message`, `requ
 
 ## Latest whole-project run
 
-**2026-11-30**, Newman **6.2.3**, disposable PostgreSQL **18** on loopback. All 11 collections ran **743 requests** and **2,094 assertions**. **2,083 passed, 11 failed, none skipped.** The collections cover **84/84 OpenAPI operations**. The example library contains **4,283 saved responses** across the 743 request items, including 3,128 sanitized live examples and 1,155 labeled contract examples.
+**2026-11-30**, Newman **6.2.3**, disposable PostgreSQL **18** on loopback. All 11 collections ran **747 requests** and **2,101 assertions**. **2,101 passed, zero failed, and zero skipped.** The collections cover **84/84 OpenAPI operations**. The example library contains **4,315 saved responses** across the 747 request items, including 3,147 sanitized live examples and 1,168 labeled contract examples.
 
-The checkout used for this run still has the request-ID expectations from Task 3. The shared middleware replaces an oversized request ID with a generated ID. The existing writes therefore succeed and change the later fixture read-backs. The failed counts are **3 Facilities**, **3 Economic Activities**, and **5 Sources**. All remaining collections passed. The available checkout did not support a verified zero-failure Task 4 result. [Request ID policy](backend-security-validation.md)
+The oversized request-ID scenarios verify the successful write and generated UUID. Facilities and Economic Activities delete the extra fixtures before checking final membership. Sources checks the persisted response against the successful PUT and disposes of both source fixtures with its test database. The run also checked duplicate-name messages and the field-specific 422 for unknown governorate references in request bodies. [Request ID policy](backend-security-validation.md)
 
 See the [testing strategy and reproducibility guide](testing-reproducibility.md) for test layers and isolation.

@@ -29,10 +29,12 @@
           {
             "name": "X-Request-Id",
             "in": "header",
-            "description": "Generated when omitted. Stored with the CREATE audit record.",
+            "description": "Optional correlation ID. Values must match [A-Za-z0-9][A-Za-z0-9_-]{0,63} to be kept. An omitted or invalid value is replaced with a generated UUID, which is returned in X-Request-Id and recorded for audited changes.",
             "schema": {
               "type": "string",
-              "maxLength": 64
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
             }
           }
         ],
@@ -73,7 +75,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_ERROR — Invalid village ID, request body, or request ID",
+            "description": "VALIDATION_ERROR — Invalid village ID, or request body",
             "content": {
               "application/json": {
                 "schema": {
@@ -378,10 +380,12 @@
           {
             "name": "X-Request-Id",
             "in": "header",
-            "description": "Generated when omitted. Recorded for a changed replacement or deletion.",
+            "description": "Optional correlation ID. Values must match [A-Za-z0-9][A-Za-z0-9_-]{0,63} to be kept. An omitted or invalid value is replaced with a generated UUID, which is returned in X-Request-Id and recorded for audited changes.",
             "schema": {
               "type": "string",
-              "maxLength": 64
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
             }
           }
         ],
@@ -423,7 +427,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_ERROR — Invalid ID, version, request data, or request ID",
+            "description": "VALIDATION_ERROR — Invalid ID, version, or request data",
             "content": {
               "application/json": {
                 "schema": {
@@ -463,7 +467,7 @@
             }
           },
           "409": {
-            "description": "CONFLICT — Stale version or a changed record cannot increment its version safely",
+            "description": "CONFLICT — Stale version or a changed record cannot increment its version safely For a stale version, the message is \"Economic activity was modified; reload and retry\".",
             "content": {
               "application/json": {
                 "schema": {
@@ -517,10 +521,12 @@
           {
             "name": "X-Request-Id",
             "in": "header",
-            "description": "Generated when omitted. Recorded for a changed replacement or deletion.",
+            "description": "Optional correlation ID. Values must match [A-Za-z0-9][A-Za-z0-9_-]{0,63} to be kept. An omitted or invalid value is replaced with a generated UUID, which is returned in X-Request-Id and recorded for audited changes.",
             "schema": {
               "type": "string",
-              "maxLength": 64
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
             }
           },
           {
@@ -540,7 +546,7 @@
             "description": "Activity deleted. Empty response body."
           },
           "400": {
-            "description": "VALIDATION_ERROR — Invalid ID, version, request data, or request ID",
+            "description": "VALIDATION_ERROR — Invalid ID, version, or request data",
             "content": {
               "application/json": {
                 "schema": {
@@ -580,7 +586,7 @@
             }
           },
           "409": {
-            "description": "CONFLICT — Expected version is stale",
+            "description": "CONFLICT — Expected version is stale For a stale version, the message is \"Economic activity was modified; reload and retry\".",
             "content": {
               "application/json": {
                 "schema": {

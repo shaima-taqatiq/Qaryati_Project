@@ -183,9 +183,11 @@
             "name": "X-Request-Id",
             "schema": {
               "type": "string",
-              "maxLength": 64
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
             },
-            "description": "Optional request correlation identifier for the audit entry."
+            "description": "Optional correlation ID. Values must match [A-Za-z0-9][A-Za-z0-9_-]{0,63} to be kept. An omitted or invalid value is replaced with a generated UUID, which is returned in X-Request-Id and recorded for audited changes."
           }
         ],
         "requestBody": {
@@ -448,9 +450,11 @@
             "name": "X-Request-Id",
             "schema": {
               "type": "string",
-              "maxLength": 64
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
             },
-            "description": "Optional request correlation identifier for the audit entry."
+            "description": "Optional correlation ID. Values must match [A-Za-z0-9][A-Za-z0-9_-]{0,63} to be kept. An omitted or invalid value is replaced with a generated UUID, which is returned in X-Request-Id and recorded for audited changes."
           }
         ],
         "requestBody": {
