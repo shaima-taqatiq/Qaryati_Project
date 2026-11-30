@@ -135,9 +135,13 @@ async function main() {
     const initial = Object.fromEntries(keys.map(key=>[key,response('Create '+key)]));
     const school = response('Change school'), clinic = response('Change retained clinic');
     const expected = keys.map((key,i)=>['create-'+key,'CREATE',i%2?'admin':'editor',null,initial[key]]);
+    const oversized = run.executions.find(e=>e.item.name==='Oversized request ID');
+    const oversizedRecord = oversized.response.json();
+    expected.push([oversized.response.headers.get('X-Request-Id'),'CREATE','editor',null,oversizedRecord]);
     expected.push(['replace-school','UPDATE','admin',initial.SCHOOL,school],
       ['replace-clinic','UPDATE','editor',initial.CLINIC,clinic],
       ['delete-school','DELETE','admin',school,null]);
+    expected.push(['cleanup-oversized-facility','DELETE','admin',oversizedRecord,null]);
     const logs = (await db.query("SELECT * FROM audit_log WHERE entity_type='Facility' ORDER BY id")).rows;
     assert.equal(logs.length,expected.length);
     for (const [i,[trace,action,role,before,after]] of expected.entries()) {
@@ -153,7 +157,7 @@ async function main() {
     assert.deepEqual(rows,[clinic,...keys.slice(2).map(k=>initial[k])]);
     assert.deepEqual(response('Current no-op'),school);
     evidence.databaseChecks = {remainingRows:rows.length, persistedRowsMatchHttp:true, hardDeletionVerified:true,
-      foreignVillageFacilityUnchanged:true, auditRows:logs.length, actions:{CREATE:8,UPDATE:2,DELETE:1},
+      foreignVillageFacilityUnchanged:true, auditRows:logs.length, actions:{CREATE:9,UPDATE:2,DELETE:2},
       actorsEntityIdsRequestIdsAndSnapshotsMatched:true, identicalPutPreservesVersionTimestampAndAudit:true};
     const baseRoute='/api/v1/villages/:villageId/facilities';
     evidence.coveredEndpoints=['GET '+baseRoute,'GET '+baseRoute+'/:facilityId','POST '+baseRoute,

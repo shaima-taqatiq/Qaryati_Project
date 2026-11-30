@@ -78,10 +78,10 @@ for (const [name, overrides] of [
   ['original database', { QARYATI_K6_DATABASE: 'qaryati' }],
   ['missing credential', { QARYATI_K6_PASSWORD: '' }],
 ])
-  test('k6 fixture contract rejects ' + name, () =>
+  void test('k6 fixture contract rejects ' + name, () =>
     assert.throws(() => fixture(overrides), /owned integration runner/),
   );
-test('k6 contract uses existing Bearer response and preserves exact ID for real create/update paths', () => {
+void test('k6 contract uses existing Bearer response and preserves exact ID for real create/update paths', () => {
   const { sandbox, calls, samples } = fixture();
   const state = sandbox.setup();
   sandbox.readUsers(state);
@@ -97,7 +97,7 @@ test('k6 contract uses existing Bearer response and preserves exact ID for real 
     4,
   );
 });
-test('k6 workload remains bounded without long-running or externally configured executors', () => {
+void test('k6 workload remains bounded without long-running or externally configured executors', () => {
   const { sandbox } = fixture();
   assert.equal(sandbox.options.scenarios.reads.iterations, 100);
   assert.equal(sandbox.options.scenarios.reads.vus, 2);
@@ -105,7 +105,7 @@ test('k6 workload remains bounded without long-running or externally configured 
   assert.equal(sandbox.options.scenarios.writes.vus, 1);
   assert.equal(sandbox.options.thresholds.http_req_failed[0], 'rate==0');
 });
-test('interactive demo rejects noninteractive execution before creating infrastructure', () => {
+void test('interactive demo rejects noninteractive execution before creating infrastructure', () => {
   const directory = path.join(root, '.tmp/validation');
   const before = fs.readdirSync(directory).sort();
   const result = spawnSync(
@@ -121,7 +121,7 @@ test('interactive demo rejects noninteractive execution before creating infrastr
   assert.match(result.stderr, /visible local terminal/);
   assert.deepEqual(fs.readdirSync(directory).sort(), before);
 });
-test('missing k6 rejects before creating infrastructure; no automatic download', () => {
+void test('missing k6 rejects before creating infrastructure; no automatic download', () => {
   const directory = path.join(root, '.tmp/validation');
   const before = fs.readdirSync(directory).sort();
   const result = spawnSync(

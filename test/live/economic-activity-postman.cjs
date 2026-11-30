@@ -136,9 +136,13 @@ async function main() {
     const updatedCrop = response('Change activity');
     const updatedCraft = response('Change retained activity');
     const expectedAudit = types.map((type,i)=>['create-'+type,'CREATE',i%2?'admin':'editor',null,original[type]]);
+    const oversized = run.executions.find(e=>e.item.name==='Long request ID');
+    const oversizedRecord = oversized.response.json();
+    expectedAudit.push([oversized.response.headers.get('X-Request-Id'),'CREATE','editor',null,oversizedRecord]);
     expectedAudit.push(['update-crop','UPDATE','admin',original.CROP,updatedCrop],
       ['update-craft','UPDATE','editor',original.CRAFT,updatedCraft],
       ['delete-crop','DELETE','admin',updatedCrop,null]);
+    expectedAudit.push(['cleanup-oversized-activity','DELETE','admin',oversizedRecord,null]);
     const logs = (await db.query("SELECT * FROM audit_log WHERE entity_type='EconomicActivity' ORDER BY id")).rows;
     assert.equal(logs.length,expectedAudit.length);
     for (const [i,[trace,action,role,before,after]] of expectedAudit.entries()) {
@@ -155,7 +159,7 @@ async function main() {
     assert.deepEqual(response('Identical current replacement'),updatedCrop);
     evidence.databaseChecks = { remainingRows:rows.length, persistedRowsMatchHttp:true,
       updatedActivityVersion:updatedCraft.version, deletedActivityAbsent:true, foreignVillageActivityUnchanged:true,
-      auditRows:logs.length, actions:{CREATE:5,UPDATE:2,DELETE:1}, actorEntityRequestAndSnapshotsMatched:true,
+      auditRows:logs.length, actions:{CREATE:6,UPDATE:2,DELETE:2}, actorEntityRequestAndSnapshotsMatched:true,
       identicalPutPreservesVersionTimestampAndAudit:true };
     const baseRoute='/api/v1/villages/:villageId/economic-activities';
     evidence.coveredEndpoints=['GET '+baseRoute,'GET '+baseRoute+'/:activityId','POST '+baseRoute,

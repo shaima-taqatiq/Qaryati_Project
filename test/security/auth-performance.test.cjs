@@ -9,12 +9,12 @@ const {
   verifyLocalTarget,
   lookupSQL,
 } = require('../../scripts/run-auth-performance.cjs');
-test('explicit write consent or read-only preflight is required', () => {
+void test('explicit write consent or read-only preflight is required', () => {
   assert.throws(() => parseArgs([]), /OPT_IN/);
   assert.deepEqual(parseArgs(['--preflight-only']), { preflight: true });
   assert.deepEqual(parseArgs(['--allow-test-writes']), { preflight: false });
 });
-test('external target, duration and concurrency overrides cannot bypass bounds', () => {
+void test('external target, duration and concurrency overrides cannot bypass bounds', () => {
   for (const arg of [
     '--url=https://example.test',
     '--database=qaryati',
@@ -27,7 +27,7 @@ test('external target, duration and concurrency overrides cannot bypass bounds',
     parseArgs(['--allow-test-writes', '--allow-test-writes']),
   );
 });
-test('request routes are allowlisted and owned port is bounded', () => {
+void test('request routes are allowlisted and owned port is bounded', () => {
   for (const route of [
     '/api/v1/auth/login',
     '/api/v1/auth/logout',
@@ -46,7 +46,7 @@ test('request routes are allowlisted and owned port is bounded', () => {
   for (const port of [0, 65536, '3000', NaN])
     assert.throws(() => verifyLocalTarget(port, '/api/v1/auth/login'));
 });
-test('nearest-rank quantiles preserve input and handle insufficient samples', () => {
+void test('nearest-rank quantiles preserve input and handle insufficient samples', () => {
   const samples = [4, 1, 3, 2];
   const q = quantiles(samples);
   assert.equal(q.p50, 2);
@@ -55,7 +55,7 @@ test('nearest-rank quantiles preserve input and handle insufficient samples', ()
   assert.deepEqual(samples, [4, 1, 3, 2]);
   assert.equal(quantiles([]), null);
 });
-test('success percentiles exclude fast 429 responses and report policy rejections separately', () => {
+void test('success percentiles exclude fast 429 responses and report policy rejections separately', () => {
   const s = summarize(
     [
       { status: 200, ms: 100 },
@@ -73,19 +73,19 @@ test('success percentiles exclude fast 429 responses and report policy rejection
   assert.equal(s.unexpectedOutcomeRate, 0);
   assert.equal(s.statusDistribution[429], 1);
 });
-test('network failures count as unexpected outcomes without fabricated success latency', () => {
+void test('network failures count as unexpected outcomes without fabricated success latency', () => {
   const s = summarize([{ status: 0, ms: 5000 }], 5000, 1, [200]);
   assert.equal(s.unexpectedOutcomeRate, 1);
   assert.equal(s.latencyMs.successful, null);
 });
-test('session lookup probe extracts current parameterized production SELECT', () => {
+void test('session lookup probe extracts current parameterized production SELECT', () => {
   const sql = lookupSQL();
   assert.match(sql, /SELECT 1 FROM auth_session/);
   for (const n of [1, 2, 3, 4]) assert.ok(sql.includes('$' + n));
   assert.match(sql, /revoked_at IS NULL/);
   assert.doesNotMatch(sql, /;|\$\{/);
 });
-test('private backend mode cannot be invoked without owned IPC', () => {
+void test('private backend mode cannot be invoked without owned IPC', () => {
   const r = spawnSync(
     process.execPath,
     [

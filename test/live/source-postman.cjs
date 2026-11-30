@@ -124,9 +124,9 @@ async function main() {
     assert.equal(evidence.passedAssertions,requests.length*2);
     stage = 'database verification';
     evidence.persistedSources = (await db.query('SELECT count(*)::int AS n FROM source')).rows[0].n;
-    assert.equal(evidence.persistedSources,6);
+    assert.equal(evidence.persistedSources,7);
     evidence.auditCounts = (await db.query("SELECT action,count(*)::int AS n FROM audit_log WHERE entity_type='Source' GROUP BY action ORDER BY action")).rows;
-    assert.deepEqual(evidence.auditCounts,[{action:'CREATE',n:6},{action:'UPDATE',n:2}]);
+    assert.deepEqual(evidence.auditCounts,[{action:'CREATE',n:7},{action:'UPDATE',n:3}]);
     evidence.passed = true;
   } catch {
     evidence.failedStage = stage;

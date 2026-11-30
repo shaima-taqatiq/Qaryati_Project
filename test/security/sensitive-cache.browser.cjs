@@ -833,7 +833,7 @@ async function main() {
   result.phase = 'complete';
 }
 
-(async () => {
+void (async () => {
   const timeout = setTimeout(() => {
     failed = true;
     process.emit('SIGTERM');
