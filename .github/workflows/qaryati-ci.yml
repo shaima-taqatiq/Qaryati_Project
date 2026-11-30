@@ -438,6 +438,87 @@ jobs:
       - name: Verify tracked source unchanged
         run: git diff --exit-code
 
+  performance-regression:
+    name: Performance Regression (k6)
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install backend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend --no-audit --no-fund
+
+      - name: Build backend
+        run: npm run build
+
+      - name: Build frontend
+        run: npm run build --prefix frontend
+
+      - name: Install k6
+        run: |
+          choco install k6 --version=2.4.0 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Configure isolated performance tools
+        run: |
+          $pg = "$env:ProgramFiles\PostgreSQL\17\bin"
+          $openssl = "$env:ProgramFiles\Git\usr\bin\openssl.exe"
+          $chrome = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
+          $k6 = (Get-Command k6.exe -ErrorAction Stop).Source
+
+          foreach ($file in @(
+            "$pg\initdb.exe",
+            "$pg\postgres.exe",
+            "$pg\pg_ctl.exe",
+            "$pg\psql.exe",
+            $openssl,
+            $chrome,
+            $k6
+          )) {
+            if (-not (Test-Path $file -PathType Leaf)) {
+              throw "Required tool missing: $file"
+            }
+          }
+
+          "QARYATI_TEST_PG_BIN=$pg" >> $env:GITHUB_ENV
+          "QARYATI_TEST_OPENSSL=$openssl" >> $env:GITHUB_ENV
+          "QARYATI_TEST_CHROME=$chrome" >> $env:GITHUB_ENV
+          "QARYATI_TEST_K6=$k6" >> $env:GITHUB_ENV
+
+          & $k6 version
+
+      - name: Verify performance prerequisites
+        run: |
+          node frontend/scripts/run-p3-isolated.cjs --k6 --smoke-only --preflight-only
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          node frontend/scripts/run-team-write-isolated.cjs --k6 --preflight-only
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Authenticated read smoke benchmark
+        run: node frontend/scripts/run-p3-isolated.cjs --k6 --smoke-only --allow-test-writes
+
+      - name: Authenticated team write benchmark
+        run: node frontend/scripts/run-team-write-isolated.cjs --k6 --allow-test-writes
+
+      - name: Verify tracked source unchanged
+        run: git diff --exit-code
   ci-summary:
     name: Project-wide CI Summary
     runs-on: ubuntu-24.04
@@ -448,6 +529,7 @@ jobs:
       - backend-integration
       - docker-integration
       - postman-regression
+      - performance-regression
     steps:
       - name: Publish CI summary
         env:
@@ -456,6 +538,7 @@ jobs:
           INTEGRATION: ${{ needs.backend-integration.result }}
           DOCKER: ${{ needs.docker-integration.result }}
           POSTMAN: ${{ needs.postman-regression.result }}
+          PERFORMANCE: ${{ needs.performance-regression.result }}
         run: |
           {
             echo "## Qaryati Project-wide CI"
@@ -466,8 +549,8 @@ jobs:
             echo "| Backend Integration | $INTEGRATION |"
             echo "| Docker Integration | $DOCKER |"
             echo "| Postman Regression | $POSTMAN |"
+            echo "| Performance Regression | $PERFORMANCE |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          for result in "$QUALITY" "$DATABASE" "$INTEGRATION" "$DOCKER" "$POSTMAN"; do
-            test "$result" = success || exit 1
+          for result in "$QUALITY" "$DATABASE" "$INTEGRATION" "$DOCKER" "$POSTMAN" "$PERFORMANCE"; do            test "$result" = success || exit 1
           done

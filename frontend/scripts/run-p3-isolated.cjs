@@ -13,6 +13,8 @@ const frontend = path.join(root, 'frontend');
 const args = process.argv.slice(2);
 const interactiveDemo = args.includes('--interactive-demo');
 const k6Mode = args.includes('--k6');
+const smokeOnly = args.includes('--smoke-only');
+const profiles = smokeOnly ? ['smoke'] : ['smoke', 'read'];
 const k6Binary = process.env.QARYATI_TEST_K6;
 if (
   args.some(
@@ -22,10 +24,12 @@ if (
         '--allow-test-writes',
         '--interactive-demo',
         '--k6',
+        '--smoke-only',
       ].includes(x),
   ) ||
   new Set(args).size !== args.length ||
   (interactiveDemo && k6Mode) ||
+    (smokeOnly && !k6Mode) ||
   (!args.includes('--preflight-only') && !args.includes('--allow-test-writes'))
 ) {
   console.error('Explicit --allow-test-writes required; no resources created.');
@@ -599,7 +603,7 @@ if (k6Mode) {
     check(bigVillage && villageIds.length > 0,
       'P3 village identifiers verified');
 
-    for (const profile of ['smoke', 'read']) {
+    for (const profile of profiles) {
       runner = owned(
         k6Binary,
         [
@@ -637,7 +641,7 @@ if (k6Mode) {
 
     result.performance = {
       workload: 'P3 authenticated read benchmark',
-      profiles: ['smoke', 'read'],
+      profiles,
       villages: 201,
       productionClaim: false,
     };

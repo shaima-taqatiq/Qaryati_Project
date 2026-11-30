@@ -176,7 +176,7 @@ No application business logic was modified as part of this CI expansion.
 
 The standalone Village Postman collection is currently included in preview mode only. Full execution requires additional portability and report-output improvements.
 
-Performance benchmarks, production deployment and complete browser-based frontend integration are outside the current automated pipeline scope.
+ production deployment and complete browser-based frontend integration are outside the current automated pipeline scope.
 
 ### Hosted CI Verification
 
@@ -195,6 +195,28 @@ The expanded project-wide CI successfully passed all
 The final workflow contains six job definitions,
 producing nine execution jobs per workflow run.
 
-Final hosted verification of these improvements is pending.
-
+Hosted verification passed all 18 GitHub Actions checks at commit 52556d3.
 No application business logic was modified.
+### Automated Performance Regression
+
+The CI pipeline now includes an isolated k6 performance regression job.
+
+- k6 version: 2.4.0.
+- Read smoke: 30 seconds, 30 completed iterations locally.
+- Read endpoint coverage: 6/6.
+- Authenticated writes: 50/50 completed workflows.
+- Concurrent virtual users for writes: 5.
+- Interrupted iterations: 0.
+- Write workload execution time: approximately 0.9 seconds locally.
+- Per-operation P95 threshold: below 1000 ms.
+- Database isolation and resource cleanup: PASS.
+- Local performance validation: PASS.
+- GitHub-hosted performance validation: pending.
+
+The pipeline now contains seven job definitions producing
+ten execution jobs per workflow run.
+
+Full sustained-load benchmarks remain available for manual execution.
+These results do not represent production performance guarantees.
+
+No application business logic or original database was modified.
