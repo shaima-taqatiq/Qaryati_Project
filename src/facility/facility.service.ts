@@ -53,9 +53,9 @@ export class FacilityService {
 
   private async lockCurrent(repo: Repository<Facility>, villageId: number, id: number, version: number) {
     const row = await repo.findOne({ where: { villageId, id }, lock: { mode: 'pessimistic_write' } });
-    if (!row) throw new NotFoundException('facility not found');
+    if (!row) throw new NotFoundException('Facility not found');
     const current = FacilityMapper.toResponse(row);
-    if (current.version !== version) throw new ConflictException('facility version is stale');
+    if (current.version !== version) throw new ConflictException('Facility was modified; reload and retry');
     return current;
   }
 
@@ -73,7 +73,7 @@ export class FacilityService {
       const update = await repo.update({ villageId, id, version: dto.version }, {
         facilityType: dto.facilityType, name: dto.name, description, version: before.version + 1,
       });
-      if (update.affected !== 1) throw new ConflictException('facility version is stale');
+      if (update.affected !== 1) throw new ConflictException('Facility was modified; reload and retry');
       const after = FacilityMapper.toResponse(await repo.findOneByOrFail({ villageId, id }));
       await this.recordAudit(manager, actorId, requestId, AuditAction.UPDATE, id, before, after);
       return after;
@@ -87,7 +87,7 @@ export class FacilityService {
       const repo = manager.getRepository(Facility);
       const before = await this.lockCurrent(repo, villageId, id, version);
       const deletion = await repo.delete({ villageId, id, version });
-      if (deletion.affected !== 1) throw new ConflictException('facility version is stale');
+      if (deletion.affected !== 1) throw new ConflictException('Facility was modified; reload and retry');
       await this.recordAudit(manager, actorId, requestId, AuditAction.DELETE, id, before, null);
     });
   }
@@ -120,7 +120,7 @@ export class FacilityService {
   async findOne(villageId: number, id: number) {
     await this.villages.assertExists(villageId);
     const facility = await this.facilities.findOneBy({ villageId, id });
-    if (!facility) throw new NotFoundException('facility not found');
+    if (!facility) throw new NotFoundException('Facility not found');
     return FacilityMapper.toResponse(facility);
   }
 }

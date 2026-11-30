@@ -94,30 +94,30 @@ describe('LandmarkController service forwarding', () => {
     );
   });
 
-  it('forwards update IDs, DTO, and authenticated user ID', () => {
+  it('forwards update IDs, DTO, and authenticated user ID', async () => {
     const dto = { name: 'Spring', version: 0 };
 
-    controller.update('7', '5', dto as never, { user: { id: '9' } });
+    await controller.update('7', '5', dto as never, { user: { id: '9' } });
 
     expect(service.update).toHaveBeenCalledWith(7, 5, dto, '9');
   });
 
-  it('forwards delete IDs, version, and authenticated user ID', () => {
-    controller.delete('7', '5', { version: 0 }, { user: { id: '9' } });
+  it('forwards delete IDs, version, and authenticated user ID', async () => {
+    await controller.delete('7', '5', { version: 0 }, { user: { id: '9' } });
 
     expect(service.delete).toHaveBeenCalledWith(7, 5, 0, '9');
   });
 
-  it('forwards list query and authenticated role', () => {
+  it('forwards list query and authenticated role', async () => {
     const query = { page: 1, size: 10 };
 
-    controller.findAll('7', query as never, { user: { role: Role.VIEWER } });
+    await controller.findAll('7', query as never, { user: { role: Role.VIEWER } });
 
     expect(service.findAll).toHaveBeenCalledWith(7, query, Role.VIEWER);
   });
 
-  it('forwards IDs and authenticated role for a single landmark', () => {
-    controller.findOne('7', '5', { user: { role: Role.ADMIN } });
+  it('forwards IDs and authenticated role for a single landmark', async () => {
+    await controller.findOne('7', '5', { user: { role: Role.ADMIN } });
 
     expect(service.findOne).toHaveBeenCalledWith(7, 5, Role.ADMIN);
   });

@@ -52,7 +52,7 @@ export class EconomicActivityService {
     const row = await repo.findOne({ where: { villageId, id }, lock: { mode: 'pessimistic_write' } });
     if (!row) throw new NotFoundException('Economic activity not found');
     const current = EconomicActivityMapper.toResponse(row);
-    if (current.version !== version) throw new ConflictException('Economic activity version is stale');
+    if (current.version !== version) throw new ConflictException('Economic activity was modified; reload and retry');
     return current;
   }
 
@@ -70,7 +70,7 @@ export class EconomicActivityService {
       const update = await repo.update({ villageId, id, version: dto.version }, {
         category: dto.category, name: dto.name, description, version: before.version + 1,
       });
-      if (update.affected !== 1) throw new ConflictException('Economic activity version is stale');
+      if (update.affected !== 1) throw new ConflictException('Economic activity was modified; reload and retry');
       const after = EconomicActivityMapper.toResponse(await repo.findOneByOrFail({ villageId, id }));
       await this.recordAudit(manager, actorId, requestId, AuditAction.UPDATE, id, before, after);
       return after;
@@ -84,7 +84,7 @@ export class EconomicActivityService {
       const repo = manager.getRepository(EconomicActivity);
       const before = await this.lockCurrent(repo, villageId, id, version);
       const deletion = await repo.delete({ villageId, id, version });
-      if (deletion.affected !== 1) throw new ConflictException('Economic activity version is stale');
+      if (deletion.affected !== 1) throw new ConflictException('Economic activity was modified; reload and retry');
       await this.recordAudit(manager, actorId, requestId, AuditAction.DELETE, id, before, null);
     });
   }

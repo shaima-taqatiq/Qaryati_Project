@@ -125,7 +125,7 @@ describe('EconomicActivityService detail', () => {
       expect(auditRecord).not.toHaveBeenCalled();
     });
     it('rejects a stale identical replacement', async () => {
-      await expect(service.replace(3, 5, { ...before, version: 1 }, '42')).rejects.toMatchObject({ status: 409 });
+      await expect(service.replace(3, 5, { ...before, version: 1 }, '42')).rejects.toMatchObject({ status: 409, message: 'Economic activity was modified; reload and retry' });
       expect(repo.update).not.toHaveBeenCalled();
       expect(auditRecord).not.toHaveBeenCalled();
     });
@@ -144,7 +144,7 @@ describe('EconomicActivityService detail', () => {
       it('rejects a competing mutation if the conditional write affects zero rows', async () => {
         repo.update.mockResolvedValue({ affected: 0 });
         repo.delete.mockResolvedValue({ affected: 0 });
-        await expect(write()).rejects.toMatchObject({ status: 409 });
+        await expect(write()).rejects.toMatchObject({ status: 409, message: 'Economic activity was modified; reload and retry' });
         expect(auditRecord).not.toHaveBeenCalled();
         expect(runner.commitTransaction).not.toHaveBeenCalled();
       });

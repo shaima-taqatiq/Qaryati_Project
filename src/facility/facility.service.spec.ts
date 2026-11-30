@@ -125,7 +125,7 @@ describe('FacilityService detail', () => {
       expect(auditRecord).not.toHaveBeenCalled();
     });
     it('rejects a stale identical replacement', async () => {
-      await expect(service.replace(3, 5, { ...before, version: 1 }, '42')).rejects.toMatchObject({ status: 409 });
+      await expect(service.replace(3, 5, { ...before, version: 1 }, '42')).rejects.toMatchObject({ status: 409, message: 'Facility was modified; reload and retry' });
       expect(repo.update).not.toHaveBeenCalled();
       expect(auditRecord).not.toHaveBeenCalled();
     });
@@ -137,14 +137,14 @@ describe('FacilityService detail', () => {
     describe.each([['PUT', replace], ['DELETE', remove]] as const)('%s transaction', (_method, write) => {
       it('locks only the requested village/facility and rejects a missing row', async () => {
         repo.findOne.mockResolvedValue(null);
-        await expect(write()).rejects.toMatchObject({ status: 404 });
+        await expect(write()).rejects.toMatchObject({ status: 404, message: 'Facility not found' });
         expect(repo.findOne).toHaveBeenCalledWith({ where: { villageId: 3, id: 5 }, lock: { mode: 'pessimistic_write' } });
         expect(auditRecord).not.toHaveBeenCalled();
       });
       it('rejects a competing mutation if the conditional write affects zero rows', async () => {
         repo.update.mockResolvedValue({ affected: 0 });
         repo.delete.mockResolvedValue({ affected: 0 });
-        await expect(write()).rejects.toMatchObject({ status: 409 });
+        await expect(write()).rejects.toMatchObject({ status: 409, message: 'Facility was modified; reload and retry' });
         expect(auditRecord).not.toHaveBeenCalled();
         expect(runner.commitTransaction).not.toHaveBeenCalled();
       });
@@ -195,7 +195,7 @@ describe('FacilityService detail', () => {
 
   it('returns 404 when the scoped repository query has no match', async () => {
     findOneBy.mockResolvedValue(null);
-    await expect(service.findOne(3, 99)).rejects.toMatchObject({ status: 404 });
+    await expect(service.findOne(3, 99)).rejects.toMatchObject({ status: 404, message: 'Facility not found' });
   });
 
   it('maps maximum-safe BIGINT strings to exact numbers', async () => {
