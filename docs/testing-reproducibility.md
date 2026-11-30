@@ -1,5 +1,18 @@
 # Backend Validation and Test Reproducibility
 
+## Testing strategy
+
+| Layer | What it verifies | Data and dependencies |
+| --- | --- | --- |
+| Unit and focused Jest tests | DTO validation, policies, mappers, guards, service decisions, and Postman collection structure, scripts, and method/path coverage. Run the default suite with `npm.cmd test -- --runInBand`. | In-memory fixtures, mocked TypeORM repositories and collaborators, and offline Postman script execution. Focused HTTP tests use real Nest routing and guards with controlled dependencies where the test is about the HTTP contract. |
+| Integration and isolated PostgreSQL tests | Real migrations, constraints, optimistic locking, transactions, rollback, and persistence across modules. Use the dedicated PostgreSQL runner and the module-specific Jest configurations under `test/`. | A verified disposable database, the application migrations, and small deterministic fixtures. Seed only the records needed for each case. Roll back transactional fixtures or delete the owned database at the end. |
+| Postman and Newman API regression | API behavior through the running application, including Bearer and browser sessions, role enforcement, REST responses, version conflicts, and multi-request workflows. The project-wide coverage spec compares all requests with the 84 OpenAPI operations. | Real HTTP, authentication, migrations, and PostgreSQL. Use a new database per collection and keep generated credentials, sessions, and IDs local to the run. Geocoding uses a loopback provider stub for repeatable upstream responses, retries, and error cases. [Postman guide](postman-api-testing.md) |
+| k6 performance validation | Latency, throughput, error rates, and concurrency under controlled workloads. Run the appropriate P3 or team workload against the profile described in its report. | A disposable database seeded for the selected workload and a separate API instance. Read and write workloads use the same workload-specific fixture definitions across comparable runs. Run the cleanup SQL against the owned test database or dispose of that database. [P3 performance](performance-p3.md) |
+
+Use synthetic fixture data and assign a distinct database identity to each live run. Verify the database and API addresses before applying migrations or enabling writes. Keep the shared PostgreSQL container and volume outside the test setup. Tear down the owned API, database, cluster or Compose project, and any local provider stub even when a test fails. Retain counts and sanitized results for reproducibility.
+
+Mocks make unit tests deterministic and isolate the behavior under test. Keep PostgreSQL in the loop for SQL, constraints, migrations, and concurrency. Use actual session issuance and revocation for Newman. Stub the external provider at its HTTP boundary so the API still exercises its own timeout, retry, cache, and error handling.
+
 ## Integrated application acceptance
 
 For the latest executed checks and exact command list, see [final integration evidence](final-integration-evidence.md). Use [the isolated verification demonstration](verification-demonstration.md) and [bounded optional k6 preparation](individual-performance-validation.md). No k6 installation or workload execution occurred in that acceptance.

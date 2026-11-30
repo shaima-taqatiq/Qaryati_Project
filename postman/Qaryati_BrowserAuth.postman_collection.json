@@ -1,0 +1,2933 @@
+{
+  "info": {
+    "name": "Qaryati - Browser Authentication",
+    "description": "## Authentication\n\n- **Bearer flow.** Send the disposable account email and password to `POST /api/v1/auth/login`. The result contains `access_token`, `token_type`, `expires_in` and the public `user`. The access token lasts **900 seconds (15 minutes)**.\n- **Variables.** Supply private viewer credentials. The cookie jar holds session cookies and run-local variables hold the CSRF proof.\n- **Logout.** `POST /api/v1/auth/logout` revokes the current bearer session. `POST /api/v1/auth/logout-all` revokes the account’s sessions across transports. Clear run-local values after use.\n- **Browser flow.** With browser auth enabled, send the trusted Origin to `GET /api/v1/auth/browser/csrf?purpose=login`. Keep its HttpOnly CSRF cookie and send the returned proof as `X-CSRF-Token` to `POST /api/v1/auth/browser/login`. Keep the access cookie in the jar. Read `GET /api/v1/auth/browser/session` and refresh proof with `GET /api/v1/auth/browser/csrf?purpose=session`. Send the trusted Origin and matching session proof on `POST /api/v1/auth/browser/logout` to revoke the session and clear cookies. This collection uses the explicit loopback HTTP profile. The standard browser profile uses HTTPS and Secure cookies.\n\n## Purpose\n\nThis collection documents and exercises Browser Authentication and Application. Use the request descriptions for full parameters, schemas and response cases. Run the existing scenarios against an isolated local database with write opt-in.\n\n## Operation inventory\n\n| Method and path | Roles | Request parameters and body | Success | Errors |\n|---|---|---|---|---|\n| `GET /` | ADMIN, EDITOR, VERIFIER, VIEWER | — | 200 | 401, 403 |\n| `GET /api/v1/auth/browser/session` | Any signed-in role | — | 200 | 401, 403, 404, 500 |\n| `GET /api/v1/auth/browser/csrf` | Public for login purpose; any signed-in role for session purpose | query `purpose` | 200 | 400, 401, 403, 404, 500 |\n| `POST /api/v1/auth/browser/login` | Public with login CSRF proof | JSON `LoginRequest` | 200 | 400, 401, 403, 404, 415, 429, 500 |\n| `POST /api/v1/auth/browser/logout` | Any signed-in role | — | 204 | 401, 403, 404, 500 |\n\n## Collection setup notes\n\nRun all folders in order using a fresh cookie jar and a disposable local database with browser authentication enabled in its explicit local HTTP test profile. Trust base_origin on the API and set test_environment to isolated-disposable, isolated_test_base_url to base_url, and allow_test_writes to true. Supply a disposable viewer account privately. The cookie jar retains HttpOnly cookies and run-local variables carry CSRF values. Logout revokes the session and clears cookies.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.environment.get('base_url');",
+          "const inputs = [\"base_url\",\"base_origin\",\"isolated_test_base_url\",\"allow_test_writes\",\"test_environment\",\"untrusted_origin\"];",
+          "const safe = /^http:\\/\\/(127\\.0\\.0\\.1|localhost):[0-9]+\\/api\\/v1$/.test(base || '') &&",
+          "  pm.environment.get('isolated_test_base_url') === base &&",
+          "  pm.environment.get('allow_test_writes') === 'true' &&",
+          "  pm.environment.get('test_environment') === 'isolated-disposable' &&",
+          "  pm.environment.get('base_origin') === base.slice(0, -7) &&",
+          "  pm.environment.get('untrusted_origin') !== pm.environment.get('base_origin') &&",
+          "  inputs.every(key => pm.variables.get(key) === pm.environment.get(key));",
+          "if (!safe) {",
+          "  pm.test('Require isolated local fixtures and explicit write opt-in', () => pm.expect(safe).to.be.true);",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication requirements",
+      "item": [
+        {
+          "name": "Root requires a session",
+          "request": {
+            "method": "GET",
+            "url": "{{base_origin}}/",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "## Read the application greeting\n\nRead the application greeting\n\n**Scenario** Root requires a session\n\n**Operation** `GET /`\n\n**Roles** ADMIN, EDITOR, VERIFIER, VIEWER. Bearer access token in the Authorization header or Browser access cookie.\n\nLatest Newman observation for this scenario: HTTP 401.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** Successful response. Schema `string`.\n\n### Possible errors\n\n- **401 UNAUTHORIZED** UNAUTHORIZED. Missing, invalid or inactive session.\n- **403 FORBIDDEN** FORBIDDEN. Insufficient role or untrusted browser request.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Root requires a session response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(401);",
+                  "  pm.expect(b.code).to.equal(\"UNAUTHORIZED\");",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_origin}}/"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "Hello World!"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_origin}}/"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/\"\n}"
+            },
+            {
+              "name": "403 Forbidden · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_origin}}/"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Browser session requires an access cookie",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/browser/session",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Restore the current browser session\n\nReturns the current database-backed user and the registered access-token expiration (NumericDate seconds). Cookie only; Bearer credentials are rejected. Does not issue or refresh a JWT, rotate CSRF, or extend the session. Disabled by default with browser authentication.\n\n**Scenario** Browser session requires an access cookie\n\n**Operation** `GET /api/v1/auth/browser/session`\n\n**Roles** Any signed-in role. Browser access cookie.\n\nLatest Newman observation for this scenario: HTTP 401.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** Returns the public user for the active browser session and the session expiry as Unix seconds. Schema `BrowserSessionResponse`.\n\n**BrowserSessionResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `user` | LoginUser | Yes | — |\n| `expiresAt` | integer | Yes | minimum 1. Validated access-token expiration in Unix seconds. Reading the session does not renew it. |\n\n**LoginUser fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | string | Yes | pattern `^[1-9][0-9]*$` |\n| `username` | string | Yes | — |\n| `email` | string (email) | Yes | — |\n| `role` | Role | Yes | Allowed `ADMIN`, `EDITOR`, `VERIFIER`, `VIEWER` |\n\n### Possible errors\n\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement or untrusted/missing Origin without the permitted same-origin GET exception. This bootstrap issues CSRF; it does not require an existing CSRF header.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Browser session requires an access cookie response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(401);",
+                  "  pm.expect(b.code).to.equal(\"UNAUTHORIZED\");",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": \"4\",\n    \"username\": \"example-user\",\n    \"email\": \"example-user@example.invalid\",\n    \"role\": \"VIEWER\"\n  },\n  \"expiresAt\": 1795998600\n}"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            },
+            {
+              "name": "403 Forbidden · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Session CSRF bootstrap requires an access cookie",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/browser/csrf?purpose=session",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Bootstrap login CSRF or retrieve session CSRF\n\n**Required Roles:** None for purpose=login; any active authenticated account for purpose=session. **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. The purpose query is mandatory and is the only accepted query parameter. purpose=login issues a signed random pre-auth double-submit value with a maximum 300-second lifetime. purpose=session requires a valid browser JWT, current enabled account and issues a value bound to its jti, capped by its expiry. Session tokens cannot authorize login, and tokens from another session cannot authorize writes. Query-dependent authentication cannot be fully represented in OpenAPI 3.0; security below lists alternatives, while this description and x-security-by-purpose define the condition. Missing Origin is permitted only for same-origin GET bootstrap with Sec-Fetch-Site: same-origin and a trusted target Origin.\n\n**Scenario** Session CSRF bootstrap requires an access cookie\n\n**Operation** `GET /api/v1/auth/browser/csrf`\n\n**Roles** Public for login purpose; any signed-in role for session purpose. Send a trusted Origin. Session purpose also requires the access cookie.\n\nLatest Newman observation for this scenario: HTTP 401.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `purpose` | query | string | Yes | login: pre-auth bootstrap; session: current Cookie session required. Allowed `login`, `session` |\n| `Origin` | header | string | No | Exact trusted Origin. GET bootstrap may omit it only when Sec-Fetch-Site is same-origin and the target Origin is trusted. This exception never applies to writes. |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** CSRF value and HttpOnly CSRF cookie; no authentication JWT in JSON. Schema `CsrfResponse`.\n\n**CsrfResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `csrfToken` | string | Yes | minimum length 1. maximum length 512. Opaque signed CSRF value; not an authentication token. Store in runtime memory. |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid DTO or purpose/unknown bootstrap query. DTO errors may include fieldErrors.\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement or untrusted/missing Origin without the permitted same-origin GET exception. This bootstrap issues CSRF; it does not require an existing CSRF header.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Session CSRF bootstrap requires an access cookie response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(401);",
+                  "  pm.expect(b.code).to.equal(\"UNAUTHORIZED\");",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf={{redacted}}; Max-Age=299; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"csrfToken\": \"{{example_csrf_token}}\"\n}"
+            },
+            {
+              "name": "400 Bad Request · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 400,\n  \"code\": \"VALIDATION_ERROR\",\n  \"message\": \"Invalid CSRF purpose\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid CSRF purpose",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/browser/csrf?purpose=invalid",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Bootstrap login CSRF or retrieve session CSRF\n\n**Required Roles:** None for purpose=login; any active authenticated account for purpose=session. **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. The purpose query is mandatory and is the only accepted query parameter. purpose=login issues a signed random pre-auth double-submit value with a maximum 300-second lifetime. purpose=session requires a valid browser JWT, current enabled account and issues a value bound to its jti, capped by its expiry. Session tokens cannot authorize login, and tokens from another session cannot authorize writes. Query-dependent authentication cannot be fully represented in OpenAPI 3.0; security below lists alternatives, while this description and x-security-by-purpose define the condition. Missing Origin is permitted only for same-origin GET bootstrap with Sec-Fetch-Site: same-origin and a trusted target Origin.\n\n**Scenario** Reject invalid CSRF purpose\n\n**Operation** `GET /api/v1/auth/browser/csrf`\n\n**Roles** Public for login purpose; any signed-in role for session purpose. Send a trusted Origin. Session purpose also requires the access cookie.\n\nLatest Newman observation for this scenario: HTTP 400.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `purpose` | query | string | Yes | login: pre-auth bootstrap; session: current Cookie session required. Allowed `login`, `session` |\n| `Origin` | header | string | No | Exact trusted Origin. GET bootstrap may omit it only when Sec-Fetch-Site is same-origin and the target Origin is trusted. This exception never applies to writes. |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** CSRF value and HttpOnly CSRF cookie; no authentication JWT in JSON. Schema `CsrfResponse`.\n\n**CsrfResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `csrfToken` | string | Yes | minimum length 1. maximum length 512. Opaque signed CSRF value; not an authentication token. Store in runtime memory. |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid DTO or purpose/unknown bootstrap query. DTO errors may include fieldErrors.\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement or untrusted/missing Origin without the permitted same-origin GET exception. This bootstrap issues CSRF; it does not require an existing CSRF header.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Reject invalid CSRF purpose response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(400);",
+                  "  pm.expect(b.code).to.equal(\"VALIDATION_ERROR\");",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "  pm.expect(b.message).to.equal(\"Invalid CSRF purpose\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf={{redacted}}; Max-Age=299; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"csrfToken\": \"{{example_csrf_token}}\"\n}"
+            },
+            {
+              "name": "400 Bad Request · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 400,\n  \"code\": \"VALIDATION_ERROR\",\n  \"message\": \"Invalid CSRF purpose\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Reject an untrusted browser origin",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/browser/csrf?purpose=login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{untrusted_origin}}"
+              }
+            ],
+            "description": "## Bootstrap login CSRF or retrieve session CSRF\n\n**Required Roles:** None for purpose=login; any active authenticated account for purpose=session. **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. The purpose query is mandatory and is the only accepted query parameter. purpose=login issues a signed random pre-auth double-submit value with a maximum 300-second lifetime. purpose=session requires a valid browser JWT, current enabled account and issues a value bound to its jti, capped by its expiry. Session tokens cannot authorize login, and tokens from another session cannot authorize writes. Query-dependent authentication cannot be fully represented in OpenAPI 3.0; security below lists alternatives, while this description and x-security-by-purpose define the condition. Missing Origin is permitted only for same-origin GET bootstrap with Sec-Fetch-Site: same-origin and a trusted target Origin.\n\n**Scenario** Reject an untrusted browser origin\n\n**Operation** `GET /api/v1/auth/browser/csrf`\n\n**Roles** Public for login purpose; any signed-in role for session purpose. Send a trusted Origin. Session purpose also requires the access cookie.\n\nLatest Newman observation for this scenario: HTTP 403.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `purpose` | query | string | Yes | login: pre-auth bootstrap; session: current Cookie session required. Allowed `login`, `session` |\n| `Origin` | header | string | No | Exact trusted Origin. GET bootstrap may omit it only when Sec-Fetch-Site is same-origin and the target Origin is trusted. This exception never applies to writes. |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** CSRF value and HttpOnly CSRF cookie; no authentication JWT in JSON. Schema `CsrfResponse`.\n\n**CsrfResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `csrfToken` | string | Yes | minimum length 1. maximum length 512. Opaque signed CSRF value; not an authentication token. Store in runtime memory. |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid DTO or purpose/unknown bootstrap query. DTO errors may include fieldErrors.\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement or untrusted/missing Origin without the permitted same-origin GET exception. This bootstrap issues CSRF; it does not require an existing CSRF header.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Reject an untrusted browser origin response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(403);",
+                  "  pm.expect(b.code).to.equal(\"FORBIDDEN\");",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "  pm.expect(b.message).to.equal(\"Untrusted browser Origin\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf={{redacted}}; Max-Age=299; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"csrfToken\": \"{{example_csrf_token}}\"\n}"
+            },
+            {
+              "name": "400 Bad Request · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 400,\n  \"code\": \"VALIDATION_ERROR\",\n  \"message\": \"Invalid CSRF purpose\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            }
+          ]
+        }
+      ],
+      "description": "**Authentication requirements** exercises Application, Authentication, Browser Authentication. Run the folder in collection order so its prerequisites and response-derived variables are available. Roles and response statuses below apply to the operation. Each request explains its scenario.\n\n| Method and path | Roles | Request parameters and body | Success | Errors |\n|---|---|---|---|---|\n| `GET /` | ADMIN, EDITOR, VERIFIER, VIEWER | — | 200 | 401, 403 |\n| `GET /api/v1/auth/browser/session` | Any signed-in role | — | 200 | 401, 403, 404, 500 |\n| `GET /api/v1/auth/browser/csrf` | Public for login purpose; any signed-in role for session purpose | query `purpose` | 200 | 400, 401, 403, 404, 500 |"
+    },
+    {
+      "name": "Browser cookie and CSRF flow",
+      "item": [
+        {
+          "name": "Get login CSRF cookie and token",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/browser/csrf?purpose=login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Bootstrap login CSRF or retrieve session CSRF\n\n**Required Roles:** None for purpose=login; any active authenticated account for purpose=session. **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. The purpose query is mandatory and is the only accepted query parameter. purpose=login issues a signed random pre-auth double-submit value with a maximum 300-second lifetime. purpose=session requires a valid browser JWT, current enabled account and issues a value bound to its jti, capped by its expiry. Session tokens cannot authorize login, and tokens from another session cannot authorize writes. Query-dependent authentication cannot be fully represented in OpenAPI 3.0; security below lists alternatives, while this description and x-security-by-purpose define the condition. Missing Origin is permitted only for same-origin GET bootstrap with Sec-Fetch-Site: same-origin and a trusted target Origin.\n\n**Scenario** Get login CSRF cookie and token\n\n**Operation** `GET /api/v1/auth/browser/csrf`\n\n**Roles** Public for login purpose; any signed-in role for session purpose. Send a trusted Origin. Session purpose also requires the access cookie.\n\nLatest Newman observation for this scenario: HTTP 200.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `purpose` | query | string | Yes | login: pre-auth bootstrap; session: current Cookie session required. Allowed `login`, `session` |\n| `Origin` | header | string | No | Exact trusted Origin. GET bootstrap may omit it only when Sec-Fetch-Site is same-origin and the target Origin is trusted. This exception never applies to writes. |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** CSRF value and HttpOnly CSRF cookie; no authentication JWT in JSON. Schema `CsrfResponse`.\n\n**CsrfResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `csrfToken` | string | Yes | minimum length 1. maximum length 512. Opaque signed CSRF value; not an authentication token. Store in runtime memory. |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid DTO or purpose/unknown bootstrap query. DTO errors may include fieldErrors.\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement or untrusted/missing Origin without the permitted same-origin GET exception. This bootstrap issues CSRF; it does not require an existing CSRF header.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Get login CSRF cookie and token response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.csrfToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b).not.to.have.property('access_token');",
+                  "  const cookies = pm.response.headers.all().filter(header => header.key.toLowerCase() === 'set-cookie').map(header => header.value);",
+                  "  pm.expect(cookies.some(value => value.startsWith('qaryati_dev_csrf=') && /;\\s*HttpOnly/i.test(value) && /;\\s*SameSite=Lax/i.test(value) && /;\\s*Path=\\//i.test(value))).to.be.true;",
+                  "  pm.variables.set(\"login_csrf\", String(b.csrfToken));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf={{redacted}}; Max-Age=299; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"csrfToken\": \"{{example_csrf_token}}\"\n}"
+            },
+            {
+              "name": "400 Bad Request · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 400,\n  \"code\": \"VALIDATION_ERROR\",\n  \"message\": \"Invalid CSRF purpose\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Browser login requires a CSRF header",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/browser/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{viewer_email}}\",\n  \"password\": \"{{viewer_password}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Log in using secure HttpOnly cookies\n\n**Required Roles:** None (credential-authenticated public login, not exempt from CSRF). **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. First call browserCsrf with purpose=login. Send the returned value in X-CSRF-Token while the browser supplies the matching CSRF cookie. Trusted Origin, JSON content type, matching signed login-purpose CSRF and valid account credentials are required. Reuses existing password verification; no registration or refresh token. Successful login replaces CSRF with a session-bound value and issues a dedicated browser-audience JWT with a random jti. The existing Bearer endpoint and its JSON contract remain unchanged. No login audit entry is added.\n\n**Scenario** Browser login requires a CSRF header\n\n**Operation** `POST /api/v1/auth/browser/login`\n\n**Roles** Public with login CSRF proof. Send the trusted Origin, login CSRF cookie, and matching X-CSRF-Token header.\n\nLatest Newman observation for this scenario: HTTP 403.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `Origin` | header | string | Yes | Exact trusted scheme://host[:port]. Missing, null and untrusted values are rejected for browser writes. |\n\nRequired JSON body, `LoginRequest`.\n\n**LoginRequest fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `email` | string (email) | Yes | Supply a valid email without surrounding whitespace; lookup uses lowercase. |\n| `password` | string | Yes | minimum length 1. Password whitespace is preserved. Read the value from private local configuration. |\n\n### Successful responses\n\n- **200 OK** Sets authentication and session-CSRF cookies. Body contains only user, expires_in and csrfToken; never access_token or token_type. Schema `BrowserLoginResponse`.\n\n**BrowserLoginResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `user` | LoginUser | Yes | — |\n| `expires_in` | integer | Yes | Allowed `900` |\n| `csrfToken` | string | Yes | minimum length 1. maximum length 512 |\n\n**LoginUser fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | string | Yes | pattern `^[1-9][0-9]*$` |\n| `username` | string | Yes | — |\n| `email` | string (email) | Yes | — |\n| `role` | Role | Yes | Allowed `ADMIN`, `EDITOR`, `VERIFIER`, `VIEWER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid DTO or purpose/unknown bootstrap query. DTO errors may include fieldErrors.\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement, untrusted/missing/null write Origin, or missing/forged/expired/wrong-purpose/cross-session CSRF protection.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **415 UNSUPPORTED_MEDIA_TYPE** Browser login requires application/json; HTTP 415 uses application code UNSUPPORTED_MEDIA_TYPE.\n- **429 TOO_MANY_REQUESTS** One shared per-IP budget across Bearer and browser login: 5 requests per 60 seconds per backend process by default. Successful and failed attempts count. The rate guard runs first, so 429 can precede CSRF, availability or credential checks.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Browser login requires a CSRF header response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(403);",
+                  "  pm.expect(b.code).to.equal(\"FORBIDDEN\");",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "  pm.expect(b.message).to.equal(\"Invalid CSRF protection\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_access={{redacted}}; Max-Age=899; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf={{redacted}}; Max-Age=899; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": \"4\",\n    \"username\": \"example-user\",\n    \"email\": \"example-user@example.invalid\",\n    \"role\": \"VIEWER\"\n  },\n  \"expires_in\": 900,\n  \"csrfToken\": \"{{example_csrf_token}}\"\n}"
+            },
+            {
+              "name": "400 Bad Request · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 400,\n  \"code\": \"VALIDATION_ERROR\",\n  \"message\": \"Validation failed\",\n  \"requestId\": \"example-request-id\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"email must be an email\"\n    },\n    {\n      \"field\": \"password\",\n      \"message\": \"password should not be empty, password must be a string\"\n    }\n  ],\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "401 Unauthorized · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Invalid credentials\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Invalid CSRF protection\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "415 Unsupported Media Type · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "429 Too Many Requests · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 429,\n  \"code\": \"TOO_MANY_REQUESTS\",\n  \"message\": \"Too many login attempts. Please try again later.\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Browser login validates its JSON body",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/browser/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{login_csrf}}"
+              }
+            ],
+            "description": "## Log in using secure HttpOnly cookies\n\n**Required Roles:** None (credential-authenticated public login, not exempt from CSRF). **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. First call browserCsrf with purpose=login. Send the returned value in X-CSRF-Token while the browser supplies the matching CSRF cookie. Trusted Origin, JSON content type, matching signed login-purpose CSRF and valid account credentials are required. Reuses existing password verification; no registration or refresh token. Successful login replaces CSRF with a session-bound value and issues a dedicated browser-audience JWT with a random jti. The existing Bearer endpoint and its JSON contract remain unchanged. No login audit entry is added.\n\n**Scenario** Browser login validates its JSON body\n\n**Operation** `POST /api/v1/auth/browser/login`\n\n**Roles** Public with login CSRF proof. Send the trusted Origin, login CSRF cookie, and matching X-CSRF-Token header.\n\nLatest Newman observation for this scenario: HTTP 400.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `Origin` | header | string | Yes | Exact trusted scheme://host[:port]. Missing, null and untrusted values are rejected for browser writes. |\n\nRequired JSON body, `LoginRequest`.\n\n**LoginRequest fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `email` | string (email) | Yes | Supply a valid email without surrounding whitespace; lookup uses lowercase. |\n| `password` | string | Yes | minimum length 1. Password whitespace is preserved. Read the value from private local configuration. |\n\n### Successful responses\n\n- **200 OK** Sets authentication and session-CSRF cookies. Body contains only user, expires_in and csrfToken; never access_token or token_type. Schema `BrowserLoginResponse`.\n\n**BrowserLoginResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `user` | LoginUser | Yes | — |\n| `expires_in` | integer | Yes | Allowed `900` |\n| `csrfToken` | string | Yes | minimum length 1. maximum length 512 |\n\n**LoginUser fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | string | Yes | pattern `^[1-9][0-9]*$` |\n| `username` | string | Yes | — |\n| `email` | string (email) | Yes | — |\n| `role` | Role | Yes | Allowed `ADMIN`, `EDITOR`, `VERIFIER`, `VIEWER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid DTO or purpose/unknown bootstrap query. DTO errors may include fieldErrors.\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement, untrusted/missing/null write Origin, or missing/forged/expired/wrong-purpose/cross-session CSRF protection.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **415 UNSUPPORTED_MEDIA_TYPE** Browser login requires application/json; HTTP 415 uses application code UNSUPPORTED_MEDIA_TYPE.\n- **429 TOO_MANY_REQUESTS** One shared per-IP budget across Bearer and browser login: 5 requests per 60 seconds per backend process by default. Successful and failed attempts count. The rate guard runs first, so 429 can precede CSRF, availability or credential checks.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Browser login validates its JSON body response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(400);",
+                  "  pm.expect(b.code).to.equal(\"VALIDATION_ERROR\");",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_access={{redacted}}; Max-Age=899; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf={{redacted}}; Max-Age=899; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": \"4\",\n    \"username\": \"example-user\",\n    \"email\": \"example-user@example.invalid\",\n    \"role\": \"VIEWER\"\n  },\n  \"expires_in\": 900,\n  \"csrfToken\": \"{{example_csrf_token}}\"\n}"
+            },
+            {
+              "name": "400 Bad Request · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 400,\n  \"code\": \"VALIDATION_ERROR\",\n  \"message\": \"Validation failed\",\n  \"requestId\": \"example-request-id\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"email must be an email\"\n    },\n    {\n      \"field\": \"password\",\n      \"message\": \"password should not be empty, password must be a string\"\n    }\n  ],\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "401 Unauthorized · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Invalid credentials\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Invalid CSRF protection\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "415 Unsupported Media Type · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "429 Too Many Requests · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 429,\n  \"code\": \"TOO_MANY_REQUESTS\",\n  \"message\": \"Too many login attempts. Please try again later.\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login with cookie and matching CSRF header",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/browser/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"{{viewer_email}}\",\n  \"password\": \"{{viewer_password}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{login_csrf}}"
+              }
+            ],
+            "description": "## Log in using secure HttpOnly cookies\n\n**Required Roles:** None (credential-authenticated public login, not exempt from CSRF). **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. First call browserCsrf with purpose=login. Send the returned value in X-CSRF-Token while the browser supplies the matching CSRF cookie. Trusted Origin, JSON content type, matching signed login-purpose CSRF and valid account credentials are required. Reuses existing password verification; no registration or refresh token. Successful login replaces CSRF with a session-bound value and issues a dedicated browser-audience JWT with a random jti. The existing Bearer endpoint and its JSON contract remain unchanged. No login audit entry is added.\n\n**Scenario** Login with cookie and matching CSRF header\n\n**Operation** `POST /api/v1/auth/browser/login`\n\n**Roles** Public with login CSRF proof. Send the trusted Origin, login CSRF cookie, and matching X-CSRF-Token header.\n\nLatest Newman observation for this scenario: HTTP 200.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `Origin` | header | string | Yes | Exact trusted scheme://host[:port]. Missing, null and untrusted values are rejected for browser writes. |\n\nRequired JSON body, `LoginRequest`.\n\n**LoginRequest fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `email` | string (email) | Yes | Supply a valid email without surrounding whitespace; lookup uses lowercase. |\n| `password` | string | Yes | minimum length 1. Password whitespace is preserved. Read the value from private local configuration. |\n\n### Successful responses\n\n- **200 OK** Sets authentication and session-CSRF cookies. Body contains only user, expires_in and csrfToken; never access_token or token_type. Schema `BrowserLoginResponse`.\n\n**BrowserLoginResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `user` | LoginUser | Yes | — |\n| `expires_in` | integer | Yes | Allowed `900` |\n| `csrfToken` | string | Yes | minimum length 1. maximum length 512 |\n\n**LoginUser fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | string | Yes | pattern `^[1-9][0-9]*$` |\n| `username` | string | Yes | — |\n| `email` | string (email) | Yes | — |\n| `role` | Role | Yes | Allowed `ADMIN`, `EDITOR`, `VERIFIER`, `VIEWER` |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid DTO or purpose/unknown bootstrap query. DTO errors may include fieldErrors.\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement, untrusted/missing/null write Origin, or missing/forged/expired/wrong-purpose/cross-session CSRF protection.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **415 UNSUPPORTED_MEDIA_TYPE** Browser login requires application/json; HTTP 415 uses application code UNSUPPORTED_MEDIA_TYPE.\n- **429 TOO_MANY_REQUESTS** One shared per-IP budget across Bearer and browser login: 5 requests per 60 seconds per backend process by default. Successful and failed attempts count. The rate guard runs first, so 429 can precede CSRF, availability or credential checks.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Login with cookie and matching CSRF header response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.user.role).to.equal(\"VIEWER\");",
+                  "  pm.expect(String(b.user.id)).to.match(/^[1-9][0-9]*$/);",
+                  "  pm.expect(b.expires_in).to.be.a('number').and.above(0);",
+                  "  pm.expect(b).not.to.have.property('token_type');",
+                  "  pm.expect(b.csrfToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b).not.to.have.property('access_token');",
+                  "  const cookies = pm.response.headers.all().filter(header => header.key.toLowerCase() === 'set-cookie').map(header => header.value);",
+                  "  pm.expect(cookies.some(value => value.startsWith('qaryati_dev_csrf=') && /;\\s*HttpOnly/i.test(value) && /;\\s*SameSite=Lax/i.test(value) && /;\\s*Path=\\//i.test(value))).to.be.true;",
+                  "  pm.variables.set(\"session_csrf\", String(b.csrfToken));",
+                  "  pm.expect(cookies.some(value => value.startsWith('qaryati_dev_access=') && /;\\s*HttpOnly/i.test(value) && /;\\s*SameSite=Lax/i.test(value) && /;\\s*Path=\\//i.test(value))).to.be.true;",
+                  "  pm.variables.set(\"browser_user_id\", String(b.user.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_access={{redacted}}; Max-Age=899; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf={{redacted}}; Max-Age=899; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": \"4\",\n    \"username\": \"example-user\",\n    \"email\": \"example-user@example.invalid\",\n    \"role\": \"VIEWER\"\n  },\n  \"expires_in\": 900,\n  \"csrfToken\": \"{{example_csrf_token}}\"\n}"
+            },
+            {
+              "name": "400 Bad Request · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 400,\n  \"code\": \"VALIDATION_ERROR\",\n  \"message\": \"Validation failed\",\n  \"requestId\": \"example-request-id\",\n  \"fieldErrors\": [\n    {\n      \"field\": \"email\",\n      \"message\": \"email must be an email\"\n    },\n    {\n      \"field\": \"password\",\n      \"message\": \"password should not be empty, password must be a string\"\n    }\n  ],\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "401 Unauthorized · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Invalid credentials\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Invalid CSRF protection\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "415 Unsupported Media Type · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 415,\n  \"code\": \"UNSUPPORTED_MEDIA_TYPE\",\n  \"message\": \"JSON required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "429 Too Many Requests · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 429,\n  \"code\": \"TOO_MANY_REQUESTS\",\n  \"message\": \"Too many login attempts. Please try again later.\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/login"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/login\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get browser session through the cookie jar",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/browser/session",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Restore the current browser session\n\nReturns the current database-backed user and the registered access-token expiration (NumericDate seconds). Cookie only; Bearer credentials are rejected. Does not issue or refresh a JWT, rotate CSRF, or extend the session. Disabled by default with browser authentication.\n\n**Scenario** Get browser session through the cookie jar\n\n**Operation** `GET /api/v1/auth/browser/session`\n\n**Roles** Any signed-in role. Browser access cookie.\n\nLatest Newman observation for this scenario: HTTP 200.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** Returns the public user for the active browser session and the session expiry as Unix seconds. Schema `BrowserSessionResponse`.\n\n**BrowserSessionResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `user` | LoginUser | Yes | — |\n| `expiresAt` | integer | Yes | minimum 1. Validated access-token expiration in Unix seconds. Reading the session does not renew it. |\n\n**LoginUser fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | string | Yes | pattern `^[1-9][0-9]*$` |\n| `username` | string | Yes | — |\n| `email` | string (email) | Yes | — |\n| `role` | Role | Yes | Allowed `ADMIN`, `EDITOR`, `VERIFIER`, `VIEWER` |\n\n### Possible errors\n\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement or untrusted/missing Origin without the permitted same-origin GET exception. This bootstrap issues CSRF; it does not require an existing CSRF header.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Get browser session through the cookie jar response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(String(b.user.id)).to.equal(pm.variables.get(\"browser_user_id\"));",
+                  "  pm.expect(b.user.role).to.equal(\"VIEWER\");",
+                  "  pm.expect(b.expiresAt).to.be.a('number').and.above(Date.now() / 1000);",
+                  "  pm.expect(b).not.to.have.property('access_token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": \"4\",\n    \"username\": \"example-user\",\n    \"email\": \"example-user@example.invalid\",\n    \"role\": \"VIEWER\"\n  },\n  \"expiresAt\": 1795998600\n}"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            },
+            {
+              "name": "403 Forbidden · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get authenticated application root",
+          "request": {
+            "method": "GET",
+            "url": "{{base_origin}}/",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Read the application greeting\n\nRead the application greeting\n\n**Scenario** Get authenticated application root\n\n**Operation** `GET /`\n\n**Roles** ADMIN, EDITOR, VERIFIER, VIEWER. Bearer access token in the Authorization header or Browser access cookie.\n\nLatest Newman observation for this scenario: HTTP 200.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** Successful response. Schema `string`.\n\n### Possible errors\n\n- **401 UNAUTHORIZED** UNAUTHORIZED. Missing, invalid or inactive session.\n- **403 FORBIDDEN** FORBIDDEN. Insufficient role or untrusted browser request.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Get authenticated application root response\", () => {",
+                  "  pm.expect(pm.response.text()).to.equal('Hello World!');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_origin}}/"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "Hello World!"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_origin}}/"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/\"\n}"
+            },
+            {
+              "name": "403 Forbidden · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_origin}}/"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Refresh session CSRF cookie and token",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/browser/csrf?purpose=session",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Bootstrap login CSRF or retrieve session CSRF\n\n**Required Roles:** None for purpose=login; any active authenticated account for purpose=session. **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. The purpose query is mandatory and is the only accepted query parameter. purpose=login issues a signed random pre-auth double-submit value with a maximum 300-second lifetime. purpose=session requires a valid browser JWT, current enabled account and issues a value bound to its jti, capped by its expiry. Session tokens cannot authorize login, and tokens from another session cannot authorize writes. Query-dependent authentication cannot be fully represented in OpenAPI 3.0; security below lists alternatives, while this description and x-security-by-purpose define the condition. Missing Origin is permitted only for same-origin GET bootstrap with Sec-Fetch-Site: same-origin and a trusted target Origin.\n\n**Scenario** Refresh session CSRF cookie and token\n\n**Operation** `GET /api/v1/auth/browser/csrf`\n\n**Roles** Public for login purpose; any signed-in role for session purpose. Send a trusted Origin. Session purpose also requires the access cookie.\n\nLatest Newman observation for this scenario: HTTP 200.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `purpose` | query | string | Yes | login: pre-auth bootstrap; session: current Cookie session required. Allowed `login`, `session` |\n| `Origin` | header | string | No | Exact trusted Origin. GET bootstrap may omit it only when Sec-Fetch-Site is same-origin and the target Origin is trusted. This exception never applies to writes. |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** CSRF value and HttpOnly CSRF cookie; no authentication JWT in JSON. Schema `CsrfResponse`.\n\n**CsrfResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `csrfToken` | string | Yes | minimum length 1. maximum length 512. Opaque signed CSRF value; not an authentication token. Store in runtime memory. |\n\n### Possible errors\n\n- **400 VALIDATION_ERROR** Invalid DTO or purpose/unknown bootstrap query. DTO errors may include fieldErrors.\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement or untrusted/missing Origin without the permitted same-origin GET exception. This bootstrap issues CSRF; it does not require an existing CSRF header.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Refresh session CSRF cookie and token response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.csrfToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b).not.to.have.property('access_token');",
+                  "  const cookies = pm.response.headers.all().filter(header => header.key.toLowerCase() === 'set-cookie').map(header => header.value);",
+                  "  pm.expect(cookies.some(value => value.startsWith('qaryati_dev_csrf=') && /;\\s*HttpOnly/i.test(value) && /;\\s*SameSite=Lax/i.test(value) && /;\\s*Path=\\//i.test(value))).to.be.true;",
+                  "  pm.variables.set(\"session_csrf\", String(b.csrfToken));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf={{redacted}}; Max-Age=898; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"csrfToken\": \"{{example_csrf_token}}\"\n}"
+            },
+            {
+              "name": "400 Bad Request · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 400,\n  \"code\": \"VALIDATION_ERROR\",\n  \"message\": \"Invalid CSRF purpose\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/csrf"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/csrf\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Browser logout requires a session CSRF header",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/browser/logout",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Revoke the current browser session and clear authentication cookies\n\n**Required Roles:** Any active Cookie-authenticated account. **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. Requires current browser JWT, trusted Origin and matching session-bound CSRF cookie/header. No request body is required. Revokes the current registered Browser session before clearing cookies, so copied JWTs from that session are rejected. Does not add a business Audit event. Bearer clients use /api/v1/auth/logout. Re-login is required after JWT expiry; no refresh token exists.\n\n**Scenario** Browser logout requires a session CSRF header\n\n**Operation** `POST /api/v1/auth/browser/logout`\n\n**Roles** Any signed-in role. Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 403.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `Origin` | header | string | Yes | Exact trusted scheme://host[:port]. Missing, null and untrusted values are rejected for browser writes. |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **204 No Content** No response body. Registered session is revoked and both cookies are expired only after the database operation succeeds.\n\n### Possible errors\n\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement, untrusted/missing/null write Origin, or missing/forged/expired/wrong-purpose/cross-session CSRF protection.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Browser logout requires a session CSRF header response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(403);",
+                  "  pm.expect(b.code).to.equal(\"FORBIDDEN\");",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "  pm.expect(b.message).to.equal(\"Invalid CSRF protection\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 No Content · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_access=; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf=; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": ""
+            },
+            {
+              "name": "401 Unauthorized · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/logout\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Invalid CSRF protection\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/logout\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/logout\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/logout\"\n}"
+            }
+          ]
+        }
+      ],
+      "description": "**Browser cookie and CSRF flow** exercises Browser Authentication, Authentication, Application. Run the folder in collection order so its prerequisites and response-derived variables are available. Roles and response statuses below apply to the operation. Each request explains its scenario.\n\n| Method and path | Roles | Request parameters and body | Success | Errors |\n|---|---|---|---|---|\n| `GET /api/v1/auth/browser/csrf` | Public for login purpose; any signed-in role for session purpose | query `purpose` | 200 | 400, 401, 403, 404, 500 |\n| `POST /api/v1/auth/browser/login` | Public with login CSRF proof | JSON `LoginRequest` | 200 | 400, 401, 403, 404, 415, 429, 500 |\n| `GET /api/v1/auth/browser/session` | Any signed-in role | — | 200 | 401, 403, 404, 500 |\n| `GET /` | ADMIN, EDITOR, VERIFIER, VIEWER | — | 200 | 401, 403 |\n| `POST /api/v1/auth/browser/logout` | Any signed-in role | — | 204 | 401, 403, 404, 500 |"
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Logout and expire both cookies",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/browser/logout",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{session_csrf}}"
+              }
+            ],
+            "description": "## Revoke the current browser session and clear authentication cookies\n\n**Required Roles:** Any active Cookie-authenticated account. **Availability:** Disabled by default (BROWSER_AUTH_ENABLED is unset/false). HTTPS and explicit trusted Origins are required in production. This browser-only route rejects Authorization headers. No JWT is returned in JSON. Swagger Try it out deliberately omits cookies and is not a browser-cookie flow client. Requires current browser JWT, trusted Origin and matching session-bound CSRF cookie/header. No request body is required. Revokes the current registered Browser session before clearing cookies, so copied JWTs from that session are rejected. Does not add a business Audit event. Bearer clients use /api/v1/auth/logout. Re-login is required after JWT expiry; no refresh token exists.\n\n**Scenario** Logout and expire both cookies\n\n**Operation** `POST /api/v1/auth/browser/logout`\n\n**Roles** Any signed-in role. Browser access cookie with trusted Origin and matching X-CSRF-Token.\n\nLatest Newman observation for this scenario: HTTP 204.\n\n### Request\n\n| Parameter | Location | Type | Required | Details |\n|---|---|---|---|---|\n| `Origin` | header | string | Yes | Exact trusted scheme://host[:port]. Missing, null and untrusted values are rejected for browser writes. |\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **204 No Content** No response body. Registered session is revoked and both cookies are expired only after the database operation succeeds.\n\n### Possible errors\n\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement, untrusted/missing/null write Origin, or missing/forged/expired/wrong-purpose/cross-session CSRF protection.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Logout and expire both cookies response\", () => {",
+                  "  pm.expect(pm.response.text()).to.equal('');",
+                  "  const cookies = pm.response.headers.all().filter(header => header.key.toLowerCase() === 'set-cookie').map(header => header.value);",
+                  "  pm.expect(cookies.some(value => /^qaryati_dev_access=;/.test(value) && /;\\s*Expires=/i.test(value))).to.be.true;",
+                  "  pm.expect(cookies.some(value => /^qaryati_dev_csrf=;/.test(value) && /;\\s*Expires=/i.test(value))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 No Content · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_access=; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "Set-Cookie",
+                  "value": "qaryati_dev_csrf=; Path=/; Expires=Thu, 01 Jan 2026 00:00:00 GMT; HttpOnly; SameSite=Lax"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": ""
+            },
+            {
+              "name": "401 Unauthorized · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/logout\"\n}"
+            },
+            {
+              "name": "403 Forbidden · Sanitized Newman example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Invalid CSRF protection\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/logout\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/logout\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/auth/browser/logout"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/logout\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Browser session is closed after logout",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/browser/session",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{base_origin}}"
+              }
+            ],
+            "description": "## Restore the current browser session\n\nReturns the current database-backed user and the registered access-token expiration (NumericDate seconds). Cookie only; Bearer credentials are rejected. Does not issue or refresh a JWT, rotate CSRF, or extend the session. Disabled by default with browser authentication.\n\n**Scenario** Browser session is closed after logout\n\n**Operation** `GET /api/v1/auth/browser/session`\n\n**Roles** Any signed-in role. Browser access cookie.\n\nLatest Newman observation for this scenario: HTTP 401.\n\n### Request\n\nThis operation takes no path, query, or application-specific header parameters.\n\nNo request body is defined for this operation.\n\n### Successful responses\n\n- **200 OK** Returns the public user for the active browser session and the session expiry as Unix seconds. Schema `BrowserSessionResponse`.\n\n**BrowserSessionResponse fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `user` | LoginUser | Yes | — |\n| `expiresAt` | integer | Yes | minimum 1. Validated access-token expiration in Unix seconds. Reading the session does not renew it. |\n\n**LoginUser fields**\n\n| Field | Type | Required | Constraints |\n|---|---|---|---|\n| `id` | string | Yes | pattern `^[1-9][0-9]*$` |\n| `username` | string | Yes | — |\n| `email` | string (email) | Yes | — |\n| `role` | Role | Yes | Allowed `ADMIN`, `EDITOR`, `VERIFIER`, `VIEWER` |\n\n### Possible errors\n\n- **401 UNAUTHORIZED** Missing/invalid/expired cookie JWT, inactive/missing account, malformed cookies or conflicting credentials. Login also uses Invalid credentials for invalid email/password or disabled accounts. Protected requests additionally require an active matching registered session.\n- **403 FORBIDDEN** HTTPS/local-profile requirement or untrusted/missing Origin without the permitted same-origin GET exception. This bootstrap issues CSRF; it does not require an existing CSRF header.\n- **404 RESOURCE_NOT_FOUND** Browser authentication is disabled by default; endpoint unavailable while disabled.\n- **500 INTERNAL_SERVER_ERROR** Unexpected server failure; internal details are not exposed.\n\nError JSON contains `statusCode`, `code`, `message`, `requestId`, `timestamp` and `path`. Validation may include `fieldErrors` entries with `field` and `message`. The response header `X-Request-Id` contains the same request ID.\n\nSaved examples are operation-level references. **Sanitized Newman example** denotes a captured response from this or an equivalent scenario. **OpenAPI contract example** denotes a documented outcome without a matching capture."
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Browser session is closed after logout response\", () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.statusCode).to.equal(401);",
+                  "  pm.expect(b.code).to.equal(\"UNAUTHORIZED\");",
+                  "  pm.expect(b.message).to.be.a('string').and.not.empty;",
+                  "  pm.expect(b.requestId).to.equal(pm.response.headers.get('X-Request-Id'));",
+                  "  pm.expect(Number.isFinite(Date.parse(b.timestamp))).to.be.true;",
+                  "  pm.expect(b.path).to.match(/^\\//);",
+                  "  if (b.fieldErrors !== undefined) {",
+                  "    pm.expect(b.fieldErrors).to.be.an('array').and.not.empty;",
+                  "    b.fieldErrors.forEach(error => {",
+                  "      pm.expect(error.field).to.be.a('string').and.not.empty;",
+                  "      pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 OK · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": \"4\",\n    \"username\": \"example-user\",\n    \"email\": \"example-user@example.invalid\",\n    \"role\": \"VIEWER\"\n  },\n  \"expiresAt\": 1795998600\n}"
+            },
+            {
+              "name": "401 Unauthorized · Sanitized Newman example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Pragma",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Authentication required\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            },
+            {
+              "name": "403 Forbidden · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 403,\n  \"code\": \"FORBIDDEN\",\n  \"message\": \"Untrusted browser Origin\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            },
+            {
+              "name": "404 Not Found · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 404,\n  \"code\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Resource not found\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            },
+            {
+              "name": "500 Internal Server Error · OpenAPI contract example",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/auth/browser/session"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "example-request-id"
+                }
+              ],
+              "body": "{\n  \"statusCode\": 500,\n  \"code\": \"INTERNAL_SERVER_ERROR\",\n  \"message\": \"Internal server error\",\n  \"requestId\": \"example-request-id\",\n  \"timestamp\": \"2026-11-30T00:00:00.000Z\",\n  \"path\": \"/api/v1/auth/browser/session\"\n}"
+            }
+          ]
+        }
+      ],
+      "description": "**Cleanup** exercises Browser Authentication, Authentication. Run the folder in collection order so its prerequisites and response-derived variables are available. Roles and response statuses below apply to the operation. Each request explains its scenario.\n\n| Method and path | Roles | Request parameters and body | Success | Errors |\n|---|---|---|---|---|\n| `POST /api/v1/auth/browser/logout` | Any signed-in role | — | 204 | 401, 403, 404, 500 |\n| `GET /api/v1/auth/browser/session` | Any signed-in role | — | 200 | 401, 403, 404, 500 |"
+    }
+  ]
+}

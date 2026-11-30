@@ -1,231 +1,142 @@
-# دليل اختبار Qaryati باستخدام Postman
+# Qaryati Postman API documentation and testing
 
-## الهدف ونطاق الحزمة
+The team uses the 11 Postman collections as its agreed equivalent API documentation. Each collection starts with authentication and an operation inventory. Folders group workflows, and request descriptions specify the method, path, permitted roles, parameters, JSON body and response fields, and error cases. Expand a request to view its saved responses. Compare operation IDs and schemas with the [combined OpenAPI contract](qaryati.openapi.json), or open Swagger UI at `/api/docs` on the running API.
 
-اختبار مهام Diala Bakeer: المصادقة، الصلاحيات، إدارة المستخدمين، مراجعة أسماء القرى وأصول الأسماء، والتدقيق. أُعدّت الطلبات من Controllers وServices وDTOs وGuards وEntities وMigrations والاختبارات الفعلية، دون تعديل منطق التطبيق.
+## Collection inventory
 
-تحتوي المجموعة على **71 طلبًا و234 تعريف اختبار استجابة `pm.test`**. توجد أيضًا اختبارات متطلبات في Before request لا تُحتسب ضمن 234. قد يحتوي تعريف اختبار واحد على عدة assertions. غياب متغير مطلوب يؤدي إلى فشل اختبار المتطلبات وتجاوز إرسال الطلب؛ لا يعني ذلك نجاح السيناريو.
+Operations count unique method/path pairs within each collection. The project total deduplicates shared requests such as bearer login. The module column identifies the owner for API questions. Runtime assertion counts include executed collection, folder, and request scripts.
 
-| المجلد | الطلبات | التغطية |
-|---|---:|---|
-| Authentication | 15 | دخول ADMIN، كلمة مرور خاطئة، حساب غير موجود، حقول ناقصة، JWT غير صالح ومنتهي، إنشاء حسابات مؤقتة ودخولها، حساب معطّل |
-| Authorization / RBAC | 11 | القراءة بالأدوار الأربعة، إدارة المستخدمين ADMIN فقط، منع EDITOR وVIEWER من المراجعة |
-| User Management | 21 | إنشاء وتكرار وعرض المستخدمين، الدور والتفعيل والتعطيل، DTO، منع تعديل الحساب الذاتي، 401 و404 |
-| Verification | 24 | إنشاء ستة سجلات خاصة بالاختبار، القرارات الثلاثة لكل نوع، تكرار المراجعة، سجل مفقود، ID وقرار غير صالحين، منع المراجعة دون توكن |
-| Audit Logging | 0 | تحقق يدوي باستعلامات قراءة فقط؛ لا يوجد Controller لسجل التدقيق |
+| Collection | Module owner | Operations documented | Unique operations | Requests | Newman assertions |
+|---|---|---|---:|---:|---:|
+| [API Tests](../postman/Qaryati_API_Tests.postman_collection.json) | Authentication, Users, Verification and Audit (P2) | Bearer login/logout/logout-all, users, review, audit reads, and village/name fixture operations | 15 | 132 | 855 |
+| [Browser Auth](../postman/Qaryati_BrowserAuth.postman_collection.json) | Browser Authentication (P2) and Application (shared) | Login/session CSRF, browser login, session, logout, and root | 5 | 15 | 30 |
+| [Cultural Elements](../postman/Qaryati_CulturalElements.postman_collection.json) | Cultural Elements | Login and cultural-element list, get, create, replace, and delete | 6 | 99 | 198 |
+| [Economic Activities](../postman/Qaryati_EconomicActivities.postman_collection.json) | Economic Activities | Login and economic-activity list, get, create, replace, and delete | 6 | 97 | 194 |
+| [External API](../postman/Qaryati_ExternalAPI.postman_collection.json) | Geocoding | Login and village location candidates | 2 | 37 | 74 |
+| [Facilities](../postman/Qaryati_Facilities.postman_collection.json) | Facilities | Login and facility list, get, create, replace, and delete | 6 | 103 | 206 |
+| [Landmarks](../postman/Qaryati_Landmarks.postman_collection.json) | Landmarks (P4) | Login and landmark list, get, create, replace, and delete | 6 | 50 | 100 |
+| [P3](../postman/Qaryati_P3.postman_collection.json) | Population, Geography and History (P3) | Login plus all 6 population, 7 geography, and 9 history operations | 23 | 64 | 128 |
+| [Sources](../postman/Qaryati_Sources.postman_collection.json) | Sources | Login and source list, get, create, and replace | 5 | 81 | 162 |
+| [Village Admin](../postman/Qaryati_VillageAdmin.postman_collection.json) | Village Administration | Login, village names, name origins, governorates, and local authorities | 16 | 43 | 86 |
+| [Villages](../postman/Qaryati_Villages.postman_collection.json) | Villages | Login and village list, get, create, update, and delete | 6 | 22 | 61 |
+| **Project** | **Team** | **84 unique operations** | **84/84** | **743** | **2,094** |
 
-## تحديث Diala Bakeer بتاريخ 2026-10-30
+## Import and configure Postman
 
-أُصلحت مقارنة معرّفات المدير لمنع تجاوز الحماية باستخدام صفر بادئ، والتحقق من معرّفات المستخدمين قبل الاستعلام، والتحقق من طول اسم المستخدم بعد إزالة المسافات. أضيفت 20 حالة Jest و7 طلبات Postman للحالات الجديدة.
+1. Import one `Qaryati_*.postman_collection.json` file and its matching `*_Local.postman_environment.json` from [postman/](../postman/). API Tests uses `Qaryati_Local.postman_environment.json`.
+2. For interactive documentation, open the collection or a request description and expand the saved examples. For execution, select the imported environment in the runner.
+3. Start a fresh, private, loopback API backed by a disposable database for the chosen collection. Apply all API migrations. Use the existing test fixtures listed below. For Docker, use the dedicated `qaryati_verify` Compose project with separate ports and its own volume. Keep the shared PostgreSQL container and volume outside the test setup.
+4. Set `base_url` to the loopback API URL including `/api/v1`. Set `base_origin` to the scheme, host, and port for Browser Auth and Village Admin, which also call unprefixed routes. Fill fixture IDs and disposable credentials as local values. Use the environment variable descriptions for the meaning of each key.
+5. After verifying the server and database belong to this run, set `isolated_test_base_url` to exactly the same URL as `base_url`, `test_environment` to `isolated-disposable`, and `allow_test_writes` to `true`. Exported templates default to `false`. Run one iteration with all folders selected in their original order.
+6. Disable variable persistence for the run, and use a fresh cookie jar for Browser Auth. Leave shared credential values blank. Keep tokens, cookies, and populated environments private. [Postman runner configuration](https://learning.postman.com/latest-v-12/docs/tests-and-scripts/running-collections/intro-to-collection-runs/configure-collection-run)
 
-- Jest: نجحت 17 مجموعة و85 اختبارًا، صفر فشل.
-- Build وTypeScript وفحص الملفات المعدّلة والتنسيق: نجحت.
-- Newman: نجحت المجموعة الكاملة، 71 طلبًا و234 تحققًا، صفر فشل، بما فيها JWT المنتهي.
-- نُفّذ التشغيل الجديد على schema اختبار منفصل؛ بقيت أعداد بيانات المشروع الأصلية دون تغيير.
-- Audit: فُحصت 10 سجلات في بيئة الاختبار المنفصلة، ونجحت فحوص القرارات والفاعل والقيم والتوقيت.
-- Postman Desktop بتاريخ 30 أكتوبر: نجح تشغيل 70 طلبًا محددًا و230 تحققًا، صفر فشل وصفر أخطاء. استُبعد Expired JWT فقط؛ وقد نجح عبر Newman.
+### Authentication
 
-التقرير يحتفظ بنتائج 29 أكتوبر التاريخية، ويضيف النتائج الحالية تحت regressionRun.
+- **Bearer.** The role-login requests send fixture email and password to `POST /api/v1/auth/login`. The API returns an `access_token` with a **900-second (15-minute)** lifetime. Scripts keep the token in the relevant role variable and send `Authorization: Bearer {{role_token}}` on protected requests. Keep the login and dependent requests in the same run. Use `POST /api/v1/auth/logout` to revoke the current bearer session or `POST /api/v1/auth/logout-all` to revoke that account’s sessions across transports.
+- **Browser.** Enable the deliberate loopback test profile with `BROWSER_AUTH_ENABLED=true`, `BROWSER_AUTH_ALLOW_LOCAL_HTTP=true`, a trusted origin matching `base_origin`, and an independently generated CSRF secret. Start with `GET /api/v1/auth/browser/csrf?purpose=login`. Send the returned proof as `X-CSRF-Token` along with the cookie and trusted `Origin` to browser login. Keep the HttpOnly access cookie in the jar, read browser session, and refresh proof with `purpose=session`. Browser logout uses the session cookie, trusted origin, and matching CSRF proof. It revokes the session and expires both cookies. The standard browser profile uses HTTPS and Secure cookies. [Browser API](authentication-users-verification-api.md)
 
-## دليل تشغيل Postman Desktop بتاريخ 2026-10-30
+### Fixture preparation
 
-شغّلت Diala Bakeer المجموعة المحدّثة في Postman Runner الساعة 13:43:06 بتوقيت Asia/Jerusalem، iteration واحدة. تُظهر الصورة Passed 230، Failed 0، Skipped 0، Errors 0، والمدة 6.562 ثانية. عدد الطلبات المحددة 70 من أصل 71 حسب إعداد التشغيل؛ Skipped 0 يخص التحققات ولا يعني تشغيل الطلب المستبعد. لم تُرفق أجسام الاستجابة أو كلمات المرور أو التوكنات.
+Use fresh IDs from the database owned by the run. Create disposable accounts for the roles listed in the environment. Use only synthetic data. The team’s source runners show the seed rows where a scenario needs a specific existing record.
 
-![نتائج Postman لمجموعة Diala Bakeer: 230 تحققًا ناجحًا دون فشل أو أخطاء](images/diala-postman-desktop-2026-10-30.png)
-
-الملخص الآلي محفوظ تحت postmanDesktopLatest؛ النتائج أدناه تاريخية.
-
-## ما نُفّذ فعلًا بتاريخ 2026-10-29
-
-| الفحص | النتيجة |
+| Collection | Required fixtures and configuration |
 |---|---|
-| `npm.cmd run build` | نجح، exit code 0 |
-| `npm.cmd test -- --runInBand` | 16 مجموعة و65 اختبارًا نجحت، exit code 0 |
-| JSON | قراءة الملفين بنجاح بواسطة JSON.parse، وفحص تركيب جميع كتل JavaScript الـ128 |
-| اتصال PostgreSQL | نجح باتصال قراءة فقط؛ هجرتا CreateTables وSeedGovernorates مطبقتان |
-| بدء التطبيق | نجح `node dist/main.js` على PORT=3107 مع PGOPTIONS يفرض القراءة فقط |
-| Newman 6.2.3 | نُفّذ جزء آمن من المجموعة: 7 طلبات، 28 تحققًا ناجحًا، صفر فشل |
-| المجموعة الكاملة عبر Newman | نجحت 64 طلبًا و213 تحققًا، صفر فشل، على قاعدة البيانات الموجودة بعد موافقة صاحبة المشروع |
-| Postman Desktop Runner | نجحت 63 طلبًا و209 تحققات، صفر فشل وصفر أخطاء؛ iteration واحدة، 7.704 ثانية |
-| سجل التدقيق بعد التشغيلين | فُحص 20 سجلًا جديدًا؛ تطابقت actions والقيم القديمة والجديدة والفاعل وتوقيت المراجعة |
+| API Tests | Disposable bootstrap admin, village, source, absent user and record IDs, and an expired test JWT signed for the disposable API. The dedicated runner provisions these in memory. Keep the default shared five-attempt login limit and allow the scripted waits. |
+| Browser Auth | Disposable viewer, fresh cookie jar, trusted loopback origin, explicit local HTTP browser profile, and a different synthetic Origin for the rejection test. |
+| Cultural Elements | Two villages, two sources, and four pre-seeded cultural records with the expected verified, disputed, rejected and other-village states. [Fixture setup](../test/live/cultural-element-postman.cjs) |
+| Economic Activities | Two villages, the role accounts, and the admin/editor IDs used in response assertions. [Fixture setup](../test/live/economic-activity-postman.cjs) |
+| External API | A village fixture for each `id_*` variable, the existing location fixture, and the loopback provider stub. Use the stub responses for timeouts, retries, malformed payloads, caching and rate limiting. [Provider and fixtures](../test/live/external-api-postman.cjs) |
+| Facilities | Two villages, the role accounts, and the admin/editor IDs used in response assertions. [Fixture setup](../test/live/facility-postman.cjs) |
+| Landmarks | Two villages, one source, a verified landmark, and an absent landmark ID. [Fixture setup](../test/live/landmark-postman.cjs) |
+| P3 | Empty fixture village and two distinct sources used for competing population claims. |
+| Sources | Role accounts and an initially empty source table. |
+| Village Admin | Isolated village, source, and an unused positive ID. Sessions and record versions are obtained during the run. |
+| Villages | Seeded governorate, disposable local authority in that governorate, existing village, and admin/editor accounts. [Fixture setup](../test/live/village-postman.cjs) |
 
-بدأ التحقق بجزء آمن من سبعة طلبات. لاحقًا جرى تشغيل المجموعة كاملة بنجاح عبر Newman، ثم تشغيل 63 طلبًا داخل Postman Desktop؛ استُبعد طلب Expired JWT من الواجهة فقط، وقد نجح عبر Newman بتوكن اختبار منتهي وموقّع بمفتاح خادم الاختبار. نتائج الأعداد والحالات دون كلمات مرور أوتوكنات محفوظة في `docs/postman-execution-results.json`. لم تُشغّل `test:e2e`؛ هذه نتائج المجموعة وJest وليست ادعاءً باجتياز مجموعة e2e المنفصلة.
+## Run with Newman
 
-أظهر فحص محلي دون كشف هويات الحسابات: ADMIN واحد وVIEWER واحد وVERIFIER واحد مفعّلون، ولا يوجد EDITOR. توجد قرية ومصدر واحد لكل منهما، ولا توجد سجلات PENDING في جدولي village_name وname_origin. بموافقة صاحبة المشروع استُخدمت القاعدة الموجودة لاختبارات الكتابة على سجلات جديدة فقط. أضاف التشغيلان الناجحان عشرة مستخدمين و12 سجل مراجعة و20 سجل تدقيق. لم يُعدّل حساب المدير أوكلمة مروره ولم تُحذف بيانات. فُحص التنفيذ أيضًا في `src/common/config/postgres-types.ts`: bigint يُحوّل إلى Number؛ المعرّفات المحلية الصغيرة متوافقة، أما معرّفات أكبر من حد JavaScript الآمن فهي قيد قائم في التطبيق.
-
-## التشغيل الذي أُنجز داخل الواجهة
-
-اختيرت البيئة Qaryati Local في تطبيق Postman Desktop، وضُبط base_url محليًا إلى `http://localhost:3109/api/v1`. أُدخلت بيانات ADMIN كقيم محلية، ولم تُصدّر البيئة بعد تعبئتها. شُغّل Runner بترتيب المجموعة الأصلي وiteration واحدة، مع إلغاء تحديد Expired JWT فقط. تظهر النتيجة: Passed 209، Failed 0، Skipped 0، Errors 0. بقيت شاشة النتائج مفتوحة للعرض. لا يعني Skipped 0 أن الطلب المستبعد شُغّل؛ فهو غير محدد أصلًا.
-
-حساب قاعدة البيانات لا يملك CREATE DATABASE؛ نجح تشغيل سابق على schema منفصل، ثم جرى الانتقال إلى القاعدة الموجودة بناءً على طلب صاحبة المشروع. الخادم الحالي على 3109 جلسة اختبار مؤقتة؛ المنفذ الافتراضي في المصدر ما زال 3000. لا تُصدّر البيئة الحالية ولا تشارك نتائج الطلبات الخام لأنها قد تتضمن كلمات مرور وتوكنات. ملف البيئة في المستودع ما زال فارغًا من الأسرار وallow_test_writes=false.
-
-## المتطلبات وتشغيل الخادم
-
-1. افتح Terminal داخل المستودع. تحتاج Node.js وnpm وPostgreSQL، وحزم المشروع (`npm.cmd ci` إذا لم تكن مثبتة).
-2. استخدم **قاعدة اختبار منفصلة قابلة للتخلص منها**. اضبط محليًا `.env`: `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE`, `JWT_SECRET`. يجب أن يكون JWT_SECRET عشوائيًا وطوله 32 محرفًا على الأقل. لا ترفعه إلى Git أو Postman.
-3. يحتاج التشغيل الكامل حساب ADMIN مفعّلًا وكلمة مروره المعروفة. لا يوجد تسجيل عام أو HTTP لإنشاء أول ADMIN. اطلب من مسؤول قاعدة الاختبار تجهيز حساب بكلمة مرور محلية وArgon2id؛ لا تستخدم كلمات المرور الحقيقية. إعداد `.env.example` وحده لا يثبت توفر جميع إعدادات المصادقة المطلوبة.
-4. يلزم وجود قرية ومصدر في قاعدة الاختبار؛ لا توجد واجهة لإنشاء المصادر ضمن الحزمة. اختر المعرّفات بالاستعلامات أدناه. المجموعة تنشئ أسماء وأصول أسماء جديدة فقط مرتبطة بهما.
-5. شغّل:
+Install the lockfile dependencies from the repository root with `npm.cmd ci`. Newman is pinned at 6.2.3. The built-in auth regression command builds the project and provisions its own isolated PostgreSQL cluster. Point `QARYATI_TEST_PG_BIN` to your locally installed PostgreSQL bin directory when the runner’s default path differs.
 
 ```powershell
-Set-Location 'C:\Users\Zain\OneDrive\Dokumente\Advanced-Software\Qaryati_Project'
-npm.cmd run build
-npm.cmd test -- --runInBand
-npm.cmd run start:dev
+npm.cmd run test:postman -- --allow-test-writes
 ```
 
-المنفذ هو `process.env.PORT` أو **3000** افتراضيًا. لا يوجد `setGlobalPrefix`؛ المسارات نفسها تحمل `api/v1`. القيمة المعتادة لـbase_url هي `http://localhost:3000/api/v1` دون `/` أخيرة. `JWT_EXPIRES_IN` ليس مصدر المدة الفعلية هنا؛ الوحدة تثبت HS256 ومدة 900 ثانية.
+For any individual collection or all 11, use the programmatic runner below with the prepared disposable backends and fixture table. Place the example in a temporary `postman-run.cjs` file containing only this code. Run it from the repository root. Pass environment overrides as an in-memory JSON map named `QARYATI_NEWMAN_INPUTS`, keyed by the collection suffix such as `P3`. Load actual disposable credentials from private input into the process environment. Keep them out of the command arguments, files, and logs. Each profile has its own disposable database and API.
 
-**تنبيه تطبيقي:** AppModule يشغّل migrations تلقائيًا (`migrationsRun: true`) و`synchronize: false`. استخدم قاعدة الاختبار قبل بدء التشغيل. في فحصنا كانت الهجرات مطبقة وشغّلنا الاتصالات بوضع القراءة فقط. أزل PGOPTIONS الخاص بالقراءة فقط عند التشغيل الكامل على قاعدة الاختبار، وإلا ستفشل الكتابة والأقفال.
+```js
+const { readFileSync } = require('node:fs');
+const newman = require(require.resolve('newman', { paths: [process.cwd()] }));
+const names = [
+  'API_Tests', 'BrowserAuth', 'CulturalElements', 'EconomicActivities',
+  'ExternalAPI', 'Facilities', 'Landmarks', 'P3', 'Sources',
+  'VillageAdmin', 'Villages',
+];
+const profiles = JSON.parse(process.env.QARYATI_NEWMAN_INPUTS || '{}');
+const selected = process.argv.slice(2);
+const read = file => JSON.parse(readFileSync(file, 'utf8'));
+const count = items => items.reduce((sum, item) =>
+  sum + (item.request ? 1 : count(item.item || [])), 0);
 
-## الاستيراد إلى Postman Desktop أو Web
+async function main() {
+  for (const name of selected.length ? selected : names) {
+    if (!names.includes(name)) throw new Error('Unknown collection');
+    const input = profiles[name];
+    if (!input || !/^http:\/\/(127\.0\.0\.1|localhost):[0-9]+\/api\/v1$/.test(input.base_url) ||
+        input.base_url !== input.isolated_test_base_url ||
+        input.allow_test_writes !== 'true' ||
+        input.test_environment !== 'isolated-disposable') {
+      throw new Error('Missing disposable target or write opt-in for ' + name);
+    }
+    const collection = read('postman/Qaryati_' + name + '.postman_collection.json');
+    const prefix = name === 'API_Tests' ? 'Qaryati' : 'Qaryati_' + name;
+    const environment = read('postman/' + prefix + '_Local.postman_environment.json');
+    const values = new Map(environment.values.map(value => [value.key, value]));
+    for (const [key, value] of Object.entries(input)) {
+      values.set(key, { ...values.get(key), key, value, enabled: true });
+    }
+    environment.values = Array.from(values.values());
+    const result = await new Promise((resolve, reject) => {
+      newman.run({
+        collection, environment, reporters: [], iterationCount: 1,
+        ignoreRedirects: true, timeoutRequest: 15000,
+        timeoutScript: 76000, timeout: 420000,
+      }, (error, summary) => {
+        if (error) reject(new Error('Newman could not complete ' + name));
+        else resolve(summary.run);
+      });
+    });
+    const { requests, assertions } = result.stats;
+    const planned = count(collection.item);
+    console.log(name, {
+      requests: requests.total, planned, assertions: assertions.total,
+      failed: assertions.failed, skipped: assertions.pending,
+    });
+    if (requests.total !== planned || result.failures.length || assertions.pending) {
+      process.exitCode = 1;
+    }
+  }
+}
 
-1. افتح Workspace الخاص باختبار المشروع واضغط **Import**.
-2. اختر الملفين `postman/Qaryati_API_Tests.postman_collection.json` و`postman/Qaryati_Local.postman_environment.json` من المستودع، ثم أكّد الاستيراد.
-3. من قائمة البيئة التي تظهر عندك الآن باسم **No Environment** اختر **Qaryati Local (private values only)**.
-4. افتح إعدادات البيئة وأدخل القيم المحلية الموضحة أدناه. اترك كلمات المرور والتوكنات خاصة ومحلية؛ لا تشارك البيئة بعد تعبئتها. تعليم المتغير secret ليس ضمانًا لمنع تصديره.
-5. في Postman Web يلزم Desktop Agent للوصول إلى localhost؛ أو استخدم تطبيق Desktop. التطبيق الحالي لا يضبط CORS في main.ts، لذلك تجنّب الاعتماد على Browser Agent للاتصال المحلي.
-6. افتح المجموعة ثم **Run collection**، واختر كل الطلبات بترتيبها، iteration واحدة. في التشغيل الأول يمكنك إلغاء تحديد Expired JWT حتى تجهّز توكنًا منتهيًا حقيقيًا. لا تشغّل المجلدات بترتيب عشوائي.
-7. راجع **Test Results** بعد الطلب أو تقرير Runner. `Scripts > After response` يعرض اختبارات الاستجابة؛ `Before request` يعرض متطلبات التشغيل والحماية.
-
-## متغيرات البيئة
-
-| المتغير | المطلوب |
-|---|---|
-| base_url | عنوان الخادم، يتضمن `/api/v1` |
-| admin_email / admin_password | حساب ADMIN في قاعدة الاختبار، قيم محلية فقط |
-| allow_test_writes | `false` افتراضيًا؛ غيّره إلى النص `true` بعد التأكد من قاعدة الاختبار |
-| fixture_village_id / fixture_source_id | معرّفا قرية ومصدر موجودين في قاعدة الاختبار |
-| nonexistent_record_id | عدد صحيح موجب غير موجود في أي من village_name وname_origin |
-| nonexistent_user_id | عدد صحيح موجب غير موجود في app_user |
-| expired_token | اختياري: JWT أصلي من الخادم نفسه بعد انقضاء 900 ثانية |
-| invalid_token | نص غير صالح متعمد؛ ليس JWT حقيقيًا أو سرًا |
-| admin_token / admin_id | يُحفظان تلقائيًا بعد نجاح دخول ADMIN |
-| editor_*, verifier_*, viewer_*, disabled_*, managed_* | تُولّد بيانات اختبار عشوائية وتحفظ IDs والتوكنات تلقائيًا |
-| run_tag | قيمة عشوائية جديدة عند طلب دخول ADMIN الأول |
-| name_*_id / origin_*_id | IDs سجلات الاختبار الستة من استجابات الإنشاء |
-
-طلب ADMIN الأول يمسح IDs وتوكنات حسابات الاختبار السابقة ويولّد كلمات مرور جديدة أثناء التشغيل. شغّل المجموعة من بدايتها لكل دورة. لا تعِد طلب تسجيل الدخول الأول وسط الدورة؛ سينشئ run_tag جديدًا. كل دورة ناجحة تضيف خمسة مستخدمين وستة سجلات مراجعة وسجلات تدقيق؛ المجموعة لا تحذفها ولا تعيد PENDING لسجلات موجودة. تخلّص من قاعدة الاختبار عبر إجراء مستقل يقرره صاحبها.
-
-إعداد متغيرات بنفس الاسم على مستوى Global أوCollection قد يغيّر أولوية القيم؛ استخدم البيئة المرفقة وحدها لهذه الأسماء.
-
-### اختيار بيانات المتطلبات دون تعديلها
-
-نفّذ في psql أو أداة PostgreSQL بصلاحية قراءة فقط:
-
-```sql
-BEGIN READ ONLY;
-SELECT id, name_ar FROM village ORDER BY id;
-SELECT id, title FROM source ORDER BY id;
-SELECT greatest(
-  coalesce((SELECT max(id) FROM village_name), 0),
-  coalesce((SELECT max(id) FROM name_origin), 0)
-) + 1 AS nonexistent_record_id;
-SELECT coalesce(max(id), 0) + 1 AS nonexistent_user_id FROM app_user;
-COMMIT;
+main().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
 ```
 
-تحقق من أن هذه المعرّفات لا تزال غير موجودة قبل الاختبار إذا كان مستخدمون آخرون يكتبون إلى القاعدة. لا توجد IDs قاعدة بيانات مثبتة في المجموعة.
+Run a single collection with `node <path-to-postman-run.cjs> P3` (substitute any suffix in the list). Run all 11 with `node <path-to-postman-run.cjs>` after providing all 11 profiles. Each collection runs from its first item, which establishes the fixture variables needed by later cases. Newman accepts an environment object so the example keeps overrides in memory. [Newman setup and Node usage](https://learning.postman.com/docs/collections/using-newman-cli/installing-running-newman) · [Newman options](https://learning.postman.com/docs/collections/using-newman-cli/newman-options)
 
-## المسارات والنتائج المتوقعة
+After every run, including failures, stop its API, dispose of its database and cluster or its owned Docker project and volume, stop local provider stubs, and clear the process environment and cookie jar. Run in-collection cleanup when offered. Disposal also removes resources whose API has no DELETE operation, such as governorates, name origins, and historical overviews. Retain summary counts for evidence. Review and sanitize any richer output before sharing it.
 
-| الطريقة والمسار بعد base_url | النتيجة |
-|---|---|
-| POST /auth/login | 200 مع access_token وtoken_type وexpires_in وuser؛ 401 لكلمة مرور خاطئة/حساب مفقود/معطّل؛ 400 للحقول الناقصة |
-| GET /users | 200، مصفوفة مستخدمين، ADMIN فقط |
-| POST /users | 201، مستخدم enabled=true دون passwordHash؛ 409 لتكرار email أوusername |
-| GET /users/:id | 200 أو404 لمعرّف غير موجود |
-| PATCH /users/:id/role | 200؛ 403 عند تعديل الدور الذاتي |
-| PATCH /users/:id/status | 200 مع enabled؛ 403 عند تغيير حالة الحساب الذاتي، حتى تفعيله |
-| GET /villages | 200 مع content وpage وsize وtotalElements وtotalPages |
-| POST /villages/:villageId/names | 201، سجل PENDING؛ ADMIN أوEDITOR |
-| POST /villages/:villageId/name-origins | 201، سجل PENDING؛ ADMIN أوEDITOR |
-| PATCH /verification/village-names/:id/status | 200 لقرار VERIFIED أوDISPUTED أوREJECTED على PENDING |
-| PATCH /verification/name-origins/:id/status | السلوك نفسه |
+## Error examples and provenance
 
-جميع المسارات المحمية: 401 دون JWT صالح أو عند تعطيل صاحبه؛ 403 لدور لا يملك الإذن. DTO غير صالح يعطي 400. إعادة مراجعة سجل غير PENDING تعطي 409؛ سجل مفقود يعطي 404. `status=PENDING` صالح كقيمة enum في DTO لكن الخدمة ترفضه كقرار مراجعة بـ400؛ ID غير موجب أو غير رقمي للمراجعة يعطي 400.
+All saved success examples come from live runs. A saved **Sanitized Newman example** uses a captured response for the same operation and status. A saved **OpenAPI contract example** illustrates an outcome that the live runs did not observe for that operation. The request descriptions identify the status observed for the specific scenario. The examples replace credential, token, cookie, identity, and correlation values with placeholders or synthetic values.
 
-الخطأ يتضمن statusCode وcode وmessage وrequestId وtimestamp وpath؛ أخطاء DTO تتضمن fieldErrors. عند دخول ناجح تتفحص المجموعة بنية JWT وHS256 وsub وrole ومدة 900 ثانية، ولا تدّعي أن فك payload يثبت التوقيع. الخادم هو الذي يتحقق من التوقيع. Guard يعيد تحميل الدور والتفعيل من قاعدة البيانات في كل طلب، فلا يعتمد على role القديم داخل JWT.
+Errors use the shared JSON structure with `statusCode`, `code`, `message`, `requestId`, `timestamp`, and `path`. Validation may include a `fieldErrors` array of `field` and `message` pairs. Match `requestId` to the `X-Request-Id` response header. Use the operation’s error list to distinguish validation, authentication, permissions, missing resources, stale versions, and business rules. The saved examples also document additional statuses such as rate limiting or provider unavailability where applicable. [API error model](error-model.md)
 
-## مصفوفة الصلاحيات
+## Latest whole-project run
 
-| العملية | ADMIN | EDITOR | VERIFIER | VIEWER |
-|---|---|---|---|---|
-| قراءة القرى والأسماء وأصولها | نعم | نعم | نعم | نعم |
-| إنشاء وتعديل القرى والأسماء وأصولها | نعم | نعم | لا | لا |
-| حذف قرية أو اسم قرية | نعم | لا | لا | لا |
-| إدارة المستخدمين | نعم | لا | لا | لا |
-| مراجعة الأسماء والأصول | نعم | لا | نعم | لا |
+**2026-11-30**, Newman **6.2.3**, disposable PostgreSQL **18** on loopback. All 11 collections ran **743 requests** and **2,094 assertions**. **2,083 passed, 11 failed, none skipped.** The collections cover **84/84 OpenAPI operations**. The example library contains **4,283 saved responses** across the 743 request items, including 3,128 sanitized live examples and 1,155 labeled contract examples.
 
-المصفوفة تصف Controllers الفعلية؛ المجموعة لا تختبر كل عمليات CRUD أوالحذف الخاصة بزملاء الفريق. تثبت القراءة للأدوار الأربعة، وتستخدم EDITOR لإنشاء سجلات الاختبار وVERIFIER وADMIN للمراجعة، وتختبر 403 لإدارة المستخدمين والمراجعة. لا يوجد DELETE لأصل الاسم في Controller الحالي.
+The checkout used for this run still has the request-ID expectations from Task 3. The shared middleware replaces an oversized request ID with a generated ID. The existing writes therefore succeed and change the later fixture read-backs. The failed counts are **3 Facilities**, **3 Economic Activities**, and **5 Sources**. All remaining collections passed. The available checkout did not support a verified zero-failure Task 4 result. [Request ID policy](backend-security-validation.md)
 
-## التحقق من Audit Logging
-
-لا يوجد audit HTTP endpoint؛ المجلد خالٍ من الطلبات عمدًا. يُنشأ audit داخل المعاملة نفسها لتغيير الدور والحالة والمراجعة. فشل حفظ التدقيق يُفشل المعاملة. تسجيل الدخول، محاولات الدخول الفاشلة، وإنشاء المستخدم لا تستدعي AuditService حاليًا رغم وجود قيم CREATE وLOGIN_FAILED في enum. `request_id` قد يكون NULL؛ الاستدعاءات الحالية لا تمرره.
-
-قبل التشغيل احتفظ بوقت البداية من `SELECT now();` وعدد سجلات كل كيان مستهدف. بعد التشغيل انسخ IDs من البيئة إلى متغيرات psql التالية. `\prompt` يطلب قيمة دون تضمينها في المستودع:
-
-```sql
-\prompt 'managed_id: ' target_user_id
-\prompt 'admin_id: ' actor_admin_id
-\prompt 'name_verified_id (كرر لكل سجل من الستة): ' reviewed_id
-\prompt 'VillageName أو NameOrigin: ' reviewed_type
-BEGIN READ ONLY;
-SELECT id, user_id, entity_type, entity_id, action,
-       old_value, new_value, created_at, request_id
-FROM audit_log
-WHERE (entity_type = 'AppUser' AND entity_id = :'target_user_id'::bigint)
-   OR (entity_type = :'reviewed_type' AND entity_id = :'reviewed_id'::bigint)
-ORDER BY id;
-
-SELECT action = 'UPDATE' AS correct_action,
-       user_id = :'actor_admin_id'::bigint AS correct_actor,
-       old_value, new_value, created_at
-FROM audit_log
-WHERE entity_type = 'AppUser' AND entity_id = :'target_user_id'::bigint
-ORDER BY id;
-COMMIT;
-```
-
-تحقّق يدويًا من الآتي مع سجل كل طلب ووقته:
-
-| العملية | entity_type | action | old_value | new_value والفاعل |
-|---|---|---|---|---|
-| تغيير الدور | AppUser | UPDATE | role=VIEWER | role=EDITOR، user_id=admin_id |
-| التعطيل | AppUser | UPDATE | enabled=true | enabled=false، ADMIN |
-| التفعيل | AppUser | UPDATE | enabled=false | enabled=true، ADMIN |
-| المراجعة VERIFIED | VillageName أوNameOrigin | VERIFY | dataStatus=PENDING | dataStatus=VERIFIED، verifiedBy=verifier_id |
-| المراجعة DISPUTED | VillageName أوNameOrigin | VERIFY | dataStatus=PENDING | dataStatus=DISPUTED، verifiedBy=admin_id |
-| المراجعة REJECTED | VillageName أوNameOrigin | REJECT | dataStatus=PENDING | dataStatus=REJECTED، verifiedBy=verifier_id |
-
-لكل سجل مراجعة يجب أن يطابق user_id قيمة verifiedBy، وأن يطابق new_value.verifiedAt الحقل verified_at في جدول الكيان، وأن يكون created_at ضمن وقت الاختبار. تأكد أن old_value وnew_value لا يحتويان كلمات مرور أوتوكنات. سجل المستخدم managed يتوقع له ثلاثة أحداث UPDATE في دورة ناجحة، وسجل DISABLED حدث تعطيل إضافي. لكل سجل مراجعة جديد حدث واحد. قارن العدد قبل وبعد محاولات 400/401/403/404/409: لا ينبغي أن تنتج أحداث نجاح. نُفّذت هذه الفحوص للعمليات الجديدة: 20 سجل تدقيق من التشغيلين الناجحين؛ تطابقت القيم القديمة والجديدة وقرارات المراجعة والفاعل والتوقيت. الاستعلامات أعلاه تبقى وسيلة لإعادة التحقق.
-
-## إعادة التشغيل وتصدير النتائج
-
-التشغيل الكامل باستخدام Newman، بعد تجهيز القيم محليًا على قاعدة الاختبار:
-
-```powershell
-npm.cmd exec --yes --package=newman@6.2.3 -- newman run postman/Qaryati_API_Tests.postman_collection.json -e C:/private/Qaryati_Local.private.json --reporters cli,json,junit --reporter-json-export C:/private/qaryati-results.json --reporter-junit-export C:/private/qaryati-results.xml
-```
-
-`C:/private/...` أمثلة لمسارات محلية تختارها وتجهزها بنفسك. لا تضع كلمات مرور في command-line أوترفع البيئة الخاصة. تقارير Newman قد تتضمن Authorization وكلمات المرور في الطلبات؛ راجعها ونقّحها قبل المشاركة. يفضّل مشاركة ملخص الأعداد والنتائج بعد حذف الأسرار. استخدم Runner لمراجعة النتائج، ويمكن تصدير run إذا كان خيار التصدير متاحًا في نسختك.
-
-لإعادة الجزء الآمن الذي نُفّذ، أنشئ نسخة مؤقتة من المجموعة بهذه الطلبات فقط، مع الاحتفاظ بـevents؛ يمكن تشغيل أوامر PowerShell الآتية من جذر المستودع:
-
-```powershell
-$source = Get-Content postman/Qaryati_API_Tests.postman_collection.json -Raw | ConvertFrom-Json
-$names = @('Nonexistent account', 'Missing credentials DTO', 'Invalid JWT', 'Request without token', 'Unauthorized user creation', 'Unauthenticated review village-names', 'Unauthenticated review name-origins')
-foreach ($folder in $source.item) { $folder.item = @($folder.item | Where-Object { $_.name -in $names }) }
-$source.item = @($source.item | Where-Object { $_.item.Count -gt 0 })
-$smokePath = Join-Path $env:TEMP 'Qaryati-smoke.postman_collection.json'
-$source | ConvertTo-Json -Depth 100 | Set-Content $smokePath -Encoding utf8
-# أدخل ID غير موجود من استعلام القراءة السابق، ولا تكتب قيمة ثابتة من جهاز آخر.
-$absentRecord = Read-Host 'nonexistent_record_id'
-npm.cmd exec --yes --package=newman@6.2.3 -- newman run $smokePath -e postman/Qaryati_Local.postman_environment.json --env-var base_url=http://localhost:3000/api/v1 --env-var "nonexistent_record_id=$absentRecord"
-```
-
-غيّر عنوان الخادم إلى 3107 فقط إذا شغّلته على ذلك المنفذ. هذا الجزء لا يحتاج كلمات مرور ولا يكتب بيانات. لا تساوي بين اجتيازه واجتياز المجموعة الكاملة.
-
-## Git والمراجعة
-
-توثيق واختبارات Diala Bakeer. إصلاحات الكود محفوظة على feature/diala-auth-users-verification، وتتضمنها أيضًا نسخة feature/diala-postman-api-tests حتى تُشغّل المجموعة ضد الكود المصحح. فرع Postman يحتوي المجموعة وتوثيق النتائج. لا تُرفع البيئة الخاصة أو الأسرار. لم يُنفّذ merge مع main ضمن هذا التحديث.
+See the [testing strategy and reproducibility guide](testing-reproducibility.md) for test layers and isolation.

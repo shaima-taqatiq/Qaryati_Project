@@ -458,6 +458,8 @@ The team API contract also includes existing unprefixed routes, including applic
 
 ## API Documentation
 
+Open Swagger UI at [`/api/docs`](http://localhost:3000/api/docs) on the running API, or download the [combined OpenAPI specification](docs/qaryati.openapi.json). The team uses the [Postman collections](postman/) as its agreed equivalent API documentation. They cover all 84 operations and include authentication instructions, parameters, schemas, and saved response examples. The [Postman guide](docs/postman-api-testing.md) lists the collections, local environments, and Newman results.
+
 ### Complete Team API Reference
 
 - [Team API reference](docs/api-reference.md)
