@@ -214,14 +214,33 @@ async function main() {
   } finally {
     fs.unlinkSync(pw);
   }
-  pg = owned(path.join(pgBin, 'postgres.exe'), [
+   pg = owned(path.join(pgBin, 'postgres.exe'), [
     '-D',
     data,
     '-h',
     '127.0.0.1',
     '-p',
     String(pgPort),
-  ]);
+  ], {
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+
+  pg.stderr.on('data', (chunk) => {
+    const message = String(chunk);
+    for (const line of message.split(/\r?\n/)) {
+      if (/FATAL:|PANIC:|Permission denied|could not|Access is denied/i.test(line)) {
+        console.error('[PostgreSQL startup]', line.replaceAll(password, '[REDACTED]'));
+      }
+    }
+  });
+
+  pg.on('error', (error) => {
+    console.error('[PostgreSQL spawn]', error.code || 'UNKNOWN');
+  });
+
+  pg.on('exit', (code) => {
+    console.log('[PostgreSQL exit code]', code);
+  });
   const connection = {
     host: '127.0.0.1',
     port: pgPort,
