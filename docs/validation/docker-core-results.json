@@ -1,0 +1,263 @@
+{
+  "startedAt": "2026-11-28T16:43:39.160Z",
+  "finishedAt": "2026-11-28T16:43:42.431Z",
+  "status": "PASS",
+  "environment": {
+    "composeProject": "qaryati-integration",
+    "database": "qaryati_docker_test",
+    "baseUrl": "http://127.0.0.1:3000/api/v1"
+  },
+  "total": 60,
+  "passed": 60,
+  "failed": 0,
+  "failure": null,
+  "results": [
+    {
+      "name": "Docker API container exists",
+      "status": "PASS"
+    },
+    {
+      "name": "Docker PostgreSQL container exists",
+      "status": "PASS"
+    },
+    {
+      "name": "API belongs to isolated Compose project",
+      "status": "PASS"
+    },
+    {
+      "name": "PostgreSQL belongs to isolated Compose project",
+      "status": "PASS"
+    },
+    {
+      "name": "Both containers running",
+      "status": "PASS"
+    },
+    {
+      "name": "PostgreSQL healthy",
+      "status": "PASS"
+    },
+    {
+      "name": "API targets isolated database",
+      "status": "PASS"
+    },
+    {
+      "name": "API published on loopback only",
+      "status": "PASS"
+    },
+    {
+      "name": "PostgreSQL published on isolated loopback port",
+      "status": "PASS"
+    },
+    {
+      "name": "Isolated PostgreSQL volume",
+      "status": "PASS"
+    },
+    {
+      "name": "Database identity",
+      "status": "PASS"
+    },
+    {
+      "name": "Eight migrations applied",
+      "status": "PASS"
+    },
+    {
+      "name": "Bootstrap ADMIN exists",
+      "status": "PASS"
+    },
+    {
+      "name": "Anonymous access rejected: HTTP 401 (actual 401)",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid login rejected: HTTP 401 (actual 401)",
+      "status": "PASS"
+    },
+    {
+      "name": "ADMIN login: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Access token issued",
+      "status": "PASS"
+    },
+    {
+      "name": "ADMIN users read: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Villages list: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Source fixture created",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid village rejected: HTTP 400 (actual 400)",
+      "status": "PASS"
+    },
+    {
+      "name": "Create village: HTTP 201 (actual 201)",
+      "status": "PASS"
+    },
+    {
+      "name": "Read village: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Update village: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Village version incremented",
+      "status": "PASS"
+    },
+    {
+      "name": "Village update persisted in PostgreSQL",
+      "status": "PASS"
+    },
+    {
+      "name": "Negative population rejected: HTTP 400 (actual 400)",
+      "status": "PASS"
+    },
+    {
+      "name": "Create population: HTTP 201 (actual 201)",
+      "status": "PASS"
+    },
+    {
+      "name": "Read population list: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Update population: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Population version incremented",
+      "status": "PASS"
+    },
+    {
+      "name": "Population update persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "Create historical event: HTTP 201 (actual 201)",
+      "status": "PASS"
+    },
+    {
+      "name": "Read historical event: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Read historical timeline: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Update historical event: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "Historical event version incremented",
+      "status": "PASS"
+    },
+    {
+      "name": "Historical update persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "Create VIEWER: HTTP 201 (actual 201)",
+      "status": "PASS"
+    },
+    {
+      "name": "VIEWER response excludes credentials",
+      "status": "PASS"
+    },
+    {
+      "name": "User creation has request ID",
+      "status": "PASS"
+    },
+    {
+      "name": "User creation audit correlated",
+      "status": "PASS"
+    },
+    {
+      "name": "VIEWER login: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "VIEWER token issued",
+      "status": "PASS"
+    },
+    {
+      "name": "VIEWER can read villages: HTTP 200 (actual 200)",
+      "status": "PASS"
+    },
+    {
+      "name": "VIEWER cannot access users: HTTP 403 (actual 403)",
+      "status": "PASS"
+    },
+    {
+      "name": "VIEWER cannot create village: HTTP 403 (actual 403)",
+      "status": "PASS"
+    },
+    {
+      "name": "VIEWER cannot create population: HTTP 403 (actual 403)",
+      "status": "PASS"
+    },
+    {
+      "name": "VIEWER cannot create historical event: HTTP 403 (actual 403)",
+      "status": "PASS"
+    },
+    {
+      "name": "Denied village write not persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "VIEWER logout: HTTP 204 (actual 204)",
+      "status": "PASS"
+    },
+    {
+      "name": "Revoked VIEWER token rejected: HTTP 401 (actual 401)",
+      "status": "PASS"
+    },
+    {
+      "name": "Delete historical event: HTTP 204 (actual 204)",
+      "status": "PASS"
+    },
+    {
+      "name": "Deleted historical event returns 404: HTTP 404 (actual 404)",
+      "status": "PASS"
+    },
+    {
+      "name": "Delete population: HTTP 204 (actual 204)",
+      "status": "PASS"
+    },
+    {
+      "name": "Population deleted from PostgreSQL",
+      "status": "PASS"
+    },
+    {
+      "name": "Delete village: HTTP 204 (actual 204)",
+      "status": "PASS"
+    },
+    {
+      "name": "Deleted village returns 404: HTTP 404 (actual 404)",
+      "status": "PASS"
+    },
+    {
+      "name": "ADMIN logout: HTTP 204 (actual 204)",
+      "status": "PASS"
+    },
+    {
+      "name": "Revoked ADMIN token rejected: HTTP 401 (actual 401)",
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "Representative Docker integration tests.",
+    "Not the complete Postman regression.",
+    "Disposable source, viewer and audit records retained.",
+    "Additional fixtures may remain after failure.",
+    "No credentials or access tokens retained in report."
+  ]
+}

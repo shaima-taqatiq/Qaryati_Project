@@ -1,0 +1,58 @@
+{
+  "startedAt": "2026-11-27T11:28:25.664Z",
+  "scope": "NestJS + isolated PostgreSQL + k6 authenticated domain writes",
+  "checks": [
+    {
+      "name": "Owned cluster verified before CREATE DATABASE",
+      "status": "PASS"
+    },
+    {
+      "name": "Disposable database and cluster identity verified before application startup",
+      "status": "PASS"
+    },
+    {
+      "name": "Actual NestJS build ready after migrations on isolated database only",
+      "status": "PASS"
+    },
+    {
+      "name": "Verified isolated P3 database before seeding",
+      "status": "PASS"
+    },
+    {
+      "name": "P3 fixture villages verified",
+      "status": "PASS"
+    },
+    {
+      "name": "Verified isolated database before team writes",
+      "status": "PASS"
+    },
+    {
+      "name": "Team write fixtures verified",
+      "status": "PASS"
+    },
+    {
+      "name": "Team authenticated write benchmark passed",
+      "status": "PASS"
+    }
+  ],
+  "cleanup": {
+    "apiStopped": true,
+    "runnerStopped": true,
+    "postgresStopped": true,
+    "ownedTemporaryDirectoryRemoved": true
+  },
+  "reportDirectory": "C:\\Users\\Zain\\Downloads\\Qaryati_Performance_Reviewed\\Qaryati_Project-main\\.tmp\\validation\\frontend-integration-Jf1egM",
+  "performance": {
+    "workload": "Team authenticated domain writes",
+    "iterations": 50,
+    "virtualUsers": 5,
+    "modules": [
+      "Village",
+      "Population",
+      "History"
+    ],
+    "productionClaim": false
+  },
+  "finishedAt": "2026-11-27T11:28:39.612Z",
+  "status": "PASS"
+}

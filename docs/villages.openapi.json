@@ -1,0 +1,3837 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Qaryati Villages and Lookups",
+    "version": "1.0.0",
+    "description": "Authenticated village records, alternative names, name origins and administrative lookups. Cookie-authenticated writes require an allowed Origin and session-bound CSRF protection."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Villages"
+    },
+    {
+      "name": "Village Names"
+    },
+    {
+      "name": "Name Origins"
+    },
+    {
+      "name": "Governorates"
+    },
+    {
+      "name": "Local Authorities"
+    }
+  ],
+  "paths": {
+    "/api/v1/villages": {
+      "get": {
+        "operationId": "listVillages",
+        "tags": [
+          "Villages"
+        ],
+        "summary": "List villages",
+        "description": "Search matches part of an Arabic or English name or a non-rejected alternative name, case-insensitively. Filters combine. Ties use ascending village ID.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page number."
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size."
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Trimmed search term. Blank means no search."
+          },
+          {
+            "in": "query",
+            "name": "governorateId",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Exact governorate ID."
+          },
+          {
+            "in": "query",
+            "name": "localAuthorityId",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Exact local authority ID."
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string",
+              "default": "createdAt,desc"
+            },
+            "description": "nameAr, nameEn or createdAt, optionally followed by a comma and asc or desc (case-insensitive). A field alone sorts ascending."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List villages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillagePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination, filter, sort or unknown query field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cookie authentication rejected the transport or supplied Origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createVillage",
+        "tags": [
+          "Villages"
+        ],
+        "summary": "Create a village",
+        "description": "The slug must be unique. A supplied local authority must belong to the governorate.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a village.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageRecord"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI identifying the created resource.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/v1/villages/1"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Village slug already exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Resource already exists",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown governorate or local authority, or the authority belongs to another governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Local authority must belong to the selected governorate",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVillage"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{id}": {
+      "get": {
+        "operationId": "getVillage",
+        "tags": [
+          "Villages"
+        ],
+        "summary": "Get a village",
+        "description": "Includes its governorate and nullable local authority.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a village.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed (numeric string is expected)",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cookie authentication rejected the transport or supplied Origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateVillage",
+        "tags": [
+          "Villages"
+        ],
+        "summary": "Update a village",
+        "description": "Requires the current version and increments it on success. The slug is immutable. Omitting nameEn preserves it. Omitting localAuthorityId clears the association.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Update a village.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Village was modified; reload and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Village was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown governorate or local authority, or the authority belongs to another governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Local authority must belong to the selected governorate",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVillage"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteVillage",
+        "tags": [
+          "Villages"
+        ],
+        "summary": "Delete a village",
+        "description": "Deletes the village without an expected version.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted. Empty response body."
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed (numeric string is expected)",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A database reference prevents deletion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Resource cannot be modified because it is referenced by another resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageId}/names": {
+      "get": {
+        "operationId": "listVillageNames",
+        "tags": [
+          "Village Names"
+        ],
+        "summary": "List village names",
+        "description": "Returns all review statuses ordered by ascending ID. The controller declares nameType and dataStatus separately, but the global whitelist rejects these query keys with HTTP 400 because PageQueryDto does not declare them.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "villageId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page number."
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size."
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Accepted by PageQueryDto but does not change the fixed ordering."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List village names.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageNamePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or pagination, or an unsupported query field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed (numeric string is expected)",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cookie authentication rejected the transport or supplied Origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createVillageName",
+        "tags": [
+          "Village Names"
+        ],
+        "summary": "Create a village name",
+        "description": "Creates a PENDING record with a source reference.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "villageId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a village name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageNameRecord"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI identifying the created resource.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/v1/villages/1/names/1"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The village already has this name and type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Resource already exists",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown source or periodTo earlier than periodFrom.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Source does not exist",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVillageName"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageId}/names/{nameId}": {
+      "put": {
+        "operationId": "updateVillageName",
+        "tags": [
+          "Village Names"
+        ],
+        "summary": "Update a village name",
+        "description": "Requires the current version. Only supplied fields change. A successful update increments version and returns a VERIFIED record to PENDING with its verification metadata cleared.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "villageId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "nameId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Update a village name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageNameRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record not found in this village.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Record not found in this village.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version or duplicate village name and type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Village name was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown source or periodTo earlier than periodFrom.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Source does not exist",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVillageName"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteVillageName",
+        "tags": [
+          "Village Names"
+        ],
+        "summary": "Delete a village name",
+        "description": "Deletes the named record in this village without an expected version.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "villageId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "nameId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted. Empty response body."
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed (numeric string is expected)",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village name not found in this village.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village name not found in this village.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/names/1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageId}/name-origins": {
+      "get": {
+        "operationId": "listNameOrigins",
+        "tags": [
+          "Name Origins"
+        ],
+        "summary": "List name origins",
+        "description": "Returns all review statuses ordered by ascending ID. The controller declares dataStatus separately, but the global whitelist rejects these query keys with HTTP 400 because PageQueryDto does not declare them.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "villageId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page number."
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size."
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Accepted by PageQueryDto but does not change the fixed ordering."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List name origins.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameOriginPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or pagination, or an unsupported query field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed (numeric string is expected)",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cookie authentication rejected the transport or supplied Origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createNameOrigin",
+        "tags": [
+          "Name Origins"
+        ],
+        "summary": "Create a name origin",
+        "description": "Creates a PENDING record with a source reference.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "villageId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a name origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameOriginRecord"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI identifying the created resource.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/v1/villages/1/name-origins/1"
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown source.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Source does not exist",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNameOrigin"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageId}/name-origins/{id}": {
+      "put": {
+        "operationId": "updateNameOrigin",
+        "tags": [
+          "Name Origins"
+        ],
+        "summary": "Update a name origin",
+        "description": "Requires the current version. Only supplied fields change. A successful update increments version and returns a VERIFIED record to PENDING with its verification metadata cleared.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "villageId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Update a name origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameOriginRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins/1",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record not found in this village.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Record not found in this village.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Name origin was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins/1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown source.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Source does not exist",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/name-origins/1"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNameOrigin"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/governorates": {
+      "get": {
+        "operationId": "listGovernorates",
+        "tags": [
+          "Governorates"
+        ],
+        "summary": "List governorates",
+        "description": "Returns an unpaginated array ordered by English name ascending.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List governorates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GovernorateRecord"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cookie authentication rejected the transport or supplied Origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createGovernorate",
+        "tags": [
+          "Governorates"
+        ],
+        "summary": "Create a governorate",
+        "description": "Requires an ADMIN session.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorateRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate Arabic or English name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Resource already exists",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGovernorate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/governorates/{id}": {
+      "get": {
+        "operationId": "getGovernorate",
+        "tags": [
+          "Governorates"
+        ],
+        "summary": "Get a governorate",
+        "description": "Looks up the resource by ID.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorateRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed (numeric string is expected)",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cookie authentication rejected the transport or supplied Origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Unknown governorate.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateGovernorate",
+        "tags": [
+          "Governorates"
+        ],
+        "summary": "Update a governorate",
+        "description": "Partial update. Omitted fields are preserved. No version is required.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Update a governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorateRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Governorate not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Governorate not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate Arabic or English name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Resource already exists",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/governorates/1"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGovernorate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/local-authorities": {
+      "get": {
+        "operationId": "listLocalAuthorities",
+        "tags": [
+          "Local Authorities"
+        ],
+        "summary": "List local authorities",
+        "description": "Returns an unpaginated array ordered by English name ascending.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "governorateId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Filter by governorate ID. The controller converts the value to a number and applies a truthy filter."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List local authorities.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LocalAuthorityRecord"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cookie authentication rejected the transport or supplied Origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLocalAuthority",
+        "tags": [
+          "Local Authorities"
+        ],
+        "summary": "Create a local authority",
+        "description": "Requires an ADMIN session.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create a local authority.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalAuthorityRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Governorate not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Governorate not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate Arabic name within the governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Resource already exists",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLocalAuthority"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/local-authorities/{id}": {
+      "get": {
+        "operationId": "getLocalAuthority",
+        "tags": [
+          "Local Authorities"
+        ],
+        "summary": "Get a local authority",
+        "description": "Looks up the resource by ID.",
+        "x-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a local authority.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalAuthorityRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed (numeric string is expected)",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cookie authentication rejected the transport or supplied Origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown local authority.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Unknown local authority.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateLocalAuthority",
+        "tags": [
+          "Local Authorities"
+        ],
+        "summary": "Update a local authority",
+        "description": "Partial update. Omitted fields are preserved. No version is required.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Update a local authority.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalAuthorityRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path parameter or request data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1",
+                  "fieldErrors": [
+                    {
+                      "field": "unexpected",
+                      "message": "property unexpected should not exist"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role or invalid browser origin or CSRF proof.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "You do not have permission to access this resource",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Local authority or referenced governorate not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Local authority or referenced governorate not found.",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate Arabic name within the governorate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Resource already exists",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required for cookie-authenticated requests with a Content-Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/local-authorities/1"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLocalAuthority"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "HS256 access token, lifetime 900 seconds. Never paste real tokens into shared documentation. A signed UUID jti and active matching PostgreSQL session are mandatory; legacy unregistered JWTs are rejected."
+      },
+      "browserCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-qaryati_access",
+        "description": "Production HttpOnly Secure SameSite=Lax host-only JWT cookie, Path=/. Not JavaScript-readable. Enabled only with BROWSER_AUTH_ENABLED=true. Explicit local HTTP development uses qaryati_dev_access. Do not combine with Bearer. Swagger Try it out deliberately omits cookies."
+      },
+      "csrfCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-qaryati_csrf",
+        "description": "HttpOnly Secure SameSite=Lax signed double-submit CSRF cookie. Must equal X-CSRF-Token and have the correct purpose/session binding. Local HTTP development uses qaryati_dev_csrf. The browser manages this cookie; obtain the matching header value from JSON."
+      },
+      "csrfHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "The signed CSRF value returned by bootstrap/browser login. This is not a JWT. Must match the CSRF cookie and validate for login or the current session. Never place it in a URL or logs."
+      }
+    },
+    "schemas": {
+      "FieldError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ]
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "statusCode",
+          "code",
+          "message",
+          "requestId",
+          "timestamp",
+          "path"
+        ],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        }
+      },
+      "DatabaseId": {
+        "oneOf": [
+          {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        ],
+        "description": "Current responses may contain a number or decimal string. Treat IDs as opaque. The shared pg BIGINT-to-Number parser is unchanged and can lose precision above Number.MAX_SAFE_INTEGER."
+      },
+      "GovernorateRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/DatabaseId"
+          },
+          "nameAr": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn"
+        ]
+      },
+      "LocalAuthorityRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/DatabaseId"
+          },
+          "governorateId": {
+            "type": "integer"
+          },
+          "nameAr": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "authorityType": {
+            "type": "string",
+            "enum": [
+              "MUNICIPALITY",
+              "VILLAGE_COUNCIL",
+              "JOINT_COUNCIL",
+              "OTHER"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "governorateId",
+          "nameAr",
+          "nameEn",
+          "authorityType"
+        ]
+      },
+      "CreateGovernorate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "nameAr",
+          "nameEn"
+        ]
+      },
+      "UpdateGovernorate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          }
+        }
+      },
+      "CreateLocalAuthority": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "governorateId": {
+            "type": "integer"
+          },
+          "nameAr": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "authorityType": {
+            "type": "string",
+            "enum": [
+              "MUNICIPALITY",
+              "VILLAGE_COUNCIL",
+              "JOINT_COUNCIL",
+              "OTHER"
+            ]
+          }
+        },
+        "required": [
+          "governorateId",
+          "nameAr",
+          "authorityType"
+        ]
+      },
+      "UpdateLocalAuthority": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "governorateId": {
+            "type": "integer"
+          },
+          "nameAr": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "authorityType": {
+            "type": "string",
+            "enum": [
+              "MUNICIPALITY",
+              "VILLAGE_COUNCIL",
+              "JOINT_COUNCIL",
+              "OTHER"
+            ]
+          }
+        }
+      },
+      "CreateVillage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "nameAr": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "governorateId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "localAuthorityId": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          }
+        },
+        "required": [
+          "slug",
+          "nameAr",
+          "governorateId"
+        ]
+      },
+      "UpdateVillage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "nameEn": {
+            "type": "string",
+            "maxLength": 150,
+            "nullable": true
+          },
+          "governorateId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "localAuthorityId": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "nameAr",
+          "governorateId",
+          "version"
+        ]
+      },
+      "VillageRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "governorate": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "nameAr": {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              "nameEn": {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "nameAr",
+              "nameEn"
+            ]
+          },
+          "localAuthority": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "nameAr": {
+                "type": "string"
+              },
+              "nameEn": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "nameAr",
+              "nameEn"
+            ],
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nameAr",
+          "nameEn",
+          "governorate",
+          "localAuthority",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ]
+      },
+      "CreateVillageName": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 10,
+            "nullable": true,
+            "default": "ar"
+          },
+          "nameType": {
+            "type": "string",
+            "enum": [
+              "SPELLING",
+              "TRANSLITERATION",
+              "FORMER",
+              "HISTORICAL"
+            ]
+          },
+          "periodFrom": {
+            "type": "integer",
+            "nullable": true
+          },
+          "periodTo": {
+            "type": "integer",
+            "nullable": true
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "name",
+          "nameType",
+          "sourceId"
+        ]
+      },
+      "UpdateVillageName": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "nameType": {
+            "type": "string",
+            "enum": [
+              "SPELLING",
+              "TRANSLITERATION",
+              "FORMER",
+              "HISTORICAL"
+            ]
+          },
+          "periodFrom": {
+            "type": "integer",
+            "nullable": true
+          },
+          "periodTo": {
+            "type": "integer",
+            "nullable": true
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "CreateNameOrigin": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "meaning": {
+            "type": "string",
+            "minLength": 1
+          },
+          "explanation": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "meaning",
+          "sourceId"
+        ]
+      },
+      "UpdateNameOrigin": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "meaning": {
+            "type": "string",
+            "minLength": 1
+          },
+          "explanation": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "VillageNameRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "villageId": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "sourceId": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "dataStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "DISPUTED",
+              "REJECTED"
+            ]
+          },
+          "createdBy": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifiedBy": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "nullable": true
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "nameType": {
+            "type": "string",
+            "enum": [
+              "SPELLING",
+              "TRANSLITERATION",
+              "FORMER",
+              "HISTORICAL"
+            ]
+          },
+          "periodFrom": {
+            "type": "integer",
+            "nullable": true
+          },
+          "periodTo": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "sourceId",
+          "dataStatus",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "verifiedBy",
+          "verifiedAt",
+          "version",
+          "name",
+          "language",
+          "nameType",
+          "periodFrom",
+          "periodTo"
+        ]
+      },
+      "NameOriginRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "villageId": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "sourceId": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "dataStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "DISPUTED",
+              "REJECTED"
+            ]
+          },
+          "createdBy": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifiedBy": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "nullable": true
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "sourceId",
+          "dataStatus",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "verifiedBy",
+          "verifiedAt",
+          "version",
+          "meaning",
+          "explanation"
+        ]
+      },
+      "VillagePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VillageRecord"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "VillageNamePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VillageNameRecord"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "NameOriginPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameOriginRecord"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      }
+    }
+  }
+}

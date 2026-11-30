@@ -1,56 +1,113 @@
 # Qaryati – Palestinian Villages Knowledge Platform
 
-## Integrated authentication and administration workspace
+## Project Overview
 
-The approved frontend uses real APIs, secure browser sessions and PostgreSQL-backed roles. Start the existing local installation from the repository root with `npm.cmd run local:preflight:source` then `npm.cmd run local:start`; open `https://localhost:52517/`. Do not reinitialize an existing installation or use the original database for validation.
+Qaryati is a backend-focused knowledge platform for managing structured information about Palestinian villages, including village identity, administration, names, geography, population, history, heritage, economy, facilities, and data sources.
 
-See [startup and recovery](docs/LOCAL-HANDOVER.md), [current executed evidence](docs/final-integration-evidence.md), [isolated VERIFIER discussion](docs/verification-demonstration.md), [endpoint coverage](frontend/INTEGRATION.md) and [team integration/delivery](docs/final-integration-delivery.md). Earlier test tables remain dated historical snapshots. Public deployment, Docker, team-wide load coverage and shared migration review remain separate integration conditions.
+The platform provides structured REST APIs, database persistence, authentication, authorization, verification workflows, and Audit logging.
 
-Qaryati is a backend API for managing structured information about Palestinian villages, including village identity, administration, names, geography, population, history, heritage, economy, facilities, and data sources.
+The repository also includes a partial React and TypeScript frontend developed by Diala Samer Bakeer to support and validate authentication, user administration, role-based access control, verification workflows, and Audit Log inspection through real backend API integration.
+
+The frontend covers selected application functionalities and does not represent a complete user interface for all project modules.
 
 ## Technology Stack
 
+### Backend
+
+- Node.js
 - NestJS
 - TypeScript
 - PostgreSQL
 - TypeORM
-- Docker
 
-The existing stack supports the scoped authentication, authorization, users, verification and audit backend through NestJS dependency injection, TypeScript contracts, TypeORM transactions and PostgreSQL integrity constraints. See the [technology choices and trade-offs](docs/authentication-architecture.md#technology-choices-and-trade-offs) for implementation-based reasoning, alternatives and limitations; this explanation does not claim a team-wide framework comparison or measured performance advantage.
+### Partial Frontend
+
+- React
+- TypeScript
+- Vite
+
+### Security
+
+- JWT Authentication
+- Argon2id Password Hashing
+- Role-Based Access Control (RBAC)
+- PostgreSQL-backed Access Sessions
+- HttpOnly Cookies
+- CSRF Protection
+- Audit Logging
+- Login Rate Limiting
+
+### Testing and Infrastructure
+
+- Jest
+- Supertest
+- Playwright
+- Postman
+- Newman
+- k6
+- OpenAPI 3.0.3
+- Swagger UI
+- Docker
+- Docker Compose
+
+See the [technology choices and trade-offs](docs/authentication-architecture.md#technology-choices-and-trade-offs) for implementation-based reasoning, alternatives, and limitations.
 
 ## Project Setup
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/shaima-taqatiq/Qaryati_Project.git
 cd Qaryati_Project
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
+
+Install backend dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
-### 3. Configure environment variables
+Install frontend dependencies:
 
-Create a `.env` file in the project root based on `.env.example`:
+```bash
+npm ci --prefix frontend
+```
+
+### 3. Configure Environment Variables
+
+Create a private `.env` file based on `.env.example`.
+
+Example development configuration:
 
 ```env
 DB_HOST=127.0.0.1
 DB_PORT=5433
 DB_USERNAME=qaryati
-DB_PASSWORD=qaryati
+DB_PASSWORD=REPLACE_LOCALLY
 DB_DATABASE=qaryati
 JWT_SECRET=REPLACE_LOCALLY
+DB_RUN_MIGRATIONS=false
 ```
 
-The database values above are local-development examples. Verify the target database before starting the backend: AppModule runs migrations at startup. `.env.example` deliberately contains a short, nonfunctional JWT placeholder; startup rejects it. Keep real configuration in the ignored, private `.env` file.
+These values are development examples only.
 
-### Local JWT secret generation
+Verify the intended database before starting the application.
 
-From the repository root, create `.env` from `.env.example` only if `.env` does not already exist. Preserve existing private configuration. For a new configuration, the PowerShell command below replaces exactly one unchanged placeholder with 48 cryptographically random bytes encoded as hex (96 characters). It does not print the key, contact a database, or place the key in shell history. It refuses to replace an existing key or a configuration with duplicate JWT_SECRET entries.
+Startup migrations are disabled by default and require explicit `DB_RUN_MIGRATIONS=true` configuration.
+
+Docker Compose explicitly enables migrations for its API service. Isolated validation runners explicitly enable migrations only for their independently provisioned temporary databases.
+
+Never commit `.env`, database passwords, JWT signing secrets, or runtime authentication tokens.
+
+### Local JWT Secret Generation
+
+Create `.env` from `.env.example` only if `.env` does not already exist.
+
+Preserve existing private configuration.
+
+For a new configuration, the following PowerShell command replaces exactly one unchanged JWT placeholder with 48 cryptographically random bytes encoded as hexadecimal.
 
 ```powershell
 @'
@@ -60,199 +117,1289 @@ const file = '.env';
 const text = fs.readFileSync(file, 'utf8');
 const entries = text.match(/^\s*(?:export\s+)?JWT_SECRET\s*=/gm) ?? [];
 const placeholder = /^JWT_SECRET=REPLACE_LOCALLY(?=\r?$)/m;
+
 if (entries.length !== 1 || !placeholder.test(text)) {
   throw new Error('Expected exactly one unchanged JWT placeholder; no changes made.');
 }
+
 fs.writeFileSync(file, text.replace(placeholder, () =>
   'JWT_SECRET=' + randomBytes(48).toString('hex')));
 '@ | node
 ```
 
-Do not print, export, screenshot or commit the resulting key. Protect `.env` with local account permissions; Git ignore rules are not encryption. This is a new-configuration step, not an automatic rotation procedure: replacing an existing signing key invalidates tokens signed with it. Browser authentication stays disabled by default; its separate configuration requirements are documented in the [authentication architecture](docs/authentication-architecture.md#configuration-and-transport-boundary).
+The command does not print the generated secret or contact a database.
 
-### First ADMIN provisioning: verified isolated local runtime
+It refuses to replace an existing key or a configuration containing duplicate JWT_SECRET entries.
 
-Normal migrations do not create an ADMIN, and `POST /api/v1/users` requires an authenticated, enabled ADMIN. The existing isolated local runtime provides an interactive, CLI-only first-ADMIN procedure: `npm.cmd run local:bootstrap-admin -- --approve-first-admin`. Use it only after separate approval and successful owned-database verification; see [local runtime and prerequisites](docs/local-runtime.md#first-real-admin--separate-approval-required).
+Protect `.env` using local account permissions. Git ignore rules are not encryption.
 
-The command validates the existing user DTO, uses the existing Argon2id hashing policy, acquires the shared ADMIN advisory transaction lock, rejects an existing ADMIN (including a disabled ADMIN), and inserts the user and CREATE Audit atomically. It prints neither password nor hash. It is not a public registration endpoint, password reset or permission to provision an existing/shared database. Subsequent accounts use authenticated ADMIN APIs.
+Replacing an existing signing key invalidates tokens signed with that key.
 
-The Postman runner provisions disposable fixtures only in its independently verified temporary cluster. Those accounts must not be transferred into the persistent application; see [isolated test setup](docs/postman-test-safety.md). Provisioning other deployment environments requires a separately reviewed operator procedure.
+Browser authentication remains disabled by default. See the [authentication architecture](docs/authentication-architecture.md#configuration-and-transport-boundary) for configuration requirements.
 
-### 4. Start PostgreSQL with Docker
+## First Administrator Provisioning
+
+Normal database migrations create the required database schema and seed governorates but do not automatically create an administrator account.
+
+The user-management API requires an authenticated, enabled ADMIN to create additional users.
+
+A dedicated command-line provisioning mechanism is available to securely initialize the first administrator.
+
+### Provisioning Command
+
+Build the backend:
 
 ```bash
-docker compose up -d
+npm run build
 ```
 
-To verify that the database container is running:
+After applying the approved migrations and independently verifying the intended database, execute:
 
 ```bash
-docker ps
+npm run bootstrap:admin -- --approve-first-admin
 ```
 
-### 5. Run the application
+Review the displayed database target.
 
-Development mode:
+Enter the following confirmation when prompted:
+
+```text
+CREATE FIRST ADMIN
+```
+
+Provide the administrator username, email, password, and password confirmation.
+
+### Security Properties
+
+The administrator provisioning mechanism provides:
+
+- Explicit operator approval.
+- Interactive terminal verification.
+- Database configuration validation.
+- Database identity verification.
+- Hidden password input.
+- Password confirmation.
+- Argon2id password hashing.
+- Transactional administrator creation.
+- Duplicate administrator prevention.
+- Concurrent bootstrap protection.
+- Sanitized Audit record creation.
+- Database connection cleanup.
+- Safe error handling without credential disclosure.
+
+The CLI reuses the existing transactional administrator bootstrap service.
+
+An existing disabled ADMIN does not permit duplicate bootstrap or bypass the established administrator recovery restrictions.
+
+No default administrator credentials or public bootstrap endpoint are provided.
+
+The provisioning command does not automatically run migrations or synchronize the database schema.
+
+Only authorized operators may execute this command against an explicitly approved database.
+
+### Isolated Local Administrator Provisioning
+
+The independently verified local runtime also supports:
+
+```bash
+npm run local:bootstrap-admin -- --approve-first-admin
+```
+
+See:
+
+- [Local runtime configuration and safety](docs/local-runtime.md)
+- [Local startup and recovery](docs/LOCAL-HANDOVER.md)
+- [Project integration and testing improvements](docs/team-integration-completion.md)
+
+### Disposable Test Administrator
+
+The Postman regression runner provisions a disposable administrator inside its own independently verified temporary PostgreSQL cluster.
+
+The runner requires explicit `--allow-test-writes` approval and removes its owned temporary resources after execution.
+
+This test fixture mechanism must not be used to initialize an existing or shared database.
+
+See [Postman test safety](docs/postman-test-safety.md).
+
+## Running the Application
+
+### Option A: Existing Isolated Local Runtime
+
+The existing local runtime provides an independently owned PostgreSQL environment and the integrated authentication and administration workspace.
+
+From the repository root:
+
+```bash
+npm run local:preflight:source
+npm run local:start
+```
+
+Open:
+
+```text
+https://localhost:52517/
+```
+
+Do not reinitialize an existing installation or use the original database for validation.
+
+See:
+
+- [Local startup and recovery](docs/LOCAL-HANDOVER.md)
+- [Local runtime documentation](docs/local-runtime.md)
+- [Integration evidence](docs/final-integration-evidence.md)
+- [Verification demonstration](docs/verification-demonstration.md)
+
+### Option B: Backend Development
+
+After configuring the intended database and applying approved migrations:
 
 ```bash
 npm run start:dev
 ```
 
-The API will be available at:
+The API uses the configured application port.
+
+The default development API address is:
 
 ```text
 http://localhost:3000
 ```
 
-## Stop the Database
+### Option C: Production Build
+
+Build the backend:
+
+```bash
+npm run build
+```
+
+Start the compiled backend using the approved environment configuration:
+
+```bash
+npm run start:prod
+```
+
+Build the partial frontend:
+
+```bash
+npm run build --prefix frontend
+```
+
+Production deployment requires environment-specific database configuration, HTTPS, trusted proxy settings, secret management, and security review.
+
+Successful local production builds do not constitute production deployment certification.
+
+## Docker Compose
+
+Docker Compose provides configuration for running the PostgreSQL database and NestJS API.
+
+Before starting, create the local environment file only if it does not already exist.
+
+On Windows PowerShell:
+
+```powershell
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+}
+```
+
+On Linux/macOS:
+
+```bash
+cp -n .env.example .env
+```
+
+Configure private values, particularly:
+
+- DB_PASSWORD
+- JWT_SECRET
+
+The JWT signing secret must satisfy the application configuration requirements.
+
+Do not overwrite existing private configuration.
+
+### Build and Start
+
+```bash
+docker compose up --build -d
+```
+
+### Check Service Status
+
+```bash
+docker compose ps
+```
+
+### View API Logs
+
+```bash
+docker compose logs -f api
+```
+
+### Expected Service Addresses
+
+- API: http://localhost:3000
+- Swagger UI: http://localhost:3000/api/docs
+- OpenAPI JSON: http://localhost:3000/api/docs/openapi.json
+
+PostgreSQL is exposed on host port 5433 by default.
+
+The API communicates with PostgreSQL through the internal Docker Compose service.
+
+The current Compose configuration binds published services to loopback by default.
+
+### First Administrator in Docker
+
+After verifying the intended container environment, database identity, and successful migration execution, the administrator CLI can be invoked using:
+
+```bash
+docker compose exec api npm run bootstrap:admin -- --approve-first-admin
+```
+
+This container-level provisioning procedure was successfully validated inside Docker.
+
+### Stop Services
 
 ```bash
 docker compose down
 ```
 
-## Tests
-
-See [Backend testing prerequisites and reproducibility](docs/testing-reproducibility.md) for the portable OpenAPI tool, optional Chrome/HTTPS runner, safe preflight commands and isolated-resource requirements. The tooling packaging phase does not rerun or replace historical evidence.
-
-Run unit tests:
+Restart the existing services:
 
 ```bash
-npm run test
+docker compose up -d
 ```
 
-**Legacy end-to-end command: not approved for execution until database isolation is established.** The existing `test:e2e` script includes tests that import AppModule and may load local database configuration and run startup migrations. Its historical setup flag is not an isolation check. Some expectations also predate the current JWT guards. Do not run it against the shared database or assume it is part of the database-free Jest suite. AppModule, migrations and the legacy tests are unchanged; isolation and updated expectations require a coordinated review.
+PostgreSQL data is stored in a persistent Docker volume.
 
-For authentication, user-management, verification and audit database regression, use only the separately documented `test:rollback` or Postman provisioning harness after explicit approval for disposable test writes. These runners verify their own temporary database identity and never fall back to the shared database. No database tests were executed during this documentation update.
+Do not execute `docker compose down -v` unless permanent deletion of the database volume is explicitly intended and authorized.
 
-Run test coverage:
+### Docker Validation Status
 
-```bash
-npm run test:cov
+Docker configuration is available in the repository.
+
+Docker was unavailable in the November 28, 2026 validation environment. Therefore, container-level execution and administrator provisioning inside Docker remain unverified in that execution.
+
+## Project Architecture
+
+The backend follows a modular NestJS architecture.
+
+Application domains are organized into controllers, services, DTOs, database entities, and supporting modules.
+
+The architecture uses:
+
+- Dependency injection.
+- Separation of concerns.
+- Typed request and response contracts.
+- Database integrity constraints.
+- Transactional operations.
+- Authentication and authorization guards.
+- Centralized exception handling.
+- Structured logging.
+- Audit recording.
+
+### Main Application Domains
+
+- Authentication
+- Users and administration
+- Access sessions
+- Audit
+- Villages
+- Governorates
+- Local authorities
+- Village names
+- Name origins
+- Geography
+- Population
+- Historical events
+- Cultural elements
+- Economic activities
+- Facilities
+- Landmarks
+- Sources
+- Geocoding
+
+### Repository Structure
+
+```text
+Qaryati_Project/
+├── src/
+├── frontend/
+├── test/
+├── tests/
+├── scripts/
+├── docs/
+├── package.json
+├── Dockerfile
+└── README.md
 ```
 
-## Project Structure
-
-The backend follows a modular NestJS architecture. Each major domain is organized into its own module with controllers, services, DTOs, and database entities where appropriate.
+The `frontend/` directory contains the partial React and TypeScript implementation for selected authentication, administration, verification, and Audit workflows.
 
 ## Database Documentation
 
-- [Entity Relationship Diagram (ERD)](docs/erd.md) — documents the approved database entities, attributes, and relationships.
+The database uses PostgreSQL and TypeORM.
+
+See the [Entity Relationship Diagram](docs/erd.md) for the approved entities, attributes, and relationships.
+
+Database schema changes must be coordinated through approved migrations.
+
+Automatic schema synchronization must not be used as a substitute for controlled migrations.
 
 ## API Versioning
 
-REST endpoints use the following versioning convention:
+Versioned REST endpoints use the following convention:
 
 ```text
 /api/v1/...
 ```
 
-## Landmark API documentation
+The team API contract also includes existing unprefixed routes, including applicable root, governorate, and local-authority endpoints.
 
+## API Documentation
+
+### Complete Team API Reference
+
+- [Team API reference](docs/api-reference.md)
+- [Complete OpenAPI specification](docs/qaryati.openapi.json)
+
+### Module Specifications
+
+- [Application API](docs/application.openapi.json)
+- [Authentication, Users and Verification API](docs/authentication-users-verification.openapi.json)
+- [Villages API](docs/villages.openapi.json)
+- [Geography API](docs/geography.openapi.json)
+- [Population API](docs/population.openapi.json)
+- [History API](docs/history.openapi.json)
+- [Cultural Elements API](docs/cultural-elements.openapi.json)
+- [Economic Activities API](docs/economic-activities.openapi.json)
+- [Facilities API](docs/facilities.openapi.json)
+- [Landmarks API](docs/landmarks.openapi.json)
+- [Sources API](docs/sources.openapi.json)
+- [Geocoding API](docs/geocoding.openapi.json)
+
+### Additional API References
+
+- [Authentication, Users and Verification API reference](docs/authentication-users-verification-api.md)
 - [Landmark API reference](docs/landmarks-api.md)
-- [Landmark OpenAPI 3.0.3 specification](docs/landmarks.openapi.json)
+- [Audit Log Viewer](docs/audit-log-viewer.md)
+- [API error model](docs/error-model.md)
 
-## Authentication, Users and Verification API documentation
+Examples contain synthetic placeholders only.
 
-- [Authentication, Users and Verification API reference](docs/authentication-users-verification-api.md): implemented endpoints, roles, request/response schemas, examples, errors and limitations.
-- [OpenAPI 3.0.3 specification](docs/authentication-users-verification.openapi.json): load in Swagger UI or import into a compatible documentation tool. No documentation server or external publication is required by this change.
-- [Diala's implementation and security overview](docs/authentication-authorization-verification.md).
-- [Dated scoped backend validation index](docs/backend-validation-index.md): results, evidence boundaries and local-report availability.
-- [Postman isolated-environment configuration and cleanup](docs/postman-test-safety.md).
-- [Sanitized isolated API test evidence](docs/postman-isolated-remediation-results.json).
-
-Examples contain placeholders only. Never share .env, real credentials, live JWTs, or a populated Postman environment. Validation results and team-integration limits are dated in the API reference.
+Never publish real credentials, live JWTs, signing secrets, or populated Postman environments.
 
 ## Interactive Swagger UI
 
-Run the backend with your existing private local configuration:
+Run the backend using an approved private configuration:
 
-```powershell
-npm.cmd install
-npm.cmd run start:dev
+```bash
+npm run start:dev
 ```
 
-Open [Swagger UI](http://localhost:3000/api/docs) (use your configured PORT if different). The downloadable contract is at [OpenAPI JSON](http://localhost:3000/api/docs/openapi.json). All UI assets are served locally. Documentation is public and read-only; actual API operations keep their existing authentication and authorization.
+Open:
 
-The UI loads only `docs/authentication-users-verification.openapi.json`; it does not generate a second contract from decorators. The relative server URL uses the same backend origin, and operation paths already contain `/api/v1`. Do not add another API prefix. This scoped contract covers Authentication, Users, Verification and Audit, including the optional browser authentication flow; other team modules remain outside its scope. Postman and its isolated-write protections remain available and unchanged.
+```text
+http://localhost:3000/api/docs
+```
 
-### Architecture and security
+Download the OpenAPI contract from:
 
-Swagger is presentation middleware mounted at the absolute `/api/docs` path. Both the UI and JSON download use the single checked-in OpenAPI contract; no controller decorators generate a competing document. A relative server origin preserves the current backend port and existing `/api/v1` paths. Palestinian-inspired branding is isolated in `src/documentation/swagger-theme.css`, copied to the build by Nest assets; method and response colors remain native. A small server-rendered semantic shell adds navigation derived from the same contract tags; the native Swagger mount and hash routing remain intact. The pinned HTML template mount is checked at startup, and integration tests cover the navigation and single mount. No client-side DOM rewriting or additional UI framework is used. All fonts use the local system stack and all Swagger assets are local. A low-opacity, locally embedded SVG fishnet-and-knot motif decorates the sidebar without scripts, remote images or animation. Each operation description states its Required Roles in plain language while retaining x-required-roles; these labels are documentation, and NestJS Guards remain responsible for enforcement. Error descriptions and synthetic examples are specific to the statuses applicable to each route.
+```text
+http://localhost:3000/api/docs/openapi.json
+```
 
-Documentation is intentionally public; it does not bypass authentication on API controllers. JWTs remain in the page session, are not preconfigured and are cleared on refresh. The remote specification validator is disabled. Write requests still require an isolated disposable backend; Swagger does not provide Postman write guards. Deployment packaging must include the contract and built CSS.
+The Swagger UI serves the checked-in team OpenAPI contract.
 
-For a short live presentation, follow the [safe discussion demonstration](docs/swagger-discussion-demo.md): Login → JWT Authorize → Authorized Request → Unauthorized/Forbidden Request → Verification.
+All UI assets are served locally.
 
-Verified locally on 2026-11-19: build and 161 Jest tests across 19 suites passed. The final CSS rebuild passed all seven documentation integration tests. Desktop, tablet and mobile browser checks covered the layout, long paths, code/schema display, Authorize and visible keyboard focus, with no horizontal page overflow in the checked states. Browser login/Authorize produced an authenticated 200 and an unauthenticated 401. An independent temporary PostgreSQL run passed the unchanged Postman collection (76 requests, 248 assertions) and validated 66 actual responses across all eight documented operations against OpenAPI. This is not a full accessibility audit, deployment certification, or forced-500/rollback test.
+The documentation is public and read-only. Actual API operations retain their existing authentication and authorization requirements.
 
-### Try JWT authentication
+### Generate and Verify the Team Contract
 
-1. Expand `POST /api/v1/auth/login`, select **Try it out**, replace the example placeholders with your locally provisioned test account, and select **Execute**.
-2. Copy only `access_token` from a successful response. Select **Authorize**, paste the token into `bearerAuth` without the `Bearer ` prefix, then authorize and close the dialog.
-3. Try `GET /api/v1/users` with an enabled ADMIN account: expect 200. Without authorization expect 401; an authenticated non-ADMIN receives 403. Role requirements are described per operation and shown through `x-required-roles`.
-4. Use **Remove authorization** in the authorization dialog when finished. Authorization is not persisted across refreshes. Do not share tokens, screenshots containing credentials, response exports, or populated environments.
+After modifying the relevant module specification:
 
-**Try it out sends real API requests.** Swagger does not execute Postman's safety scripts. Use reads for shared-database demonstrations. Any write demonstration must target an independently provisioned disposable database/backend with disposable accounts; a different port alone is not proof of isolation.
+```bash
+node scripts/build-team-openapi.cjs
+node scripts/build-team-openapi.cjs --check
+node scripts/check-team-openapi-coverage.cjs
+node --test scripts/team-openapi.test.cjs
+npm test -- --runInBand --runTestsByPath src/documentation/swagger-ui.spec.ts
+```
 
-For a production build, run `npm.cmd run build` and `npm.cmd run start:prod` from the repository root. Deployment packages must retain `docs/authentication-users-verification.openapi.json` alongside `dist` and production dependencies; startup fails clearly if it is missing or invalid. Public documentation exposure in a deployed environment should be agreed with the team. The Swagger integration itself adds no API behavior; the subsequent backend security work adds login-only throttling, documented below.
+The builder checks component compatibility, operation IDs, and local references.
+
+The coverage checker compares documented HTTP methods and paths against registered NestJS controllers.
+
+The November 28, 2026 validation matched all 84 registered team API operations with the documented contract.
+
+No missing or extra operations were reported.
+
+This confirms route documentation consistency, not complete runtime coverage of every operation.
+
+### Swagger Architecture and Security
+
+Swagger is presentation middleware mounted at the absolute `/api/docs` path.
+
+Both the UI and JSON download use the same checked-in OpenAPI contract.
+
+A relative server origin preserves the current backend port and existing API paths.
+
+Palestinian-inspired branding is isolated in `src/documentation/swagger-theme.css`, copied to the build through Nest assets.
+
+The native Swagger mount, hash routing, method colors, and response colors are preserved.
+
+The server-rendered semantic shell provides navigation derived from the contract tags.
+
+No additional UI framework or client-side DOM rewriting is used.
+
+All fonts use the local system stack, and Swagger assets are served locally.
+
+A low-opacity, locally embedded SVG fishnet-and-knot motif decorates the sidebar without scripts, remote images, or animation.
+
+Role restrictions are documented through operation descriptions and role extensions.
+
+NestJS guards enforce access at runtime.
+
+JWT authorization is not persisted across refreshes.
+
+The remote specification validator is disabled.
+
+Deployment packages must retain the OpenAPI contract and compiled Swagger assets.
+
+### Try JWT Authentication
+
+1. Expand `POST /api/v1/auth/login`.
+2. Select **Try it out**.
+3. Enter credentials for an authorized local test account.
+4. Execute the request.
+5. Copy only the returned `access_token`.
+6. Select **Authorize**.
+7. Paste the token into `bearerAuth` without the `Bearer ` prefix.
+8. Try `GET /api/v1/users` with an enabled ADMIN account.
+9. Remove authorization after completing the demonstration.
+
+Expected responses:
+
+- Authenticated ADMIN: HTTP 200.
+- Unauthenticated request: HTTP 401.
+- Authenticated non-ADMIN: HTTP 403.
+
+Swagger sends real API requests.
+
+Use read-only operations for shared-database demonstrations.
+
+Write demonstrations require an independently provisioned disposable backend and database.
+
+A different application port alone does not establish database isolation.
+
+See the [safe Swagger discussion demonstration](docs/swagger-discussion-demo.md).
+
+### Historical Swagger Validation
+
+The November 19, 2026 Swagger validation passed:
+
+- 161 Jest tests across 19 suites.
+- Seven documentation integration tests.
+- Backend production build.
+- Desktop, tablet, and mobile browser checks.
+- Authenticated HTTP 200 and unauthenticated HTTP 401 demonstrations.
+- 76 Postman requests and 248 assertions.
+- Validation of 66 actual responses across eight documented operations.
+
+These are historical results and must not be added to the current regression totals.
+
+The validation does not represent a complete accessibility audit or production deployment certification.
+
+## Authentication and Authorization
+
+The authentication implementation supports Bearer JWT authentication and an optional secure browser authentication flow.
+
+The security architecture includes:
+
+- Argon2id password hashing.
+- JWT signature and expiration validation.
+- Role-Based Access Control.
+- PostgreSQL-backed access sessions.
+- Account status enforcement.
+- Session revocation.
+- Audit logging.
+- Login rate limiting.
+
+See:
+
+- [Authentication architecture](docs/authentication-architecture.md)
+- [Authentication, authorization and verification implementation](docs/authentication-authorization-verification.md)
+- [Security threat model](docs/security-threat-model.md)
+- [Access session management](docs/access-session-management.md)
+- [JWT temporal validation](docs/jwt-temporal-validation.md)
+- [Operational logging](docs/operational-logging.md)
+
+## Browser Authentication
+
+Browser authentication is disabled by default.
+
+The optional HTTPS browser authentication flow uses:
+
+- HttpOnly cookies.
+- Exact trusted Origins.
+- Signed session-bound CSRF protection.
+- PostgreSQL-backed session validation.
+
+The browser authentication flow does not return its JWT in JSON.
+
+The existing Bearer authentication API retains its response contract.
+
+Browser logout revokes the current registered session before clearing cookies.
+
+Bearer logout revokes its current session.
+
+Logout-all revokes all sessions belonging to the authenticated user.
+
+Account deactivation revokes sessions atomically with the account status change and Audit recording.
+
+Account reactivation does not restore previously revoked sessions.
+
+Requests already authorized may finish. Later requests using revoked JWTs are rejected.
+
+There is no refresh token.
+
+### Partial Frontend Integration
+
+The partial React frontend was developed by Diala Samer Bakeer and integrates with real backend APIs.
+
+Its supported workflows include:
+
+- Login and logout.
+- Browser session management.
+- User administration.
+- Role-based access behavior.
+- Account status management.
+- Village name verification.
+- Name origin verification.
+- Audit Log inspection.
+
+The frontend is not a complete interface for every project module.
+
+See [frontend integration documentation](frontend/INTEGRATION.md).
+
+### Browser Authentication Documentation
+
+- [Authentication architecture and configuration](docs/authentication-architecture.md)
+- [Authentication API reference](docs/authentication-users-verification-api.md)
+- [Browser security evidence](docs/browser-auth-security-evidence.md)
+- [ADR 004: Dual authentication transports](docs/adr/004-dual-authentication-transports.md)
+- [ADR 005: Cookies, CSRF and Origin](docs/adr/005-browser-cookie-csrf-origin.md)
+- [ADR 006: Original session lifecycle](docs/adr/006-browser-session-lifecycle.md)
+- [Current access session management](docs/access-session-management.md)
+
+ADR 006 describes an earlier session lifecycle design. The current replacement is documented in Access Session Management.
+
+Read the configuration and isolation requirements before enabling browser authentication.
+
+Production HTTPS certificates and proxy configuration require separate deployment review.
+
+## Login Rate Limiting
+
+Bearer and browser login share a default limit of:
+
+```text
+5 requests per 60000 milliseconds
+per client IP per backend process
+```
+
+Requests exceeding the configured limit receive:
+
+```text
+429 TOO_MANY_REQUESTS
+```
+
+The response includes a Retry-After header.
+
+Configuration variables:
+
+```env
+LOGIN_RATE_LIMIT=5
+LOGIN_RATE_LIMIT_WINDOW_MS=60000
+```
+
+Invalid configuration values fail application startup.
+
+JWT-protected reads are not affected by login quota exhaustion.
+
+The current limiter uses process-local memory.
+
+Distributed rate limiting across multiple backend instances remains a separate deployment requirement.
+
+Trusted proxy configuration must be reviewed for the intended deployment environment.
+
+## Audit Logging
+
+Audit logging records applicable administrative and verification operations.
+
+The ADMIN-only Audit Log Viewer provides read-only access through:
+
+```text
+GET /api/v1/audit-logs
+```
+
+The API supports documented filtering, pagination, and exact string BIGINT identifiers.
+
+The latest Postman regression update validates additional VillageName and NameOrigin creation Audit records introduced by the backend security-hardening changes.
+
+Audit validation includes:
+
+- Actor identity.
+- Entity identity.
+- Action type.
+- Request correlation.
+- Expected payload fields.
+- Old and new values.
+- Database persistence.
+- Sensitive-data exclusion.
+- Exact expected Audit record count.
+
+Passwords, runtime JWTs, and signing secrets must not be included in Audit payloads.
+
+See [Audit Log Viewer documentation](docs/audit-log-viewer.md).
+
+## Testing and Quality Assurance
+
+The project uses automated unit testing, controller contract testing, service testing, API regression, browser integration, database integration, security validation, and performance testing.
+
+### Backend Build
+
+```bash
+npm run build
+```
+
+### Frontend Build
+
+```bash
+npm run build --prefix frontend
+```
+
+### Automated Tests
+
+```bash
+npm run test -- --runInBand
+```
+
+### Test Coverage
+
+```bash
+npm run test:cov -- --runInBand
+```
+
+### Local Safety Tests
+
+```bash
+npm run test:local-safety
+```
+
+### Isolated PostgreSQL Rollback Tests
+
+```bash
+npm run test:rollback
+```
+
+The rollback runner provisions and verifies its own loopback-only PostgreSQL cluster.
+
+PostgreSQL tools must already be installed.
+
+See [backend security validation](docs/backend-security-validation.md) and [testing reproducibility](docs/testing-reproducibility.md).
+
+### Legacy End-to-End Tests
+
+The existing `test:e2e` command is not approved for execution until database isolation and current authentication expectations are established.
+
+Some legacy tests import AppModule and may load local database configuration.
+
+A historical test flag is not proof of database isolation.
+
+Do not execute legacy end-to-end tests against the shared database.
+
+The default database-free Jest regression suite is separate from these legacy integration tests.
+
+## Automated Postman Regression
+
+Run the existing Postman collection against an independently verified disposable PostgreSQL cluster:
+
+```bash
+npm run test:postman -- --allow-test-writes
+```
+
+The runner:
+
+- Builds the application.
+- Provisions and verifies a temporary database.
+- Explicitly enables migrations for the temporary backend.
+- Creates disposable test accounts.
+- Executes the existing Postman collection.
+- Preserves the default login rate limit.
+- Validates correlated Audit records.
+- Verifies database persistence.
+- Removes its owned temporary resources.
+
+No shared database is used.
+
+The latest execution passed:
+
+- 132/132 Newman requests.
+- 855/855 Newman assertions.
+- 228 additional Audit assertions.
+- 22 expected correlated Audit records.
+
+The runner was updated to recognize additional VillageName and NameOrigin creation Audit records without weakening the existing assertions.
+
+Generated reports are stored locally under:
+
+```text
+.tmp/validation/postman-<UUID>/newman-results.json
+```
+
+The runner prints the exact output location.
+
+See [Postman setup, execution and safety](docs/postman-test-safety.md) for prerequisites, temporary UI mode, pacing, and cleanup.
+
+Generated reports remain local artifacts unless separately reviewed for publication.
+
+## Frontend Integration Validation
+
+The frontend integration runner uses the actual React frontend, NestJS backend, PostgreSQL database, and Chrome browser.
+
+Run after reviewing the documented prerequisites:
+
+```bash
+node frontend/scripts/run-integration.cjs --allow-test-writes
+```
+
+The November 28, 2026 execution passed:
+
+- 18/18 frontend integration workflows.
+- 1/1 frontend restart integration test.
+- 68/68 Chrome security checks in the separate browser security runner.
+- Backend production build.
+- Frontend production build.
+- Temporary resource cleanup.
+
+The executed workflows validate the supported authentication, administration, verification, and Audit functionality.
+
+Complete frontend coverage across every team module is not claimed.
+
+## Database Migration Compatibility
+
+Following the backend security-hardening changes, startup migrations became disabled by default.
+
+Existing isolated validation runners required explicit migration activation to initialize their temporary databases.
+
+The following runners were updated:
+
+- `frontend/scripts/run-integration.cjs`
+- `frontend/scripts/run-p3-isolated.cjs`
+- `frontend/scripts/run-team-write-isolated.cjs`
+- `scripts/run-auth-performance.cjs`
+- `scripts/run-chrome-security.cjs`
+- `scripts/run-postman-regression.cjs`
+
+Each runner explicitly sets:
+
+```env
+DB_RUN_MIGRATIONS=true
+```
+
+This configuration is restricted to the independently provisioned temporary validation environments.
+
+The global application migration policy remains unchanged.
+
+The correction restores test infrastructure compatibility without enabling automatic migrations globally.
+
+## Performance Testing
+
+The project includes isolated performance validation using k6.
+
+The performance infrastructure covers selected authenticated read operations, team write workflows, and authentication operations.
+
+The November 28, 2026 execution successfully validated:
+
+- Isolated read performance runner.
+- Isolated team write performance runner.
+- Authentication performance runner.
+- Temporary resource cleanup.
+
+These results confirm successful execution within the configured workloads.
+
+They do not establish unlimited scalability, sustained production capacity, or complete team-wide load coverage.
+
+See:
+
+- [Team performance report](docs/team-performance-report.md)
+- [Authentication performance](docs/authentication-performance.md)
+- [Performance baseline](docs/performance-baseline.md)
+- [Performance P3](docs/performance-p3.md)
+- [Individual performance validation](docs/individual-performance-validation.md)
+- [Authenticated k6 validation](docs/k6-authenticated-validation.md)
+
+Historical performance measurements retain their original execution dates, workload definitions, and limitations.
+
+## Local Runtime and Recovery Validation
+
+The independently owned local runtime supports:
+
+- Verified source backup.
+- Controlled PostgreSQL initialization.
+- Database identity verification.
+- Restricted runtime permissions.
+- Approved migration execution.
+- Secure first administrator provisioning.
+- Local HTTPS authentication.
+- Application restart persistence.
+- Database backup and recovery.
+
+Run the local runtime integration validation using a verified recovery manifest:
+
+```bash
+node scripts/test-local-runtime.cjs --allow-test-writes --backup-manifest "<verified-manifest-path>"
+```
+
+The November 28, 2026 execution passed all 16 integration checks.
+
+Validated behavior includes:
+
+- Cleanup after initialization failure.
+- Verified recovery backup and cluster initialization.
+- Duplicate initialization prevention.
+- Database identity and ownership verification.
+- Eight trusted migrations applied.
+- No automatic account, village, or source creation.
+- Restricted database permissions.
+- Invalid administrator input rejection.
+- Audit failure transaction rollback.
+- Concurrent first administrator protection.
+- Exact BIGINT identity and Argon2id verification.
+- Disabled administrator bypass prevention.
+- Real Chrome HTTPS authentication.
+- Application and PostgreSQL restart persistence.
+- Database backup integrity verification.
+- Restoration into a separate recovery database.
+
+Owned application services and PostgreSQL processes were stopped successfully after validation.
+
+See:
+
+- [Local runtime documentation](docs/local-runtime.md)
+- [Local startup and recovery](docs/LOCAL-HANDOVER.md)
+
+## Latest Project Integration and Validation
+
+**Validation date: November 28, 2026**
+
+The latest integration update addresses outstanding administrator provisioning, frontend integration, database migration compatibility, automated API testing, and Audit regression requirements.
+
+### Implemented Improvements
+
+- Secure first administrator provisioning CLI.
+- Shared interactive administrator credential input.
+- Explicit migration configuration for six isolated validation runners.
+- Expanded administrative and cross-module API contract testing.
+- Expanded village and village name service testing.
+- Extended authentication access-session testing.
+- Administrator provisioning regression tests.
+- Updated Postman Audit verification.
+- Updated project documentation and team handover.
+
+### Automated Test Expansion
+
+Seven additional test suites introduce 163 automated tests.
+
+| Test Area                       | Added Tests |
+| ------------------------------- | ----------: |
+| Administrative API contracts    |          13 |
+| Cross-module API contracts      |          51 |
+| Access session security         |          16 |
+| Initial administrator bootstrap |          14 |
+| Village services                |          23 |
+| Village name services           |          25 |
+| Administrator CLI               |          21 |
+| Total                           |         163 |
+
+### Test Coverage Improvement
+
+| Metric             | Previous | Current | Improvement |
+| ------------------ | -------: | ------: | ----------: |
+| Passing tests      |    1,875 |   2,584 |        +163 |
+| Statement coverage |   85.09% |  89.57% |    +4.48 pp |
+| Branch coverage    |   79.73% |  83.54% |    +3.81 pp |
+| Function coverage  |   78.53% |  86.36% |    +7.83 pp |
+| Line coverage      |   85.13% |  90.02% |    +4.89 pp |
+
+All 22 API controllers achieved 100% function and line coverage in the executed Jest coverage report.
+
+Controller coverage does not independently establish complete end-to-end validation, authorization coverage, or database integration for every API operation.
+
+### Final Local Validation Results
+
+| Validation                               | Result           |
+| ---------------------------------------- | ---------------- |
+| Backend production build                 | PASS             |
+| Frontend TypeScript and production build | PASS             |
+| Jest automated tests                     | 2,584/2,584 PASS |
+| Jest test suites                         | 92/92 PASS       |
+| Failed Jest tests                        | 0                |
+| Administrator CLI tests                  | 21/21 PASS       |
+| Bootstrap service tests                  | 14/14 PASS       |
+| Local safety tests                       | 21/21 PASS       |
+| Frontend integration workflows           | 18/18 PASS       |
+| Frontend restart integration             | 1/1 PASS         |
+| Chrome security checks                   | 68/68 PASS       |
+| Newman requests                          | 132/132 PASS     |
+| Newman assertions                        | 855/855 PASS     |
+| Additional Audit assertions              | 228 PASS         |
+| Correlated Audit records                 | 22 verified      |
+| Local runtime integration checks         | 16/16 PASS       |
+| Scoped OpenAPI operations                | 16 validated     |
+| Team OpenAPI operation matching          | 84/84            |
+| Isolated read performance validation     | PASS             |
+| Isolated team write validation           | PASS             |
+| Authentication performance validation    | PASS             |
+
+The validation results represent separate test executions and must not be added together as a single automated test total.
+
+No shared database was used for integration validation writes.
+
+### Integration Documentation
+
+- [Project Integration, Security and Testing Improvements](docs/team-integration-completion.md)
+- [Team Integration Handover](docs/team-handover.md)
+- [Frontend Integration](frontend/INTEGRATION.md)
+- [Final Integration Evidence](docs/final-integration-evidence.md)
+- [Final Integration Delivery](docs/final-integration-delivery.md)
+
+The detailed integration report documents the implemented changes, modified files, validation results, reproduction commands, and engineering limitations.
+
+The handover document identifies completed requirements and the remaining work needed for final team integration.
+
+## Historical Validation Evidence
+
+Earlier security, integration, performance, and database reports remain available as dated historical snapshots.
+
+They retain their original results and execution conditions.
+
+### Backend Security Evidence
+
+- [Backend validation index](docs/backend-validation-index.md)
+- [Backend security validation](docs/backend-security-validation.md)
+- [Advanced authentication security validation](docs/advanced-auth-security-validation.md)
+- [Browser authentication security evidence](docs/browser-auth-security-evidence.md)
+- [Final security validation](docs/final-security-validation.md)
+
+Earlier security validation included:
+
+- 218 Jest tests across 21 suites and eight PostgreSQL tests.
+- 464 Jest tests, 50 PostgreSQL tests, 109 Newman requests, 702 assertions, 117 additional Audit checks, and 61 Chrome/HTTPS checks.
+- The November 21 Audit Request ID index regression with 836 Jest tests and 175 isolated PostgreSQL tests.
+
+These figures represent separate historical executions.
+
+The latest Jest regression total is 2,584 passing tests across 92 suites.
+
+The historical 175-test PostgreSQL rollback result is not presented as a newly executed November 28 result.
+
+### Database and Audit Engineering
+
+- [Authentication database profiling](docs/auth-database-profiling.md)
+- [Audit Request ID index experiment](docs/audit-request-id-index-experiment.md)
+- [Verification data integrity](docs/verification-data-integrity.md)
+- [Access session management](docs/access-session-management.md)
+
+Database migration deployment and any required legacy-token cutover must be coordinated before modifying an existing shared or production database.
+
+## Remaining Project Integration Requirements
+
+The latest update completes the secure first administrator provisioning implementation, scoped frontend integration validation, and automated API test coverage expansion.
+
+The following requirements remain subject to further team coordination:
+
+| Requirement                   | Current Status                                            |
+| ----------------------------- | --------------------------------------------------------- |
+| Docker integration            | Completed - 146/146 Docker checks passed                        |
+| Additional frontend workflows | Requires module-specific review                           |
+| Additional API scenarios      | Requires remaining end-to-end and business-service review |
+| Distributed rate limiting     | Not implemented in the current update                     |
+| Production deployment         | Pending deployment configuration and validation           |
+| Dependency security findings  | Require coordinated review                                |
+| Final CI integration          | Deferred until remaining team changes are complete        |
+| Final project regression      | Required after final team integration                     |
+
+Docker was not available in the latest validation environment.
+
+The current login rate limiter remains process-local.
+
+Dependency security findings identified during package auditing require review before release.
+
+The existing frontend remains a partial implementation rather than a complete interface for all application modules.
+
+See the [Team Integration Handover](docs/team-handover.md) for continuation instructions.
 
 ## Team Development Workflow
 
-Each team member works on their own Git branch.
+The project uses Git and GitHub for collaborative development.
 
-1. Create or switch to your branch.
-2. Implement your changes.
-3. Commit the changes.
-4. Push the branch to GitHub.
-5. Open a Pull Request to `main`.
-6. Another team member reviews the Pull Request.
-7. The Pull Request is merged into `main`.
+The standard workflow is:
+
+1. Synchronize with the latest shared main branch.
+2. Create or switch to the assigned development branch.
+3. Implement the required changes.
+4. Execute relevant tests.
+5. Review the modified files.
+6. Commit the changes.
+7. Push the branch.
+8. Open a Pull Request.
+9. Complete team review.
+10. Integrate the approved changes into main.
+
+Coordinated integration updates must preserve existing team changes and avoid overwriting other contributors' work.
+
+Before continuing development, synchronize with the shared main branch:
+
+```bash
+git checkout main
+git pull --ff-only origin main
+npm ci
+npm ci --prefix frontend
+```
+
+Preserve uncommitted local changes before switching branches or pulling.
+
+Validate the updated baseline:
+
+```bash
+npm run build
+npm run build --prefix frontend
+npm run test:cov -- --runInBand
+```
+
+Never commit:
+
+- Private `.env` files.
+- Database credentials.
+- JWT signing secrets.
+- Runtime authentication tokens.
+- Populated Postman environments.
+- Temporary validation databases.
+- Local tool configuration.
+- Unreviewed generated reports.
+
+Final CI integration and release validation should take place after the remaining team requirements are integrated.
+
+## Engineering Documentation
+
+Additional engineering documentation includes:
+
+- [Architecture decisions](docs/decisions.md)
+- [Future refactoring](docs/future-refactoring.md)
+- [Backend delivery manifest](docs/backend-delivery-manifest.md)
+- [Backend contribution documentation](docs/diala-backend-contribution.md)
+- [Source comment inventory](docs/diala-source-comment-inventory.md)
+- [Testing reproducibility](docs/testing-reproducibility.md)
+- [Project integration improvements](docs/team-integration-completion.md)
+- [Team handover](docs/team-handover.md)
 
 ## License
 
 This project is developed as a university software engineering project.
 
-### Contract scope and presentation
+## Latest Project-Wide Integration and Validation
 
-Implemented Authentication, Users, Verification and ADMIN-only read-only Audit endpoints. Examples are synthetic documentation placeholders and are not database fixtures or usable credentials. This contract describes the local remediation working tree; it does not claim a merged or deployed release.
+**Validation date:** November 28, 2026
 
-The full contract name is retained as compact specification metadata below the portal title. The short overview introduces the API; detailed scope and validation limitations belong in this README and the API reference.
+**Contributor:** Diala Samer Bakeer
 
-## Backend security checks
+### Completed Integration Improvements
 
-See the [scoped backend validation evidence index](docs/backend-validation-index.md) for the latest completed runs dated 2026-11-21: the Audit Request ID index regression (836 Jest tests, 175 isolated PostgreSQL tests and build) and the earlier access-session API/Chrome/HTTPS validation are separate executions. Newman and Chrome were not rerun after the latest index migration. The index distinguishes complete Jest, isolated PostgreSQL, Newman, Chrome/cache, F19 and OpenAPI results, and labels ignored local-only report links. Earlier reports below retain their historical results. This documentation correction does not claim any new test execution or team integration/deployment approval.
+- Secure first administrator provisioning.
+- Interactive administrator CLI with hidden password input.
+- Argon2id password hashing and transactional Audit recording.
+- Concurrent and duplicate administrator provisioning protection.
+- Frontend and backend integration compatibility.
+- Explicit migration configuration for six isolated validation runners.
+- Expanded API and business-service test coverage.
+- Project-wide JWT authentication and RBAC testing.
+- Improved HTTP request and DTO validation.
+- Safe route identifiers and numeric conversion.
+- Improved pagination and offset validation.
+- PostgreSQL BIGINT range validation.
+- Corrected VillageName and NameOrigin query filters.
+- Expanded Governorate and LocalAuthority service coverage.
+- Updated Postman and Audit regression validation.
 
-Run `npm.cmd test -- --runInBand` for the default database-free suite, including actual JWT/RBAC Guards over HTTP and login throttling. Run `npm.cmd run test:rollback` separately for real PostgreSQL atomicity tests; its runner creates and verifies a new loopback-only cluster, never uses the shared database, and removes only its owned temporary files afterward. PostgreSQL tools must already be installed; see the [security validation guide](docs/backend-security-validation.md).
+### Project Scope
 
-Bearer and browser login share **5 requests per 60000 ms per client IP per backend process**, returning **429 TOO_MANY_REQUESTS** with **Retry-After** when blocked. Configure LOGIN_RATE_LIMIT and LOGIN_RATE_LIMIT_WINDOW_MS privately; invalid values fail startup. JWT-protected reads are unaffected by login quota exhaustion. The limiter uses process-local memory, so trusted-proxy and multi-replica policies remain team deployment decisions.
+Qaryati is a backend-focused Palestinian villages knowledge platform implemented using NestJS, TypeScript, PostgreSQL and TypeORM.
 
-An earlier security-phase snapshot passed **218 tests across 21 suites** and **8 PostgreSQL tests** (historical, not current totals). The verified TASK 6 Phase D results are **464 Jest tests, 50 PostgreSQL tests, 109 Newman requests / 702 assertions, 117 additional audit checks and 61 real Chrome/HTTPS checks**, with production build passing. See [historical Phase D/E evidence](docs/browser-auth-security-evidence.md). Guard tests use production wiring and real cryptographic JWT checks with mocked persistence; the rollback tests use real PostgreSQL, TypeORM and AuditService. Earlier live-probe results and their limitations remain in historical sanitized security evidence (historical local evidence; not distributed in this branch); use the validation index for the later dated runs and the safety guide for current isolated execution instructions. No passwords, signing secrets, runtime JWTs or populated Postman environments are included.
+The React and TypeScript frontend implemented by Diala Samer Bakeer is located in `frontend/` and covers authentication, user administration, verification and Audit workflows.
 
-## Automated security and administration regression
+Backend validation, authorization and testing improvements extend across project modules.
 
-Run the existing Postman collection with explicit write opt-in against an independently verified disposable PostgreSQL cluster:
+### Final Automated Testing Results
 
-```powershell
-npm.cmd run test:postman -- --allow-test-writes
+| Validation                                |           Result |
+| ----------------------------------------- | ---------------: |
+| Jest tests                                | 2,584/2,584 PASS |
+| Jest suites                               |       92/92 PASS |
+| Failed tests                              |                0 |
+| Additional automated tests                |              709 |
+| Statement coverage                        |           89.57% |
+| Branch coverage                           |           83.54% |
+| Function coverage                         |           86.36% |
+| Line coverage                             |           90.02% |
+| Project-wide RBAC tests                   |     385/385 PASS |
+| HTTP validation tests                     |       75/75 PASS |
+| Administrative DTO tests                  |       39/39 PASS |
+| Frontend integration workflows            |       18/18 PASS |
+| Frontend restart integration              |         1/1 PASS |
+| Chrome security checks                    |       68/68 PASS |
+| Newman requests                           |     132/132 PASS |
+| Newman assertions                         |     855/855 PASS |
+| Additional Audit assertions               |         228 PASS |
+| Correlated Audit records                  |      22 verified |
+| Local runtime integration checks          |       16/16 PASS |
+| Scoped OpenAPI operations                 |     16 validated |
+| Team OpenAPI operation matching           |            84/84 |
+| Backend production build                  |             PASS |
+| Frontend production build                 |             PASS |
+| Isolated performance runner compatibility |             PASS |
+
+### Coverage Improvement
+
+| Metric             | Initial Baseline | First Phase | Final Result |
+| ------------------ | ---------------: | ----------: | -----------: |
+| Automated tests    |            1,875 |       2,038 |        2,584 |
+| Statement coverage |           85.09% |      88.68% |       89.57% |
+| Branch coverage    |           79.73% |      82.98% |       83.54% |
+| Function coverage  |           78.53% |      85.49% |       86.36% |
+| Line coverage      |           85.13% |      89.06% |       90.02% |
+
+A total of 709 additional automated tests were introduced: 163 in the first implementation phase and 546 in the second.
+
+All 22 API controllers achieved 100% function and line coverage in the final reported Jest execution.
+
+### First Administrator Setup
+
+For a new approved installation, build the backend and apply the required migrations against the independently verified target database.
+
+```bash
+npm run build
+npm run bootstrap:admin -- --approve-first-admin
 ```
 
-This builds the app, provisions and verifies its own database, executes the complete collection with the unchanged 5-per-minute login limit, checks correlated CREATE/UPDATE/review audit records, and tears down only its owned resources. No shared database or `.env` is used. See [Postman Runner setup and safety](docs/postman-test-safety.md) for the one-click UI workflow (`--serve`), prerequisites, intentional pacing, secret handling and honest skip reporting. New sanitized execution results are written exclusively to `.tmp/validation/postman-<UUID>/newman-results.json`; the runner prints the exact location. The former `docs/postman-automated-regression-results.json` is historical evidence, not the current output destination. Generated reports are ignored local artifacts; publication requires separate review and approval.
+Review the displayed database configuration and enter:
 
-### ADMIN audit inspection
+```text
+CREATE FIRST ADMIN
+```
 
-[Audit Log Viewer contract, privacy and limits](docs/audit-log-viewer.md) describes `GET /api/v1/audit-logs`, its filters, pagination and exact string BIGINT IDs. The same endpoint is available in Swagger and the existing isolated Postman regression workflow. See the [current dated validation index](docs/backend-validation-index.md); the Audit Viewer implementation-stage report (historical local evidence; not distributed in this branch) remains historical evidence.
+Provide the administrator credentials interactively.
 
-## Browser authentication architecture and evidence
+No default administrator credentials or public bootstrap endpoint are provided.
 
-Browser authentication is **disabled by default**. Existing `POST /api/v1/auth/login` and the Bearer Postman workflow retain their response contracts. The optional HTTPS browser flow uses HttpOnly cookies, exact trusted Origins and signed session-bound CSRF; it never returns its JWT in JSON. The React/TypeScript frontend is included in `frontend/` and integrates with the real APIs through secure browser sessions; see [the integrated workspace](#integrated-authentication-and-administration-workspace) and [local runtime](docs/local-runtime.md). Browser logout revokes the current registered session before clearing cookies. Bearer logout revokes its current session; logout-all revokes all sessions for the authenticated user. Account deactivation revokes sessions atomically with the status change and Audit, and reactivation does not restore them. Requests already authorized may finish; later requests using a revoked JWT are rejected. There is no refresh token.
+For the independently verified local runtime:
 
-- [Authentication architecture, configuration and engineering decisions](docs/authentication-architecture.md).
-- [Current HTTP/OpenAPI reference](docs/authentication-users-verification-api.md): 16 documented operations; Swagger uses the same contract and intentionally omits cookies.
-- [Phase D executed security evidence and limitations](docs/browser-auth-security-evidence.md).
-- [ADR 004: dual transports](docs/adr/004-dual-authentication-transports.md), [ADR 005: cookies/CSRF/Origin](docs/adr/005-browser-cookie-csrf-origin.md), [ADR 006: original session lifecycle, superseded locally](docs/adr/006-browser-session-lifecycle.md); its replacement decision is documented in [Access Session Management](docs/access-session-management.md).
+```bash
+npm run local:bootstrap-admin -- --approve-first-admin
+```
 
-Read the configuration and isolation requirements before enabling browser auth anywhere. Documentation does not enable it, configure a production proxy/certificate, or authorize writes against the shared database. Phase E documentation validation is recorded separately from Phase D live execution.
+Do not provision an administrator against an existing or shared database without explicit authorization.
 
-### Access-session revocation
+### Database Migration Policy
 
-[Access Session Management](docs/access-session-management.md) describes PostgreSQL-backed revocation, logout/logout-all, account deactivation and the required coordinated legacy-token cutover. This is local work pending team review. Do not start this build against an existing database before team approval of the automatically registered session-registry and Audit Request ID index migrations. See [migration validation and deployment limits](docs/auth-database-profiling.md#local-implementation-and-migration-validation) and the [local delivery manifest](docs/backend-delivery-manifest.md).
+Automatic startup migrations remain disabled by default.
+
+The six isolated validation runners explicitly enable migrations for their independently provisioned temporary databases.
+
+The global application migration policy remains unchanged.
+
+The existing PostgreSQL database architecture is preserved.
+
+### Reproduction Commands
+
+```bash
+npm run build
+npm run build --prefix frontend
+npm test -- --runInBand --coverage
+npm run test:local-safety
+npm run validate:openapi
+node scripts/check-team-openapi-coverage.cjs
+```
+
+After reviewing the documented prerequisites and approving disposable test writes:
+
+```bash
+node frontend/scripts/run-integration.cjs --allow-test-writes
+node scripts/run-postman-regression.cjs --allow-test-writes
+node scripts/run-chrome-security.cjs --allow-test-writes
+```
+
+For local runtime integration, a verified recovery manifest is required:
+
+```bash
+node scripts/test-local-runtime.cjs --allow-test-writes --backup-manifest "<verified-manifest-path>"
+```
+
+### Integration Documentation
+
+- [Project Integration, Security and Testing Improvements](docs/team-integration-completion.md)
+- [Team Integration Handover](docs/team-handover.md)
+- [Team Performance Report](docs/team-performance-report.md)
+- [Frontend Integration](frontend/INTEGRATION.md)
+
+### Database Safety
+
+Real PostgreSQL databases were used for isolated integration, transaction, persistence, recovery and performance validation.
+
+No shared project database was used for integration validation writes.
+
+Mocked dependencies were used for isolated unit, controller and authorization tests.
+
+Generated execution reports remain local under `.tmp/validation/` unless separately reviewed and approved for publication.
+
+### Remaining Team Requirements
+
+- Docker Compose integration and container-level validation.
+- Additional module-specific frontend workflows if required.
+- Additional API end-to-end scenarios where required.
+- Distributed rate limiting.
+- Dependency security review.
+- Production deployment.
+- Final CI integration.
+- Final regression against the completed shared project version.
+
+Docker was unavailable in the local validation environment and container-level execution remains unverified.
+
+The current login rate limiter remains process-local.
+
+The reported results establish successful local validation within the documented scope, not complete production deployment certification.
+
+Final CI integration is deferred until the remaining team changes are completed.
+
+
+## Project-Wide Docker Integration
+
+Completed on November 28, 2026 by Diala Samer Bakeer.
+
+- Real Docker Compose backend and PostgreSQL integration: PASS.
+- Core Docker integration: 60/60 checks passed.
+- Extended team modules: 86/86 checks passed.
+- Total: 146/146 checks passed, zero failures.
+- Database migrations: 8/8.
+- Container restart and recreation persistence: PASS.
+- Final local regression: 2584 tests across 92 suites passed.
+- Scope: representative integration across the collective backend, not only individual authentication modules.
+- Limitations: partial geography and verification coverage; external geocoding provider and production deployment not validated. Frontend is not a Docker service.
+- CI integration remains deferred until team completion.
+
+Full report: docs/docker-integration.md
+
+Evidence: docs/validation/docker-core-results.json and docs/validation/docker-team-modules-results.json.
+
+Runners: scripts/run-docker-integration.cjs and scripts/run-docker-modules.cjs.

@@ -31,54 +31,54 @@ export class NearbyPlaceController {
   @Get()
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
   findAll(
-    @Param('villageId', ParseSafeIdPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
     @Query() query: ListNearbyPlacesQueryDto,
   ) {
-    return this.nearbyPlaceService.findAll(villageId, query);
+    return this.nearbyPlaceService.findAll(Number(villageId), query);
   }
 
   @Get(':id')
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
   findOne(
-    @Param('villageId', ParseSafeIdPipe) villageId: number,
-    @Param('id', ParseSafeIdPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
   ) {
-    return this.nearbyPlaceService.findOne(villageId, id);
+    return this.nearbyPlaceService.findOne(Number(villageId), Number(id));
   }
 
   @Post()
   @Roles(Role.ADMIN, Role.EDITOR)
   create(
-    @Param('villageId', ParseSafeIdPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
     @Body() dto: CreateNearbyPlaceDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.nearbyPlaceService.create(villageId, dto, request.user.id);
+    return this.nearbyPlaceService.create(Number(villageId), dto, request.user.id);
   }
 
   @Put(':id')
   @Roles(Role.ADMIN, Role.EDITOR)
   replace(
-    @Param('villageId', ParseSafeIdPipe) villageId: number,
-    @Param('id', ParseSafeIdPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
     @Body() dto: UpdateNearbyPlaceDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.nearbyPlaceService.replace(villageId, id, dto, request.user.id);
+    return this.nearbyPlaceService.replace(Number(villageId), Number(id), dto, request.user.id);
   }
 
   @Delete(':id')
   @Roles(Role.ADMIN)
   @HttpCode(204)
   async delete(
-    @Param('villageId', ParseSafeIdPipe) villageId: number,
-    @Param('id', ParseSafeIdPipe) id: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
     @Query() query: NearbyPlaceVersionQueryDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
     await this.nearbyPlaceService.delete(
-      villageId,
-      id,
+      Number(villageId),
+      Number(id),
       query.version,
       request.user.id,
     );

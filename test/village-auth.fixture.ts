@@ -12,7 +12,11 @@ export async function loginVillageTestUsers(app: INestApplication) {
   const ids: string[] = [];
   const bearer = { ADMIN: '', EDITOR: '', VIEWER: '' };
   const cleanup = async () => {
-    await db.query('DELETE FROM app_user WHERE id = ANY($1::bigint[])', [ids]);
+    await db.transaction(async manager => {
+      await manager.query('DELETE FROM auth_session WHERE user_id = ANY($1::bigint[])', [ids]);
+      await manager.query('DELETE FROM audit_log WHERE user_id = ANY($1::bigint[])', [ids]);
+      await manager.query('DELETE FROM app_user WHERE id = ANY($1::bigint[])', [ids]);
+    });
   };
   try {
     for (const role of ['ADMIN', 'EDITOR', 'VIEWER'] as const) {

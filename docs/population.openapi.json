@@ -1,0 +1,1486 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Qaryati Population",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Population"
+    }
+  ],
+  "paths": {
+    "/api/v1/villages/{villageId}/population": {
+      "get": {
+        "tags": [
+          "Population"
+        ],
+        "operationId": "listPopulationRecords",
+        "summary": "List population records",
+        "description": "Sorted by reference year descending and ID ascending.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR",
+          "VERIFIER",
+          "VIEWER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page."
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Results per page."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Accepted by the pagination DTO. Ordering is fixed."
+          },
+          {
+            "name": "dataStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "VERIFIED",
+                "DISPUTED",
+                "REJECTED"
+              ]
+            },
+            "description": "Exact review status."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopulationRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Population"
+        ],
+        "operationId": "createPopulationRecord",
+        "summary": "Create a population claim",
+        "description": "Requires an existing source. Only one claim per village, source and year.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePopulationRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resource created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopulationRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT. Version or uniqueness conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Record was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE. JSON required for a cookie-authenticated write with a Content-Type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BUSINESS_RULE_VIOLATION. Domain rule or referenced resource check failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Source does not exist",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageId}/population/{id}": {
+      "put": {
+        "tags": [
+          "Population"
+        ],
+        "operationId": "updatePopulationRecord",
+        "summary": "Update a population claim",
+        "description": "Supply the current version and any editable fields. Source and year are immutable. VERIFIED and REJECTED records cannot be edited.",
+        "x-required-roles": [
+          "ADMIN",
+          "EDITOR"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePopulationRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopulationRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT. Version or uniqueness conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Record was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE. JSON required for a cookie-authenticated write with a Content-Type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BUSINESS_RULE_VIOLATION. Domain rule or referenced resource check failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Verified population records cannot be edited",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Population"
+        ],
+        "operationId": "deletePopulationRecord",
+        "summary": "Delete a population claim",
+        "description": "Only undecided records can be deleted using their current version.",
+        "x-required-roles": [
+          "ADMIN"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Current record version."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted. Empty response body."
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT. Version or uniqueness conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Record was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE. JSON required for a cookie-authenticated write with a Content-Type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BUSINESS_RULE_VIOLATION. Domain rule or referenced resource check failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Verified population records cannot be deleted",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageId}/population/{id}/status": {
+      "patch": {
+        "tags": [
+          "Population"
+        ],
+        "operationId": "reviewPopulationRecord",
+        "summary": "Review a population claim",
+        "description": "Requires the current version and a reviewer independent of the creator and latest editor. A rejection requires a nonblank reason. Only one claim may be verified for a village and year.",
+        "x-required-roles": [
+          "ADMIN",
+          "VERIFIER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewPopulation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopulationRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/status"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/status"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/status"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/status"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT. Version or uniqueness conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Record was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/status"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE. JSON required for a cookie-authenticated write with a Content-Type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/status"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BUSINESS_RULE_VIOLATION. Domain rule or referenced resource check failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "The reviewer must differ from the creator of the record",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/status"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/villages/{villageId}/population/{id}/reopen": {
+      "post": {
+        "tags": [
+          "Population"
+        ],
+        "operationId": "reopenPopulationRecord",
+        "summary": "Reopen a verified population claim",
+        "description": "Reopen a verified population claim",
+        "x-required-roles": [
+          "ADMIN",
+          "VERIFIER"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "browserCookie": [],
+            "csrfCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "villageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenPopulation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopulationRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR. Invalid parameters or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Validation failed",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/reopen"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED. Missing, invalid or inactive session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "code": "UNAUTHORIZED",
+                  "message": "Authentication required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/reopen"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN. Insufficient role or untrusted browser request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "code": "FORBIDDEN",
+                  "message": "Untrusted browser Origin",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/reopen"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND. Resource not found within this scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "code": "RESOURCE_NOT_FOUND",
+                  "message": "Village not found",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/reopen"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT. Version or uniqueness conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "code": "CONFLICT",
+                  "message": "Record was modified; reload and retry",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/reopen"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UNSUPPORTED_MEDIA_TYPE. JSON required for a cookie-authenticated write with a Content-Type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 415,
+                  "code": "UNSUPPORTED_MEDIA_TYPE",
+                  "message": "JSON required",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/reopen"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BUSINESS_RULE_VIOLATION. Domain rule or referenced resource check failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "BUSINESS_RULE_VIOLATION",
+                  "message": "Only VERIFIED population records can be reopened",
+                  "requestId": "example-request",
+                  "timestamp": "2026-01-01T10:00:00Z",
+                  "path": "/api/v1/villages/1/population/1/reopen"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "HS256 access token, lifetime 900 seconds. Never paste real tokens into shared documentation. A signed UUID jti and active matching PostgreSQL session are mandatory; legacy unregistered JWTs are rejected."
+      },
+      "browserCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-qaryati_access",
+        "description": "Production HttpOnly Secure SameSite=Lax host-only JWT cookie, Path=/. Not JavaScript-readable. Enabled only with BROWSER_AUTH_ENABLED=true. Explicit local HTTP development uses qaryati_dev_access. Do not combine with Bearer. Swagger Try it out deliberately omits cookies."
+      },
+      "csrfCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-qaryati_csrf",
+        "description": "HttpOnly Secure SameSite=Lax signed double-submit CSRF cookie. Must equal X-CSRF-Token and have the correct purpose/session binding. Local HTTP development uses qaryati_dev_csrf. The browser manages this cookie; obtain the matching header value from JSON."
+      },
+      "csrfHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "The signed CSRF value returned by bootstrap/browser login. This is not a JWT. Must match the CSRF cookie and validate for login or the current session. Never place it in a URL or logs."
+      }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "statusCode",
+          "code",
+          "message",
+          "requestId",
+          "timestamp",
+          "path"
+        ],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "path": {
+            "type": "string"
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ]
+      },
+      "PopulationRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "villageId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "sourceId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "dataStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "DISPUTED",
+              "REJECTED"
+            ]
+          },
+          "createdBy": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "nullable": true
+          },
+          "verifiedBy": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "nullable": true
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "populationValue": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0,
+            "nullable": true
+          },
+          "referenceYear": {
+            "type": "integer"
+          },
+          "reviewedBy": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "sourceId",
+          "dataStatus",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "updatedBy",
+          "verifiedBy",
+          "verifiedAt",
+          "version",
+          "populationValue",
+          "referenceDate",
+          "note",
+          "referenceYear",
+          "reviewedBy",
+          "reviewedAt",
+          "reviewReason"
+        ],
+        "additionalProperties": false
+      },
+      "CreatePopulationRecord": {
+        "type": "object",
+        "properties": {
+          "populationValue": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0,
+            "nullable": true
+          },
+          "referenceYear": {
+            "type": "integer",
+            "minimum": 1800,
+            "description": "At most the current year. referenceDate must fall within this year."
+          },
+          "sourceId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "referenceYear",
+          "populationValue",
+          "sourceId"
+        ],
+        "additionalProperties": false
+      },
+      "UpdatePopulationRecord": {
+        "type": "object",
+        "properties": {
+          "populationValue": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 0,
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewPopulation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "VERIFIED"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1,
+                "nullable": true
+              }
+            },
+            "required": [
+              "status",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "REJECTED"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "status",
+              "version",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ReopenPopulation": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "PopulationRecordPage": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PopulationRecord"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

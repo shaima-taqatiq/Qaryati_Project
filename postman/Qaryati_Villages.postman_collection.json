@@ -1,0 +1,803 @@
+{
+    "info":  {
+                 "name":  "Qaryati - Villages API Tests",
+                 "description":  "Village API regression tests. Includes 20 functional tests and 2 automatic login setup requests. Run only against an isolated disposable test environment.",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "item":  [
+                 {
+                     "name":  "Setup - Login admin",
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"email\":\"{{admin_email}}\",\"password\":\"{{admin_password}}\"}"
+                                              },
+                                     "url":  "{{base_url}}/auth/login"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"admin login succeeds\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"admin token received\", function () { const j=pm.response.json(); pm.expect(j.accessToken || j.access_token || j.token).to.be.a(\"string\"); pm.environment.set(\"admin_token\", j.accessToken || j.access_token || j.token); });"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Setup - Login editor",
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"email\":\"{{editor_email}}\",\"password\":\"{{editor_password}}\"}"
+                                              },
+                                     "url":  "{{base_url}}/auth/login"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"editor login succeeds\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"editor token received\", function () { const j=pm.response.json(); pm.expect(j.accessToken || j.access_token || j.token).to.be.a(\"string\"); pm.environment.set(\"editor_token\", j.accessToken || j.access_token || j.token); });"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get All Villages",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get All Villages: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get All Villages: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Returns a village page\",()=\u003e{const j=pm.response.json();pm.expect(j).to.have.property(\"content\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Villages - Page 1",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages?page=1\u0026size=5"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Villages - Page 1: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get Villages - Page 1: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Page number and size are correct\",()=\u003e{const j=pm.response.json();pm.expect(j.page).to.eql(1);pm.expect(j.size).to.eql(5);});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Villages - Page 2",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages?page=2\u0026size=5"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Villages - Page 2: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get Villages - Page 2: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Second page returned\",()=\u003e{const j=pm.response.json();pm.expect(j.page).to.eql(2);});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Villages - Search",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages?search=village"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Villages - Search: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get Villages - Search: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Search returns page data\",()=\u003e{pm.expect(pm.response.json().content).to.be.an(\"array\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Villages - Filter by Governorate",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages?governorateId={{governorate_id}}"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Villages - Filter by Governorate: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get Villages - Filter by Governorate: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Governorate filter returns page data\",()=\u003e{pm.expect(pm.response.json().content).to.be.an(\"array\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Villages - Filter by Local Authority",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages?localAuthorityId={{local_authority_id}}"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Villages - Filter by Local Authority: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get Villages - Filter by Local Authority: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Authority filter returns page data\",()=\u003e{pm.expect(pm.response.json().content).to.be.an(\"array\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Villages - Combined Filters",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages?governorateId={{governorate_id}}\u0026localAuthorityId={{local_authority_id}}"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Villages - Combined Filters: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get Villages - Combined Filters: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Combined filters return page data\",()=\u003e{pm.expect(pm.response.json().content).to.be.an(\"array\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Villages - Sort by Name",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages?sort=nameAr,asc"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Villages - Sort by Name: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get Villages - Sort by Name: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Ascending sort accepted\",()=\u003e{pm.expect(pm.response.json().content).to.be.an(\"array\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Villages - Sort by Name Desc",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages?sort=nameAr,desc"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Villages - Sort by Name Desc: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get Villages - Sort by Name Desc: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Descending sort accepted\",()=\u003e{pm.expect(pm.response.json().content).to.be.an(\"array\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Village by ID",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages/{{fixture_village_id}}"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Village by ID: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Get Village by ID: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Correct fixture returned\",()=\u003e{pm.expect(String(pm.response.json().id)).to.eql(pm.environment.get(\"fixture_village_id\"));});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Village - Not Found",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages/2147483647"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Village - Not Found: HTTP 404\", function () { pm.response.to.have.status(404); });",
+                                                                   "pm.test(\"Get Village - Not Found: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Not found error returned\",()=\u003e{pm.expect(pm.response.json()).to.be.an(\"object\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Create Village - Valid Data",
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{editor_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages",
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"slug\":\"postman-created-village\",\"nameAr\":\"Village Test\",\"nameEn\":\"Postman Test Village\",\"governorateId\":\"{{governorate_id}}\"}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Create Village - Valid Data: HTTP 201\", function () { pm.response.to.have.status(201); });",
+                                                                   "pm.test(\"Create Village - Valid Data: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Created village ID saved\",()=\u003e{const j=pm.response.json();pm.expect(j.id).to.exist;pm.environment.set(\"created_village_id\",String(j.id));pm.environment.set(\"created_village_version\",String(j.version ?? 0));});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Create Village - Invalid Slug",
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{editor_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages",
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"slug\":\"Invalid Slug!\",\"nameAr\":\"Invalid Village\",\"governorateId\":\"{{governorate_id}}\"}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Create Village - Invalid Slug: HTTP 400\", function () { pm.response.to.have.status(400); });",
+                                                                   "pm.test(\"Create Village - Invalid Slug: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Validation error returned\",()=\u003e{pm.expect(pm.response.json()).to.be.an(\"object\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Create Village - Missing Arabic Name",
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{editor_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages",
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"slug\":\"missing-arabic-name\",\"governorateId\":\"{{governorate_id}}\"}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Create Village - Missing Arabic Name: HTTP 400\", function () { pm.response.to.have.status(400); });",
+                                                                   "pm.test(\"Create Village - Missing Arabic Name: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Required field validation returned\",()=\u003e{pm.expect(pm.response.json()).to.be.an(\"object\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Create Village - Invalid Governorate ID",
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{editor_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages",
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"slug\":\"invalid-governorate\",\"nameAr\":\"???? ???Invalid Village?\",\"governorateId\":999999999}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Create Village - Invalid Governorate ID: HTTP 422\", function () { pm.response.to.have.status(422); });",
+                                                                   "pm.test(\"Create Village - Invalid Governorate ID: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Business rule error returned\",()=\u003e{pm.expect(pm.response.json()).to.be.an(\"object\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Create Village - Invalid Local Authority",
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{editor_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages",
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"slug\":\"invalid-local-authority\",\"nameAr\":\"???? ??Invalid Village?\",\"governorateId\":\"{{governorate_id}}\",\"localAuthorityId\":999999999}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Create Village - Invalid Local Authority: HTTP 422\", function () { pm.response.to.have.status(422); });",
+                                                                   "pm.test(\"Create Village - Invalid Local Authority: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Invalid authority rejected\",()=\u003e{pm.expect(pm.response.json()).to.be.an(\"object\");});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Update Village - Valid Data",
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{editor_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages/{{created_village_id}}",
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\"nameAr\":\"Village Test Updated\",\"nameEn\":\"Updated Postman Test Village\",\"governorateId\":\"{{governorate_id}}\",\"version\":\"{{created_village_version}}\"}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              }
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Update Village - Valid Data: HTTP 200\", function () { pm.response.to.have.status(200); });",
+                                                                   "pm.test(\"Update Village - Valid Data: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });",
+                                                                   "pm.test(\"Updated village version increased\",()=\u003e{const j=pm.response.json();const original=Number(pm.environment.get(\"created_village_version\"));pm.expect(j.nameAr).to.eql(\"Village Test Updated\");pm.expect(j.version).to.eql(original+1);pm.environment.set(\"updated_village_version\",String(j.version));});"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Delete Village - Test Village",
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages/{{created_village_id}}"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Delete Village - Test Village: HTTP 204\", function () { pm.response.to.have.status(204); });",
+                                                                   "pm.test(\"Delete Village - Test Village: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Deleted Village - Not Found",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "bearer",
+                                                  "bearer":  [
+                                                                 {
+                                                                     "key":  "token",
+                                                                     "value":  "{{admin_token}}",
+                                                                     "type":  "string"
+                                                                 }
+                                                             ]
+                                              },
+                                     "url":  "{{base_url}}/villages/{{created_village_id}}"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Deleted Village - Not Found: HTTP 404\", function () { pm.response.to.have.status(404); });",
+                                                                   "pm.test(\"Get Deleted Village - Not Found: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "name":  "Get Villages - Unauthorized",
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              },
+                                     "url":  "{{base_url}}/villages"
+                                 },
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\"Get Villages - Unauthorized: HTTP 401\", function () { pm.response.to.have.status(401); });",
+                                                                   "pm.test(\"Get Villages - Unauthorized: response is valid\", function () { pm.expect(pm.response.code).to.be.within(200, 499); });"
+                                                               ]
+                                                  }
+                                   }
+                               ]
+                 }
+             ],
+    "event":  [
+                  {
+                      "listen":  "prerequest",
+                      "script":  {
+                                     "type":  "text/javascript",
+                                     "exec":  [
+                                                  "const base = pm.environment.get(\u0027base_url\u0027);",
+                                                  "const isolated = pm.environment.get(\u0027isolated_test_base_url\u0027);",
+                                                  "const safe = /^http:\\/\\/127\\.0\\.0\\.1:\\d+\\/api\\/v1$/.test(base || \u0027\u0027);",
+                                                  "if (!safe || base !== isolated || pm.environment.get(\u0027allow_test_writes\u0027) !== \u0027true\u0027 || pm.environment.get(\u0027test_environment\u0027) !== \u0027isolated-disposable\u0027) pm.execution.skipRequest();"
+                                              ]
+                                 }
+                  }
+              ]
+}

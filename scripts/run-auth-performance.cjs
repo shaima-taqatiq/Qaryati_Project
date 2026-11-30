@@ -473,6 +473,7 @@ async function main(args) {
       if (process.env[key]) env[key] = process.env[key];
     Object.assign(env, {
       NODE_ENV: 'production',
+      DB_RUN_MIGRATIONS: 'true',
       DB_HOST: '127.0.0.1',
       DB_PORT: String(pgPort),
       DB_USERNAME: config.user,

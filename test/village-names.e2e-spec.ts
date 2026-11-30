@@ -306,6 +306,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
         .delete(
           `/api/v1/villages/${villageId}/names/${created.body.id}`,
         )
+        .query({ version: created.body.version })
         .set('Authorization', auth.bearer.EDITOR)
         .expect(403);
 
@@ -313,6 +314,7 @@ describe('Village Names and Name Origins API (e2e)', () => {
         .delete(
           `/api/v1/villages/${villageId}/names/${created.body.id}`,
         )
+        .query({ version: created.body.version })
         .set('Authorization', auth.bearer.ADMIN)
         .expect(204);
     });

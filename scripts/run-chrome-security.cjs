@@ -109,12 +109,12 @@ try {
     'dist/documentation/swagger-theme.css',
     'dist/database/migrations/sql/V1__create_tables.sql',
     'dist/database/migrations/sql/V2__seed_governorates.sql',
-    'docs/authentication-users-verification.openapi.json',
+    'docs/qaryati.openapi.json',
   ])
     requireFile(path.join(root, relative), 'Required build/contract input');
   const specification = JSON.parse(
     fs.readFileSync(
-      path.join(root, 'docs/authentication-users-verification.openapi.json'),
+      path.join(root, 'docs/qaryati.openapi.json'),
       'utf8',
     ),
   );
@@ -422,6 +422,7 @@ async function main() {
     if (process.env[key]) env[key] = process.env[key];
   Object.assign(env, {
     NODE_ENV: 'production',
+    DB_RUN_MIGRATIONS: 'true',
     DB_HOST: '127.0.0.1',
     DB_PORT: String(pgPort),
     DB_USERNAME: dbUser,
@@ -1452,7 +1453,7 @@ async function main() {
       node: process.versions.node,
       sourceSha256: sourceHash(__filename),
       contractSha256: sourceHash(
-        path.join(root, 'docs/authentication-users-verification.openapi.json'),
+        path.join(root, 'docs/qaryati.openapi.json'),
       ),
       lockfileSha256: sourceHash(path.join(root, 'package-lock.json')),
       buildSha256: sourceHash(path.join(root, 'dist/main.js')),

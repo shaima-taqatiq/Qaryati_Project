@@ -3,10 +3,12 @@
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
+import { toSafeInteger } from '../../common/utils/safe-integer';
 
 export class CreateVillageDto {
   @IsString()
@@ -15,6 +17,7 @@ export class CreateVillageDto {
   slug: string;
 
   @IsString()
+  @Matches(/\S/)
   @MaxLength(150)
   nameAr: string;
 
@@ -23,14 +26,16 @@ export class CreateVillageDto {
   @MaxLength(150)
   nameEn?: string;
 
-  @Type(() => Number)
+  @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   governorateId: number;
 
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   localAuthorityId?: number;
 }

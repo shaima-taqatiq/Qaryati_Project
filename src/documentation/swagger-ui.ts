@@ -7,10 +7,7 @@ import { withDocumentationShell } from './swagger-shell';
 
 export function setupSwaggerUi(app: INestApplication): void {
   const specification = readFileSync(
-    resolve(
-      __dirname,
-      '../../docs/authentication-users-verification.openapi.json',
-    ),
+    resolve(__dirname, '../../docs/qaryati.openapi.json'),
     'utf8',
   );
   const contract = JSON.parse(specification);

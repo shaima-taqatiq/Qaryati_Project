@@ -3,27 +3,34 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
+  Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
+import { toSafeInteger } from '../../../common/utils/safe-integer';
 
 export class UpdateNameOriginDto {
   @IsInt()
-  @Min(0)
+  @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   version: number;
 
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
+  @Matches(/\S/)
   meaning?: string;
 
   @IsOptional()
   @IsString()
   explanation?: string;
 
-  @IsOptional()
-  @Type(() => Number)
+  @ValidateIf((_object, value) => value !== undefined)
+  @Transform(({ value }) => toSafeInteger(value))
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   sourceId?: number;
 }

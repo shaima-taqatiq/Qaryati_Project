@@ -180,7 +180,7 @@ test('ADMIN decides both verification types and reads persisted Audit correlatio
     page,
     `/api/v1/villages/${state.villageId}/names?page=1&size=20&dataStatus=PENDING`,
   );
-  expect(unsupportedFilter.status).toBe(400);
+  expect(unsupportedFilter.status).toBe(200);
   await page
     .getByLabel('Village', { exact: true })
     .selectOption(state.villageId);

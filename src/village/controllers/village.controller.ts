@@ -1,3 +1,4 @@
+import { ParseSafeIdPipe } from '../../common/utils/safe-integer';
 import {
   Body,
   Controller,
@@ -5,10 +6,10 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
   Post,
   Put,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -31,8 +32,8 @@ export class VillageController {
 
   @Get(':id')
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.villageService.findOne(id);
+  findOne(@Param('id', ParseSafeIdPipe) id: string | number) {
+    return this.villageService.findOne(Number(id));
   }
 
   @Post()
@@ -49,16 +50,19 @@ export class VillageController {
   @Put(':id')
   @Roles(Role.ADMIN, Role.EDITOR)
   update(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', ParseSafeIdPipe) id: string | number,
     @Body() dto: UpdateVillageDto,
   ) {
-    return this.villageService.update(id, dto);
+    return this.villageService.update(Number(id), dto);
   }
 
   @Delete(':id')
   @Roles(Role.ADMIN)
   @HttpCode(204)
-  async delete(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    await this.villageService.delete(id);
+  async delete(
+    @Param('id', ParseSafeIdPipe) id: string | number,
+    @Req() request: { user: { id: string } },
+  ): Promise<void> {
+    await this.villageService.delete(Number(id), request.user.id);
   }
 }

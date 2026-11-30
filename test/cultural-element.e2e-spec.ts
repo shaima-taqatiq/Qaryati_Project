@@ -1,6 +1,6 @@
 import { INestApplication, Module, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { JwtModule, JwtService } from '@nestjs/jwt';
+import { BearerFixture, BearerFixtureModule } from './bearer.fixture';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -42,7 +42,7 @@ class TestAuditModule {}
 
 describe('Cultural elements', () => {
   let app: INestApplication;
-  let jwt: JwtService;
+  let bearer: BearerFixture;
   const users = { findById: jest.fn() };
   const row = {
     id: 3, villageId: 2, sourceId: 4, name: 'Bread', category: 'FOOD', description: 'Traditional recipe',
@@ -63,7 +63,7 @@ describe('Cultural elements', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      imports: [CulturalElementModule, JwtModule.register({ secret: 'cultural-element-test-only' })],
+      imports: [CulturalElementModule, BearerFixtureModule],
       providers: [
         { provide: UsersService, useValue: users },
         { provide: APP_GUARD, useClass: JwtAuthGuard },
@@ -73,9 +73,10 @@ describe('Cultural elements', () => {
       .overrideModule(SourceModule).useModule(TestSourceModule)
       .overrideModule(AuditModule).useModule(TestAuditModule)
       .overrideProvider(getRepositoryToken(CulturalElement)).useValue({ findOneBy, findAndCount, manager: { transaction } }).compile();
-    jwt = module.get(JwtService);
+    bearer = module.get(BearerFixture);
     app = module.createNestApplication();
-    app.use(new RequestIdMiddleware().use);
+    const tracing = new RequestIdMiddleware();
+    app.use(tracing.use.bind(tracing));
     app.useGlobalFilters(new HttpExceptionFilter());
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
     await app.init();
@@ -87,7 +88,7 @@ describe('Cultural elements', () => {
     request(app.getHttpServer()).get('/api/v1/villages/' + village + '/cultural-elements/' + id);
   function auth(role: Role, village?: string, id?: string) {
     users.findById.mockResolvedValue({ id: '1', enabled: true, role });
-    return get(village, id).set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+    return get(village, id).set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
   }
 
   describe('POST', () => {
@@ -96,8 +97,14 @@ describe('Cultural elements', () => {
       const req = request(app.getHttpServer()).post('/api/v1/villages/' + village + '/cultural-elements');
       if (role === null) return req;
       users.findById.mockResolvedValue({ id: '1', enabled: true, role });
-      return req.set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      return req.set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
     }
+
+    it('correlates a valid create with its generated trace ID', async () => {
+      const res = await post(Role.EDITOR).set('X-Request-Id', 'x'.repeat(65)).send(dto).expect(201);
+      expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+      expect(app.get(AuditService).record).toHaveBeenCalledWith(manager, expect.objectContaining({ requestId: res.headers['x-request-id'] }));
+    });
 
     it.each([Role.ADMIN, Role.EDITOR])('returns the pending element and Location for %s', async role => {
       const { body } = await post(role).send({ ...dto, description: null }).expect(201)
@@ -123,7 +130,9 @@ describe('Cultural elements', () => {
 
     it('rejects invalid path IDs, oversized trace IDs and missing references', async () => {
       await post(Role.ADMIN, '9007199254740992').send(dto).expect(400);
-      await post(Role.ADMIN).set('X-Request-Id', 'x'.repeat(65)).send(dto).expect(400);
+      const res = await post(Role.ADMIN).set('X-Request-Id', 'x'.repeat(65)).send({ ...dto, name: '' }).expect(400);
+      expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+      expect(res.body.requestId).toBe(res.headers['x-request-id']);
       await post(Role.ADMIN, '9').send(dto).expect(404);
       await post(Role.ADMIN).send({ ...dto, sourceId: 99 }).expect(422);
       expect(transaction).not.toHaveBeenCalled();
@@ -136,7 +145,7 @@ describe('Cultural elements', () => {
       const req = request(app.getHttpServer()).put('/api/v1/villages/' + village + '/cultural-elements/' + id);
       if (!role) return req;
       users.findById.mockResolvedValue({ id: '1', enabled: true, role });
-      return req.set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      return req.set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
     }
 
     it.each([Role.ADMIN, Role.EDITOR])('allows replacement by %s', async role => {
@@ -170,7 +179,9 @@ describe('Cultural elements', () => {
     it('checks path IDs, trace ID, scope, source and version', async () => {
       await put(Role.EDITOR, '9007199254740992').send(payload).expect(400);
       await put(Role.EDITOR, '2', '0').send(payload).expect(400);
-      await put(Role.EDITOR).set('X-Request-Id', 'x'.repeat(65)).send(payload).expect(400);
+      const res = await put(Role.EDITOR).set('X-Request-Id', 'x'.repeat(65)).send({ ...payload, name: '' }).expect(400);
+      expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+      expect(res.body.requestId).toBe(res.headers['x-request-id']);
       await put(Role.EDITOR, '8').send(payload).expect(404);
       await put(Role.EDITOR, '2', '99').send(payload).expect(404);
       await put(Role.EDITOR).send({ ...payload, sourceId: 99 }).expect(422);
@@ -184,7 +195,7 @@ describe('Cultural elements', () => {
       const req = request(app.getHttpServer()).delete('/api/v1/villages/' + village + '/cultural-elements/' + id + query);
       if (role === null) return req;
       users.findById.mockResolvedValue({ id: '1', enabled: true, role });
-      return req.set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      return req.set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
     }
 
     it('returns an empty 204 then 404 on repeat', async () => {
@@ -212,7 +223,9 @@ describe('Cultural elements', () => {
     it('validates IDs and tracing before starting the transaction', async () => {
       await remove(Role.ADMIN, '?version=2', '0').expect(400);
       await remove(Role.ADMIN, '?version=2', '2', '9007199254740992').expect(400);
-      await remove().set('X-Request-Id', 'x'.repeat(65)).expect(400);
+      const res = await remove(Role.ADMIN, '?version=-1').set('X-Request-Id', 'x'.repeat(65)).expect(400);
+      expect(res.headers['x-request-id']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+      expect(res.body.requestId).toBe(res.headers['x-request-id']);
       expect(transaction).not.toHaveBeenCalled();
     });
 
@@ -229,7 +242,7 @@ describe('Cultural elements', () => {
       request(app.getHttpServer()).get('/api/v1/villages/' + village + '/cultural-elements' + query);
     function authorized(query = '', village = '2', role = Role.ADMIN) {
       users.findById.mockResolvedValue({ id: '1', enabled: true, role });
-      return list(query, village).set('Authorization', 'Bearer ' + jwt.sign({ sub: '1' }));
+      return list(query, village).set('Authorization', 'Bearer ' + bearer.issue(role, '1'));
     }
 
     it.each(Object.values(Role))('returns the default page for %s', async role => {

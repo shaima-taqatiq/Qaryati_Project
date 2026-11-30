@@ -1,0 +1,21 @@
+# Environment files and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Local dependencies and generated output
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+
+# Local validation and tool configuration
+.tmp
+.config
+
+# Git metadata
+.git
+
+# Compose files
+docker-compose*

@@ -1,5 +1,13 @@
 # Qaryati API Reference — P1
 
+## Team OpenAPI reference
+
+Open [Swagger UI](http://localhost:3000/api/docs) on the local backend, or download the [served JSON](http://localhost:3000/api/docs/openapi.json). The [team contract](qaryati.openapi.json) includes 84 of 84 registered HTTP operations, with zero missing and zero extra. The application root, governorates and local authorities use unprefixed routes. The UI uses same-origin requests, local assets and per-operation authentication settings. Try It Out omits cookies and does not persist authorization.
+
+The deterministic generation check and all 17 focused contract tests passed. All 12 module specifications and the unified JSON validated against the repository’s OpenAPI 3.0 meta-schema. The default Jest run passed 1,745 tests across 73 suites, including 15 Swagger tests. The TypeScript check and Nest build passed. A database-free Nest listener using the **compiled** Swagger middleware returned HTTP 200 for the UI, the exact generated JSON and the initialization script.
+
+Two additional HTTP E2E suites (Sources and Cultural Elements) failed during test-module initialization: 151 cases failed before endpoint assertions because their JWT guard fixtures do not provide AccessTokenService. These results establish documentation coverage and serving behavior. PostgreSQL-backed API behavior and browser interaction were outside this verification run.
+
 ## 1. Overview
 
 This document describes the Village Identity and Administration API implemented by P1.
@@ -128,7 +136,7 @@ Base path: `/api/v1/villages/{villageId}/names`
 
 ### List query parameters
 
-Supports `page`, `size`, `sort`, `nameType`, and `dataStatus`.
+Supports `page` and `size`. Results use ascending ID order. The DTO accepts `sort` but the service ignores it. The controller declares `nameType` and `dataStatus` separately; the global query whitelist rejects both with HTTP 400 because PageQueryDto omits them.
 
 `nameType` values:
 - `SPELLING`
@@ -179,7 +187,7 @@ Base path: `/api/v1/villages/{villageId}/name-origins`
 
 ### List query parameters
 
-Supports `page`, `size`, `sort`, and `dataStatus`.
+Supports `page` and `size`, with fixed ascending ID order. The DTO accepts `sort` but the service ignores it. The separate `dataStatus` filter is absent from PageQueryDto and the global whitelist rejects it with HTTP 400.
 
 ### Create name-origin request
 

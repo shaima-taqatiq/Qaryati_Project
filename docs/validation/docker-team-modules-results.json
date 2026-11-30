@@ -1,0 +1,360 @@
+{
+  "status": "PASS",
+  "timestamp": "2026-11-28T16:50:08.254Z",
+  "composeProject": "qaryati-integration",
+  "database": "qaryati_docker_test",
+  "total": 86,
+  "passed": 86,
+  "failed": 0,
+  "error": null,
+  "fixtureVillageId": 2,
+  "fixturesRetained": true,
+  "externalGeocodingTested": false,
+  "productionClaim": false,
+  "results": [
+    {
+      "label": "Explicit permission for isolated test writes",
+      "status": "PASS"
+    },
+    {
+      "label": "Docker containers exist",
+      "status": "PASS"
+    },
+    {
+      "label": "Isolated Compose project",
+      "status": "PASS"
+    },
+    {
+      "label": "Container running",
+      "status": "PASS"
+    },
+    {
+      "label": "Isolated Compose project",
+      "status": "PASS"
+    },
+    {
+      "label": "Container running",
+      "status": "PASS"
+    },
+    {
+      "label": "PostgreSQL healthy",
+      "status": "PASS"
+    },
+    {
+      "label": "API targets isolated PostgreSQL",
+      "status": "PASS"
+    },
+    {
+      "label": "API loopback binding",
+      "status": "PASS"
+    },
+    {
+      "label": "PostgreSQL isolated volume",
+      "status": "PASS"
+    },
+    {
+      "label": "Database identity",
+      "status": "PASS"
+    },
+    {
+      "label": "Eight migrations",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/auth/login: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "ADMIN token issued",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /governorates: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /governorates/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /governorates/0: expected 400, actual 400",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /governorates: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /governorates/17: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /local-authorities: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /local-authorities: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /local-authorities/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /local-authorities/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /local-authorities?governorateId=17: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/sources: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/sources: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/sources/2: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /api/v1/sources/2: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/villages: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/villages/2/cultural-elements: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/cultural-elements: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/cultural-elements/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /api/v1/villages/2/cultural-elements/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "/api/v1/villages/2/cultural-elements: version incremented",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/cultural-elements/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "/api/v1/villages/2/cultural-elements: persisted name",
+      "status": "PASS"
+    },
+    {
+      "label": "DELETE /api/v1/villages/2/cultural-elements/1?version=2: expected 204, actual 204",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/cultural-elements/1: expected 404, actual 404",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/villages/2/economic-activities: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/economic-activities: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/economic-activities/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /api/v1/villages/2/economic-activities/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "/api/v1/villages/2/economic-activities: version incremented",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/economic-activities/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "/api/v1/villages/2/economic-activities: persisted name",
+      "status": "PASS"
+    },
+    {
+      "label": "DELETE /api/v1/villages/2/economic-activities/1?version=1: expected 204, actual 204",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/economic-activities/1: expected 404, actual 404",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/villages/2/facilities: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/facilities: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/facilities/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /api/v1/villages/2/facilities/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "/api/v1/villages/2/facilities: version incremented",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/facilities/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "/api/v1/villages/2/facilities: persisted name",
+      "status": "PASS"
+    },
+    {
+      "label": "DELETE /api/v1/villages/2/facilities/1?version=1: expected 204, actual 204",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/facilities/1: expected 404, actual 404",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/villages/2/landmarks: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/landmarks: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/landmarks/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /api/v1/villages/2/landmarks/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "/api/v1/villages/2/landmarks: version incremented",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/landmarks/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "/api/v1/villages/2/landmarks: persisted name",
+      "status": "PASS"
+    },
+    {
+      "label": "DELETE /api/v1/villages/2/landmarks/1?version=2: expected 204, actual 204",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/landmarks/1: expected 404, actual 404",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/villages/2/names: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/names: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /api/v1/villages/2/names/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/villages/2/name-origins: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/name-origins: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /api/v1/villages/2/name-origins/1: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PATCH /api/v1/verification/village-names/1/status: expected 400, actual 400",
+      "status": "PASS"
+    },
+    {
+      "label": "PATCH /api/v1/verification/name-origins/1/status: expected 400, actual 400",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /api/v1/villages/2/history/overview: expected 201, actual 201",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/history/overview: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "PUT /api/v1/villages/2/history/overview: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/2/nearby-places: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/0/nearby-places: expected 400, actual 400",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/0/location: expected 400, actual 400",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/villages/0/location/candidates: expected 400, actual 400",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/audit-logs: expected 200, actual 200",
+      "status": "PASS"
+    },
+    {
+      "label": "Village fixture persisted in PostgreSQL",
+      "status": "PASS"
+    },
+    {
+      "label": "Name origin persisted in PostgreSQL",
+      "status": "PASS"
+    },
+    {
+      "label": "Village name persisted in PostgreSQL",
+      "status": "PASS"
+    },
+    {
+      "label": "POST /api/v1/auth/logout: expected 204, actual 204",
+      "status": "PASS"
+    },
+    {
+      "label": "GET /api/v1/users: expected 401, actual 401",
+      "status": "PASS"
+    }
+  ]
+}

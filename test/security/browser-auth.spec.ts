@@ -641,7 +641,7 @@ describe('Browser authentication over HTTP with production guards (no database o
       .set('Cookie', state.cookies)
       .set('X-CSRF-Token', state.token)
       .expect(204);
-    expect(villages.delete).toHaveBeenCalledWith(1);
+    expect(villages.delete).toHaveBeenCalledWith(1, '42');
   });
   it.each([
     ['post', '/api/v1/users'],

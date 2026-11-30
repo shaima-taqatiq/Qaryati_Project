@@ -25,21 +25,21 @@ export class HistoricalOverviewController {
 
   @Get()
   @Roles(Role.ADMIN, Role.EDITOR, Role.VERIFIER, Role.VIEWER)
-  get(@Param('villageId', ParseSafeIdPipe) villageId: number) {
-    return this.overviewService.get(villageId);
+  get(@Param('villageId', ParseSafeIdPipe) villageId: string | number) {
+    return this.overviewService.get(Number(villageId));
   }
 
   // 201 when this request created the overview, 200 when it replaced it.
   @Put()
   @Roles(Role.ADMIN, Role.EDITOR)
   async put(
-    @Param('villageId', ParseSafeIdPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
     @Body() dto: PutHistoricalOverviewDto,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
     const { created, overview } = await this.overviewService.put(
-      villageId,
+      Number(villageId),
       dto,
       request.user.id,
     );
@@ -52,10 +52,10 @@ export class HistoricalOverviewController {
   @Patch('status')
   @Roles(Role.ADMIN, Role.VERIFIER)
   updateStatus(
-    @Param('villageId', ParseSafeIdPipe) villageId: number,
+    @Param('villageId', ParseSafeIdPipe) villageId: string | number,
     @Body() dto: UpdateHistoryStatusDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.overviewService.changeStatus(villageId, dto, request.user.id);
+    return this.overviewService.changeStatus(Number(villageId), dto, request.user.id);
   }
 }
