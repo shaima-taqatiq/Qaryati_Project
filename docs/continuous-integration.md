@@ -176,7 +176,7 @@ No application business logic was modified as part of this CI expansion.
 
 The standalone Village Postman collection is currently included in preview mode only. Full execution requires additional portability and report-output improvements.
 
- production deployment and complete browser-based frontend integration are outside the current automated pipeline scope.
+Production deployment and complete browser-based frontend integration are outside the current automated pipeline scope.
 
 ### Hosted CI Verification
 
@@ -211,7 +211,7 @@ The CI pipeline now includes an isolated k6 performance regression job.
 - Per-operation P95 threshold: below 1000 ms.
 - Database isolation and resource cleanup: PASS.
 - Local performance validation: PASS.
-- GitHub-hosted performance validation: pending.
+- GitHub-hosted performance validation: PASS. All 20 checks passed on push and pull_request at commit 8d1d1f1.
 
 The pipeline now contains seven job definitions producing
 ten execution jobs per workflow run.
@@ -220,3 +220,16 @@ Full sustained-load benchmarks remain available for manual execution.
 These results do not represent production performance guarantees.
 
 No application business logic or original database was modified.
+
+### Final Windows PostgreSQL CI Verification
+
+- Verified commit: 8d1d1f1.
+- GitHub Actions: 20/20 successful checks, zero failures.
+- Windows PostgreSQL startup corrected using pg_ctl instead of direct postgres.exe execution.
+- Local authenticated read validation: 7/7 checks passed, 30/30 iterations.
+- Local authenticated write validation: 8/8 checks passed, 50/50 iterations across 5 virtual users.
+- Both isolated PostgreSQL instances stopped successfully and temporary directories were removed.
+- No application business logic, production database or security policy was modified.
+- Independent browser integration: PASS (18/18 Chrome tests, 1/1 persistence restart test, 15/15 validation checks). All isolated resources cleaned successfully.
+- Credits navigation failed once and passed on rerun without code changes; a potential timing issue remains.
+- The optional P3 browser mode remains incompatible with the relaxed login database naming guard. The independent browser runner and CI k6 modes passed without weakening security.
