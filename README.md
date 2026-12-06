@@ -1403,3 +1403,14 @@ Full report: docs/docker-integration.md
 Evidence: docs/validation/docker-core-results.json and docs/validation/docker-team-modules-results.json.
 
 Runners: scripts/run-docker-integration.cjs and scripts/run-docker-modules.cjs.
+
+## Project Team
+
+Qaryati was developed collaboratively by the following four team members:
+
+- [Shaima Taqatiq](https://github.com/shaima-taqatiq)
+- [Ahmad Abu Ghdaib](https://github.com/ahmadgh457)
+- [Mohannad Hamad (???? ??? ?????? ???)](https://github.com/mohannadhamad0004)
+- [Diala Bakeer](https://github.com/dialabakeer)
+
+For more information, see the [Team Contributions](https://github.com/shaima-taqatiq/Qaryati_Project/wiki/Team-Contributions) page.
